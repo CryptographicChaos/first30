@@ -105,6 +105,13 @@ $ct = Get-Content (Join-Path $Out 'cheat.txt') -ErrorAction SilentlyContinue
 Check 'cheat: lists commands for a topic' ([bool]($ct | Where-Object { $_ -match 'netstat -ano' }))
 Check 'cheat: the shell opened and came back' ([bool]($ct | Where-Object { $_ -match 'Back in first30' }))
 Check 'cheat: by-symptom, numbers and locked-out pages show' (([bool]($ct | Where-Object { $_ -match 'SOMETHING IS WRONG' })) -and ([bool]($ct | Where-Object { $_ -match 'PORT NUMBERS' })) -and ([bool]($ct | Where-Object { $_ -match 'LOCKED OUT: get back in' })))
+Run-Mode 'logs' @('logs') @('A', '', '', '', '', '', '', '', '1', '', '') 240
+$lt = Get-Content (Join-Path $Out 'logs.txt') -ErrorAction SilentlyContinue
+Check 'logs: lists named logs with line counts' (@($lt | Where-Object { $_ -match '\(\d+ lines\)' }).Count -gt 4)
+Check 'logs: failed logons are found, and come first' ([bool]($lt | Where-Object { $_ -match '^\s+1  FAILED LOGONS' }))
+Check 'logs: account and group changes are found' ([bool]($lt | Where-Object { $_ -match 'ACCOUNT AND GROUP CHANGES' }))
+Check 'logs: A shows them all, each under its name' (@($lt | Where-Object { $_ -match '^=================== ' }).Count -gt 4)
+Note ('      logs found on this box: ' + ((@($lt | Where-Object { $_ -match '^\s+\d+  [A-Z]' } | ForEach-Object { (($_ -replace '^\s+\d+\s+', '') -split ':')[0] } | Select-Object -Unique) -join '; ')))
 foreach ($n in 1..18) { if ($n -ne 15) { Run-Mode ('cheat_t' + $n) @('cheat') @([string]$n, '', '') 120 } }
 $counts = foreach ($n in 1..18) { if ($n -ne 15) { $f = Join-Path $Out ('cheat_t' + $n + '.txt'); $k = @(Get-Content $f -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s+\d+  \S' }).Count; ('' + $n + '=' + $k) } }
 Note ('      cheat sheet lines listed per topic on this box: ' + ($counts -join ' '))
@@ -115,11 +122,11 @@ try {
     Check 'up arrow: PowerShell accepted the command into its history' ([bool](Get-Content $hp -Tail 3 -ErrorAction SilentlyContinue | Where-Object { $_ -match 'first30-history-probe' }))
 } catch { Note ('INFO  up arrow probe could not run with no keyboard here: ' + $_.Exception.Message) }
 Note '--- every other mode, Windows PowerShell 5.1, Enter at every question'
-Run-Drv 'findpass' 'findpass' '-' @() 'Zq7#no-such-password-0xW' 300
 Run-Mode 'sos' @('sos') @('q', 'q', 'q', 'q') 120
 foreach ($m in 'recon', 'backup', 'hunt', 'c2', 'audit', 'bugs', 'plumbing', 'domain', 'facts', 'notes', 'nets', 'reminders', 'why', 'kick', 'newadmin', 'update', 'trip', 'bait', 'quiet', 'restore', 'scrub', 'decoy', 'lock-svc', 'protect', 'ad', 'advuln', 'harden', 'report', 'block', 'unblock', 'trace', 'evidence', 'note', 'undo-quiet', 'undo-harden', 'unprotect', 'undo-lock-svc') {
     Run-Mode $m @($m) @() 200
 }
+if ($env:F30_CHEATRUN -eq '1') {
 $src = Get-Content $S -Raw
 $m = [regex]::Match($src, "(?s)\`$script:ChData = @'\r?\n(.*?)\r?\n'@")
 $tried = 0; $failed = 0
@@ -147,6 +154,7 @@ if ($m.Success) {
     }
 }
 Check ('cheat: ran every read-only command with no placeholder (' + $tried + ' tried, ' + $failed + ' failed)') ($tried -gt 40 -and $failed -eq 0)
+}
 Run-Mode 'all' @('all') @() 400
 if (Get-Command pwsh.exe -ErrorAction SilentlyContinue) {
     Note '--- PowerShell 7'

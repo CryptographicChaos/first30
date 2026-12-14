@@ -61,7 +61,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('menu','recon','backup','all','hunt','c2','trace','evidence','note','notes','nets','block','unblock','bait','quiet','undo-quiet','sos','why','harden','undo-harden','bugs','domain','ad','kick','restore','findpass','facts','trip','protect','unprotect','reminders','audit','advuln','plumbing','decoy','lock-svc','undo-lock-svc','scrub','report','user','where','newadmin','update','setpass','services','clock','refresh','cheat','shell','view')]
+    [ValidateSet('menu','recon','backup','all','hunt','c2','trace','evidence','note','notes','nets','block','unblock','bait','quiet','undo-quiet','sos','why','harden','undo-harden','bugs','domain','ad','kick','restore','findpass','facts','trip','protect','unprotect','reminders','audit','advuln','plumbing','decoy','lock-svc','undo-lock-svc','scrub','report','user','where','newadmin','update','setpass','services','clock','refresh','cheat','shell','view','logs')]
     [string]$Mode = 'menu',
 
     [string]$Vault = 'C:\ProgramData\bk',
@@ -2194,6 +2194,7 @@ function Show-MenuHeader {
     Say ' 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes'
     Say ' 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file'
     Say ' 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)'
+    Say ' 37  Logs: the important ones, most important first, each one named   (read only)'
     Say '  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time'
     Say '  S  SOS: something is wrong RIGHT NOW (start here when unsure)'
     Say '  E  Explain an error message (type it, or let the script find the newest errors itself)'
@@ -2260,6 +2261,100 @@ function Run-Shell {
     try { & $exe -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -Command $init } catch { Warn ('Could not start a shell: ' + $_.Exception.Message) }
     $env:F30_CMD = $null
     Say '  Back in first30.'
+}
+
+# ---------------------------------------------------------------- logs: the important ones, most important first
+function Get-LogRows {
+    param([hashtable]$Filter, [int]$Max = 40, [string]$Match = '')
+    $rows = @()
+    $ev = @()
+    try { $ev = @(Get-WinEvent -FilterHashtable $Filter -MaxEvents $(if ($Match) { $Max * 10 } else { $Max }) -ErrorAction Stop) } catch { return @() }
+    foreach ($e in $ev) {
+        $full = [string]$e.Message
+        if ($Match -and $full -notmatch $Match) { continue }
+        $m = ($full -split "`r?`n")[0].Trim()
+        if ($m.Length -gt 150) { $m = $m.Substring(0, 150) }
+        $rows += ($e.TimeCreated.ToString('MM-dd HH:mm:ss') + '  ' + $e.Id + '  ' + $m)
+        if ($rows.Count -ge $Max) { break }
+    }
+    return $rows
+}
+function Get-LogonRows {
+    param([int]$Id, [int]$Max = 40)
+    $rows = @()
+    $ev = @()
+    try { $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = $Id } -MaxEvents 600 -ErrorAction Stop) } catch { return @() }
+    foreach ($e in $ev) {
+        $p = $e.Properties
+        if ($Id -eq 4625) { if ($p.Count -lt 20) { continue }; $u = [string]$p[5].Value; $d = [string]$p[6].Value; $t = [string]$p[10].Value; $ip = [string]$p[19].Value }
+        else { if ($p.Count -lt 19) { continue }; $u = [string]$p[5].Value; $d = [string]$p[6].Value; $t = [string]$p[8].Value; $ip = [string]$p[18].Value }
+        if ($Id -eq 4624) {
+            if ($t -notmatch '^(2|3|7|8|10|11)$') { continue }
+            if ($u -match '\$$' -or $u -match '^(SYSTEM|ANONYMOUS LOGON|LOCAL SERVICE|NETWORK SERVICE|DWM-\d+|UMFD-\d+)$') { continue }
+        }
+        $how = switch ($t) { '2' { 'at the console' } '3' { 'over the network' } '7' { 'unlock' } '8' { 'network, clear text' } '10' { 'Remote Desktop' } '11' { 'cached' } '4' { 'timed task' } '5' { 'service' } default { 'type ' + $t } }
+        if (-not $ip -or $ip -eq '-') { $ip = 'this box' }
+        $rows += ($e.TimeCreated.ToString('MM-dd HH:mm:ss') + '  ' + $d + '\' + $u + '   ' + $how + '   from ' + $ip)
+        if ($rows.Count -ge $Max) { break }
+    }
+    return $rows
+}
+function Run-Logs {
+    Head ('Logs on ' + $env:COMPUTERNAME + ': the important ones, most important first')
+    Say '  Reading them...'
+    $sec = 'Security'
+    $list = New-Object System.Collections.ArrayList
+    $add = {
+        param([string]$Label, [string]$Tells, $Rows)
+        $r = @($Rows | Where-Object { $_ })
+        if ($r.Count -gt 0) { [void]$list.Add(@{ Label = $Label; Tells = $Tells; Rows = $r }) }
+    }
+    & $add 'FAILED LOGONS: who failed to get in, and from where' 'many from one address is someone guessing passwords' (Get-LogonRows 4625)
+    $fl = @(Get-LogonRows 4625 400 | ForEach-Object { ($_ -split '   from ')[1] } | Group-Object | Sort-Object Count -Descending | Select-Object -First 12 | ForEach-Object { ('{0,6}  {1}' -f $_.Count, $_.Name) })
+    & $add 'WHO TRIED THE MOST: failed logons counted by address' 'one address with a big number: trace it (menu 4), then block it (menu 8)' $fl
+    & $add 'LOGONS THAT GOT IN: people, not services' 'a logon over the network or Remote Desktop from an address you do not know' (Get-LogonRows 4624)
+    & $add 'ACCOUNT AND GROUP CHANGES: made, removed, enabled, password reset, added to a group' 'an account or a group change nobody on the team made' (Get-LogRows @{ LogName = $sec; Id = 4720, 4722, 4723, 4724, 4725, 4726, 4728, 4729, 4732, 4733, 4738, 4740, 4756, 4757, 4767 })
+    & $add 'LOGS WIPED or auditing changed' 'someone hiding what they did. The time of the wipe is evidence' (@(Get-LogRows @{ LogName = $sec; Id = 1102, 4719 } 10) + @(Get-LogRows @{ LogName = 'System'; Id = 104 } 10))
+    & $add 'SERVICES INSTALLED' 'a new service is a favourite back door. Is its program somewhere odd?' (@(Get-LogRows @{ LogName = 'System'; Id = 7045 } 20) + @(Get-LogRows @{ LogName = $sec; Id = 4697 } 20))
+    & $add 'SERVICES THAT FAILED, crashed or would not start' 'the reason a scored service is down is usually here' (Get-LogRows @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Level = 1, 2, 3 } 30)
+    & $add 'TIMED TASKS made, changed or removed' 'a task nobody on the team made runs their program again and again' (@(Get-LogRows @{ LogName = $sec; Id = 4698, 4699, 4700, 4701, 4702 } 20) + @(Get-LogRows @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; Id = 106, 140, 141 } 20))
+    & $add 'POWERSHELL THAT RAN: the script text Windows recorded' 'downloads, encoded commands and tools run from memory show here' (Get-LogRows @{ LogName = 'Microsoft-Windows-PowerShell/Operational'; Id = 4104 } 30)
+    & $add 'REMOTE DESKTOP: who connected, and from where' 'a Remote Desktop session from an address you do not know' (@(Get-LogRows @{ LogName = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational'; Id = 1149 } 20) + @(Get-LogRows @{ LogName = 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'; Id = 21, 24, 25 } 20))
+    & $add 'PROGRAMS STARTED (only when that auditing is on)' 'what ran, in order' (Get-LogRows @{ LogName = $sec; Id = 4688 } 30)
+    & $add 'DEFENDER: what it caught, and when it was switched off or changed' 'protection turned off, or a folder told to be skipped, is someone making room' (Get-LogRows @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1006, 1007, 1116, 1117, 5001, 5007, 5010, 5012 } 30)
+    & $add 'FIREWALL: rules added, changed or removed' 'a new allow rule nobody on the team made' (Get-LogRows @{ LogName = 'Microsoft-Windows-Windows Firewall With Advanced Security/Firewall'; Id = 2004, 2005, 2006, 2009, 2033 } 30)
+    if ($MyRole -eq 'dc') {
+        & $add 'KERBEROS AND NTLM: failed tickets and logons (domain controller)' 'many failures for many names from one box is password spraying' (Get-LogRows @{ LogName = $sec; Id = 4768, 4769, 4771, 4776; Keywords = 4503599627370496 } 40)
+        & $add 'DIRECTORY CHANGES: objects changed, made or deleted in AD' 'changes to admin groups, policies and accounts in the directory itself' (Get-LogRows @{ LogName = $sec; Id = 5136, 5137, 5138, 5139, 5141 } 30)
+    }
+    & $add 'DNS SERVER: errors and warnings' 'a zone that will not load, or a transfer to a stranger' (Get-LogRows @{ LogName = 'DNS Server'; Level = 1, 2, 3 } 20)
+    $iis = @()
+    if (Test-Path 'C:\inetpub\logs\LogFiles') {
+        $nf = Get-ChildItem 'C:\inetpub\logs\LogFiles' -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+        if ($nf) { $iis = @(Get-Content $nf.FullName -Tail 40 -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^#' }) }
+    }
+    & $add 'WEB SERVER (IIS): the newest requests' 'who is using the site, and what the scoring engine asks for' $iis
+    & $add 'SYSTEM: errors' 'disks, drivers, time and network trouble' (Get-LogRows @{ LogName = 'System'; Level = 1, 2 } 30)
+    & $add 'APPLICATION: errors' 'programs that crashed' (Get-LogRows @{ LogName = 'Application'; Level = 1, 2 } 30)
+    if (Test-Path $NotesFile) { & $add 'OUR OWN NOTES: what the team changed and when' 'tells our changes apart from theirs' @(Get-Content $NotesFile -Tail 60) }
+    if ($list.Count -eq 0) { Warn 'No log with anything in it could be read. Run this as Administrator.'; return }
+    ByHand 'Get-WinEvent -FilterHashtable @{LogName="Security";Id=4625} -MaxEvents 20     (click: eventvwr.msc)'
+    while ($true) {
+        Say ''
+        for ($i = 0; $i -lt $list.Count; $i++) { Say (('{0,3}  {1}   ({2} lines)' -f ($i + 1), $list[$i].Label, $list[$i].Rows.Count)); Say ('       ' + $list[$i].Tells) }
+        $c = ([string](Read-Host 'Number to read one, A for all of them in this order, Enter to go back')).Trim()
+        if (-not $c) { return }
+        if ($c -match '^[aA]$') {
+            $all = @()
+            foreach ($l in $list) { $all += ('=================== ' + $l.Label); $all += ('   ' + $l.Tells); $all += $l.Rows; $all += '' }
+            Show-Paged -Lines $all
+            continue
+        }
+        if ($c -match '^\d+$' -and [int]$c -ge 1 -and [int]$c -le $list.Count) {
+            $l = $list[[int]$c - 1]
+            Show-Paged -Lines (@('=================== ' + $l.Label, '   ' + $l.Tells) + $l.Rows)
+        } else { Say '  Type one of the numbers.' }
+    }
 }
 
 # ---------------------------------------------------------------- cheat sheet: the commands for THIS box, by topic
@@ -2379,6 +2474,7 @@ $script:ChData = @'
 9 ## - ## Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational" -MaxEvents 20 | Format-List TimeCreated,Message ## Remote Desktop connections and where they came from
 9 ## - ## auditpol /get /category:* ## what this box writes to the Security log
 9 ## - ## wevtutil gl Security ## the Security log's size limit (too small and it forgets fast)
+9 ## - ## {ME} logs ## this script: the important logs, most important first, each one named (menu 37)
 9 ## - ## {ME} trace -Ip <address> ## this script: everywhere an address shows up, first and last time
 10 ## c:Get-ScheduledTask ## Get-ScheduledTask | Where-Object { $_.TaskPath -notlike "\Microsoft\*" } | Select TaskName,State,@{n="Runs";e={$_.Actions.Execute + " " + $_.Actions.Arguments}},@{n="As";e={$_.Principal.UserId}} | Format-List ## timed tasks that are not Microsoft's
 10 ## - ## schtasks /query /fo LIST /v /tn "<task>" ## everything about one task
@@ -2710,7 +2806,7 @@ function Run-Menu {
     while ($true) {
         Show-MenuHeader
         $c = Read-Host 'Type a choice and press Enter'
-        if ($c -and $c -notmatch '^[qQlLvVtT]$' -and $c -ne '36') { $script:LastScreen = Join-Path $ReportDir 'last_screen.txt'; try { Start-Transcript -Path $script:LastScreen -Force | Out-Null; $script:ScreenOn = $true } catch {} }
+        if ($c -and $c -notmatch '^[qQlLvVtT]$' -and $c -ne '36' -and $c -ne '37') { $script:LastScreen = Join-Path $ReportDir 'last_screen.txt'; try { Start-Transcript -Path $script:LastScreen -Force | Out-Null; $script:ScreenOn = $true } catch {} }
         switch -Regex ($c) {
             '^1$'  { Invoke-Action 'all' { Run-All }; Back-ToMenu }
             '^2$'  { Invoke-Action 'hunt' { Run-Hunt }; Back-ToMenu }
@@ -2760,6 +2856,7 @@ function Run-Menu {
             '^34$' { Run-Clock; Back-ToMenu }
             '^35$' { $script:Text = ''; Run-Refresh; Back-ToMenu }
             '^36$' { Run-Cheat }
+            '^37$' { Run-Logs }
             '^[tT]$' { Run-Shell '' }
             '^[vV]$' { if (-not $script:LastScreen) { $script:LastScreen = Join-Path $ReportDir 'last_screen.txt' }; Show-Paged $script:LastScreen; Read-Host 'Press Enter to go back to the menu' | Out-Null }
             '^[sS]$' { Run-SOS; Back-ToMenu }
@@ -5599,6 +5696,7 @@ switch ($Mode) {
     'clock'      { Run-Clock }
     'refresh'    { Run-Refresh }
     'cheat'      { Run-Cheat }
+    'logs'       { Run-Logs }
     'shell'      { Run-Shell $Text }
     'view'       { Run-View }
 }

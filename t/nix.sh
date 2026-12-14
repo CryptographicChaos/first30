@@ -23,6 +23,10 @@ rm -f "$out/host_trace.txt"
 sed 's/^/      trace: /' "$out/host_trace_gaps.txt" | head -8 >> "$sumf"
 check "host: account removed" "$(getent passwd f30t >/dev/null && echo 0 || echo 1)"
 R host_cheat "1||" $H cheat
+R host_logs "A|q|" $H logs
+check "host: logs lists named logs with line counts" "$(grep -cE '\([0-9]+ lines\)' "$out/host_logs.txt" | awk '{print ($1>3)?1:0}')"
+check "host: the logins log is found and comes first" "$(grep -E '^  1  ' "$out/host_logs.txt" | head -1 | grep -q 'LOGINS' && echo 1 || echo 0)"
+note "      logs found on the host: $(grep -E '^  [0-9]+  [A-Z]' "$out/host_logs.txt" | sed 's/   (.*//; s/^ *[0-9]* *//; s/:.*//' | sort -u | tr '\n' ';' | cut -c1-300)"
 check "host: cheat sheet lists commands" "$(grep -c 'getent\|passwd\|awk' "$out/host_cheat.txt" | awk '{print ($1>3)?1:0}')"
 R host_zone "3|1|yes" $H clock
 check "host: time zone is now $(timedatectl show -p Timezone --value)" "$([ "$(timedatectl show -p Timezone --value)" = America/Los_Angeles ] && echo 1 || echo 0)"
@@ -51,7 +55,7 @@ ctest() {
     X "$setup" > "$out/${tag}_setup.txt" 2>&1
     X 'head -2 /etc/os-release; for s in sh dash bash ash; do command -v $s >/dev/null 2>&1 && { $s -n /w/first30.sh && echo "$s -n ok"; }; done' > "$out/${tag}_syntax.txt" 2>&1
     check "$tag: script parses with this box's shells ($(grep -c 'n ok' "$out/${tag}_syntax.txt"))" "$(grep -q 'n ok' "$out/${tag}_syntax.txt" && ! grep -qi 'syntax' "$out/${tag}_syntax.txt" && echo 1 || echo 0)"
-    for m in where recon hunt bugs services plumbing findpass scout report facts users clock kit; do R ${tag}_$m "" $D $m; done
+    for m in where recon hunt bugs services plumbing findpass scout report facts users clock kit logs; do R ${tag}_$m "" $D $m; done
     X 'useradd -m f30t 2>/dev/null || adduser -D f30t; echo "f30t:$(head -c 12 /dev/urandom | base64)" | chpasswd' > "$out/${tag}_mkuser.txt" 2>&1
     R ${tag}_lock "1|yes" $D user f30t
     st=$(X "awk -F: '\$1==\"f30t\"{print substr(\$2,1,1)}' /etc/shadow")

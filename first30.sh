@@ -6513,6 +6513,7 @@ menu_header() {
     say " 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes"
     say " 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file"
     say " 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)"
+    say " 37  Logs: the important ones, most important first, each one named   (read only)"
     say "  S  SOS: something is wrong RIGHT NOW (start here when unsure)"
     say "  E  Explain an error message (type it, or let the script find the newest errors itself)"
     say "  V  Read the last result again, one screen at a time"
@@ -6592,6 +6593,7 @@ do_menu() {
             34) ( do_clock ) | keep; pause ;;
             35) ( do_refresh ) | keep; pause ;;
             36) do_cheat ;;
+            37) do_logs ;;
             [Tt]) do_shell ;;
             [Mm]) MENU_FULL=1 ;;
             [Vv]) ( do_view ); say ""; say "Press Enter to go back to the menu."; read -r _ || exit 0 ;;
@@ -7015,6 +7017,78 @@ do_refresh() {
     fi
 }
 
+# ---------------------------------------------------------------- logs: the important ones, most important first
+fl_src() {   # the general log, oldest first
+    if have journalctl && journalctl -n 1 >/dev/null 2>&1; then journalctl --no-pager -n 6000 2>/dev/null | grep -v '^-- '
+    elif have logread && logread >/dev/null 2>&1; then logread 2>/dev/null
+    else cat /var/log/messages /var/log/syslog 2>/dev/null | tail -n 6000; fi
+}
+fl_auth() {
+    for fl_f in /var/log/auth.log /var/log/secure; do [ -s "$fl_f" ] && { tail -n 4000 "$fl_f"; return 0; }; done
+    fl_src
+}
+fl_new() { ls -t $1 2>/dev/null | head -1; }
+fl_web() { for fl_f in /var/log/apache2/$1 /var/log/httpd/$1 /var/log/nginx/$1 /var/log/apache2/${1%.log}_log /var/log/httpd/${1%.log}_log /var/log/lighttpd/$1; do [ -s "$fl_f" ] && tail -n 400 "$fl_f"; done; }
+# fl_add LABEL WHAT-IT-TELLS-YOU COMMAND : the command runs now; the log is listed only when it has lines
+fl_add() {
+    FL_N=$((FL_N + 1))
+    eval "$3" > "$VAULT/.fl.$$.$FL_N" 2>/dev/null
+    if [ -s "$VAULT/.fl.$$.$FL_N" ]; then printf '%s\t%s\t%s\n' "$FL_N" "$1" "$2" >> "$VAULT/.fl.$$.idx"; else rm -f "$VAULT/.fl.$$.$FL_N"; fi
+}
+do_logs() {
+    need_root
+    FL_N=0; : > "$VAULT/.fl.$$.idx"
+    say "== Logs on $HOST, the most important first. Reading them..."
+    fl_add "LOGINS: who got in and who failed, from where" "a guessed password or a stolen key shows here first. Accepted = they are in." \
+        "fl_auth | grep -E 'sshd|login\\[|su\\[|su:|sudo|Accepted|Failed|authentication failure|session opened' | tail -n 60"
+    fl_add "WHO TRIED THE MOST: failed logins counted by address" "one address with a big number is guessing passwords: trace it, then block it" \
+        "fl_auth | grep -E 'Failed|Invalid user|authentication failure' | grep -oE '([0-9]{1,3}\\.){3}[0-9]{1,3}' | sort | uniq -c | sort -rn | head -n 15"
+    fl_add "ACCOUNT CHANGES: accounts made or removed, passwords and groups changed" "an account or a password change nobody on the team made" \
+        "fl_auth | grep -E 'useradd|userdel|usermod|groupadd|groupdel|gpasswd|chpasswd|chage|passwd\\[|password changed|new user|new group|delete user|to group|adduser|deluser' | tail -n 40"
+    fl_add "ROOT POWER: every command run with sudo, su or doas" "what was done as root, and by which account" \
+        "fl_auth | grep -E 'sudo:.*COMMAND|su\\[|su:|doas' | tail -n 40"
+    fl_add "SERVICES: what failed, crashed or was killed" "the reason a scored service is down is usually one of these lines" \
+        "{ have journalctl && journalctl --no-pager -p err -n 40 2>/dev/null | grep -v '^-- '; fl_src | grep -E 'Failed to start|entered failed state|Main process exited|segfault|Out of memory|crashed|start request repeated'; } | tail -n 60"
+    fl_add "WEB SERVER: requests that look like an attack" "command words, ../ and passwd in a request are someone trying to get in through the site" \
+        "fl_web access.log | grep -E 'cmd=|exec\\(|\\.\\./|/etc/passwd|[Uu]nion.*[Ss]elect|<script|wget|curl|base64|=https?:|shell|eval\\(' | tail -n 30"
+    fl_add "WEB SERVER: the newest requests" "who is using the site right now, and what the scoring engine asks for" "fl_web access.log | tail -n 40"
+    fl_add "WEB SERVER: errors" "why a page shows an error instead of the site" "fl_web error.log | tail -n 40"
+    fl_add "MAIL: sent, received and refused" "logins to mailboxes, and mail the server would not take" \
+        "{ cat /var/log/mail.log /var/log/maillog 2>/dev/null | tail -n 400; [ -s /var/log/mail.log ] || [ -s /var/log/maillog ] || fl_src | grep -E 'postfix|dovecot|sendmail|exim|opensmtpd'; } | tail -n 40"
+    fl_add "DATABASE: errors and refused logins" "Access denied lines are someone guessing the database password" \
+        "{ tail -n 300 /var/log/mysql/error.log /var/log/mariadb/mariadb.log /var/log/mysqld.log /var/log/mysql.log \"\$(fl_new '/var/log/postgresql/*.log')\" \"\$(fl_new '/var/lib/pgsql/data/log/*.log')\" 2>/dev/null; fl_src | grep -E 'mysqld|mariadbd|postgres'; } | grep -iE 'denied|error|fatal|fail|warning' | tail -n 40"
+    fl_add "FILE SHARING and FTP: Samba, vsftpd, ProFTPD" "who connected to the shares and what was uploaded" \
+        "tail -n 40 /var/log/samba/log.smbd /var/log/vsftpd.log /var/log/xferlog /var/log/proftpd/proftpd.log 2>/dev/null"
+    fl_add "DNS SERVER" "refused transfers and odd queries" "fl_src | grep -E 'named\\[|unbound|dnsmasq\\[' | tail -n 40"
+    fl_add "PACKAGES: what was installed or removed, and when" "a tool installed during the game that the team did not install" \
+        "{ grep -hE ' (install|remove|purge|upgrade) ' /var/log/dpkg.log 2>/dev/null; cat /var/log/dnf.rpm.log /var/log/yum.log 2>/dev/null; grep -hE 'installed|removed|upgraded' /var/log/pacman.log 2>/dev/null; grep -h '|install|\\||remove ' /var/log/zypp/history 2>/dev/null; } | tail -n 40"
+    fl_add "TIMED JOBS that ran (cron)" "a job that runs every minute that nobody set up" \
+        "{ cat /var/log/cron /var/log/cron.log 2>/dev/null | tail -n 300; [ -s /var/log/cron ] || [ -s /var/log/cron.log ] || fl_src | grep -iE 'cron|anacron|crond'; } | tail -n 40"
+    fl_add "FIREWALL: what it dropped or logged" "who is knocking, on which port (only when the rules log)" \
+        "fl_src | grep -E 'IN=.*OUT=|UFW BLOCK|REJECT|DROP' | tail -n 40"
+    have aureport && fl_add "AUDIT: logins as the audit service saw them" "a second record that is harder to wipe than the normal log" "aureport -au -i 2>/dev/null | tail -n 30"
+    fl_add "KERNEL: the newest messages" "hardware trouble, a full disk, a killed program" "dmesg 2>/dev/null | tail -n 40"
+    fl_add "EVERYTHING: the newest lines of the main log" "all the rest, newest last" "fl_src | tail -n 60"
+    [ -s "$NOTES" ] && fl_add "OUR OWN NOTES: what the team changed and when" "tells our changes apart from theirs" "cat \"$NOTES\""
+    if [ ! -s "$VAULT/.fl.$$.idx" ]; then say "No log with anything in it was found on this box."; rm -f "$VAULT"/.fl.$$.*; return 0; fi
+    while :; do
+        say ""
+        fl_i=0
+        while IFS='	' read -r fl_n fl_l fl_w; do fl_i=$((fl_i + 1)); say "  $fl_i  $fl_l   ($(wc -l < "$VAULT/.fl.$$.$fl_n" | tr -d ' ') lines)"; say "       $fl_w"; done < "$VAULT/.fl.$$.idx"
+        if [ ! -t 0 ]; then fl_c=A; else ask "Number to read one, A for all of them in this order, Enter to go back:"; fl_c=$ANS; fi
+        case "$fl_c" in
+            '') break ;;
+            a|A) : > "$VAULT/.fl.$$.all"
+                 while IFS='	' read -r fl_n fl_l fl_w; do { say "=================== $fl_l"; say "   $fl_w"; cat "$VAULT/.fl.$$.$fl_n"; say ""; } >> "$VAULT/.fl.$$.all"; done < "$VAULT/.fl.$$.idx"
+                 page "$VAULT/.fl.$$.all"; [ -t 0 ] || break ;;
+            *[!0-9]*) say "  Type one of the numbers." ;;
+            *) fl_r=$(sed -n "${fl_c}p" "$VAULT/.fl.$$.idx"); fl_n=$(printf '%s' "$fl_r" | cut -f1)
+               if [ -n "$fl_n" ] && [ -f "$VAULT/.fl.$$.$fl_n" ]; then { say "=================== $(printf '%s' "$fl_r" | cut -f2)"; cat "$VAULT/.fl.$$.$fl_n"; } > "$VAULT/.fl.$$.one"; page "$VAULT/.fl.$$.one"; else say "  There is no number $fl_c."; fi ;;
+        esac
+    done
+    rm -f "$VAULT"/.fl.$$.*
+}
+
 # ---------------------------------------------------------------- cheat sheet: the commands for THIS box, by topic
 # ch CONDITION COMMAND NOTE : the line is listed only when CONDITION holds on this box, so a
 # player never sees a command this box does not have.
@@ -7248,6 +7322,7 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch f:/var/log/mail.log "tail -n 50 /var/log/mail.log" "the mail log"
         ch lastcomm "lastcomm | head -40" "the last commands run on this box (only if process accounting is on)"
         ch - "ls -la /var/log | head -40" "a log that is 0 bytes or points to /dev/null was wiped"
+        ch - "sh first30.sh logs" "this script: the important logs, most important first, each one named (menu 37)"
         ch - "sh first30.sh trace <address>" "this script: everywhere an address shows up, first and last time" ;;
     9)  ch crontab "crontab -l" "root's timed jobs"
         ch crontab "for u in \$(cut -d: -f1 /etc/passwd); do crontab -l -u \$u 2>/dev/null | sed \"s/^/\$u: /\"; done" "every account's timed jobs"
@@ -8907,6 +8982,7 @@ main() {
         view) do_view ;;
         clock|time) do_clock ;;
         cheat) do_cheat ;;
+        logs) do_logs ;;
         refresh) shift; do_refresh "$1" ;;
         color|colour) do_color ;;
         menu|'') if [ -t 0 ]; then do_menu; else usage; exit 1; fi ;;
