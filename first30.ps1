@@ -3352,6 +3352,7 @@ function Why-Run {
     Say '  ---------------- what it says ----------------'
     $msgs = @()
     $global:LASTEXITCODE = 0
+    $Error.Clear()
     $oldEA = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -3361,6 +3362,18 @@ function Why-Run {
         }
     } catch { $msgs += [string]$_.Exception.Message; Write-Host (Clean ([string]$_.Exception.Message)) -ForegroundColor Red }
     $ErrorActionPreference = $oldEA
+    # an error can be written down without being shown: take it from PowerShell's own list
+    if ($msgs.Count -eq 0 -and $Error.Count -gt 0) {
+        $late = @($Error | Select-Object -First 3)
+        [array]::Reverse($late)
+        foreach ($er in $late) {
+            $m = ''
+            try { $m = [string]$er.Exception.Message } catch {}
+            if (-not $m) { $m = [string]$er }
+            $msgs += $m
+            Write-Host (Clean $m) -ForegroundColor Red
+        }
+    }
     Say '  ----------------------------------------------'
     $code = 0
     try { $code = [int]$global:LASTEXITCODE } catch {}
