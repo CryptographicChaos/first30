@@ -53,6 +53,10 @@
         services  what is down, what listens and what runs; pick one and fix it
         clock     the clock and the time zone: check, sync once from a server, keep in sync, set the zone
         refresh   [-Text <https address>]   destroy this script file and download a clean copy
+        cheat     the commands for THIS box, by topic; the one you pick is ready in a shell (menu 36)
+        logs      the important logs, most important first, each one named (menu 37)
+        shell     a plain PowerShell that comes back to the menu when you type exit (menu T)
+        view      read the last result again, one screen at a time (menu V)
         why       -Text last   find the newest errors Windows logged and explain them (no typing)
         report    one block for the packet and incident reports: every address, evidence with
                   fingerprints, blocked addresses, the latest findings with MITRE ATT&CK names

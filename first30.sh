@@ -3137,8 +3137,8 @@ do_why_menu() {
     while :; do
         say ""
         say "== Something did not work: find out why"
-        say "   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says"
-        [ -s "$wm_f" ] && say "   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first: pick one"
+        say "   1  Type the COMMAND that failed: the script checks it, runs it, explains it"
+        [ -s "$wm_f" ] && say "   2  Commands that failed in this script's shell, newest first: pick one"
         say "   3  You can read the error message: type its words (one line is enough)"
         say "   4  Let the script find the newest errors in this box's logs and explain them"
         say "   Enter  back"
@@ -6861,6 +6861,8 @@ usage() {
     say "  clock         the clock and the time zone: check, sync once from a server, keep in sync, set the zone"
     say "  refresh       destroy this script file and download a clean copy (shows the fingerprint to compare)"
     say "  cheat         the commands for THIS box, by topic; the one you pick is put ready in a shell"
+    say "  logs          the important logs, most important first, each one named"
+    say "  shell         a plain shell that comes back to the menu when you type exit"
     say "  color         turn colour off or on"
     say "  kit [again]   copy the scored programs' own files and the network driver to the vault (backup does this too)"
     say "  users         users and groups: lock, unlock, new password, remove with files, group members, delete a group"
@@ -7224,6 +7226,7 @@ fl_add() {
     eval "$3" > "$VAULT/.fl.$$.$FL_N" 2>/dev/null
     if [ -s "$VAULT/.fl.$$.$FL_N" ]; then printf '%s\t%s\t%s\n' "$FL_N" "$1" "$2" >> "$VAULT/.fl.$$.idx"; else rm -f "$VAULT/.fl.$$.$FL_N"; fi
 }
+line_n() { case "$1" in ''|*[!0-9]*) return 1 ;; *[!0]*) sed -n "${1}p" ;; *) return 1 ;; esac; }   # line_n N < FILE : line N of it. Nothing for 0: some sed programs take 0 as every line
 do_logs() {
     need_root
     FL_N=0; : > "$VAULT/.fl.$$.idx"
@@ -7232,7 +7235,7 @@ do_logs() {
         "fl_auth | grep -E 'sshd|login\\[|su\\[|su:|sudo|Accepted|Failed|authentication failure|session opened' | tail -n 60"
     fl_add "WHO TRIED THE MOST: failed logins counted by address" "one address with a big number is guessing passwords: trace it, then block it" \
         "fl_auth | grep -E 'Failed|Invalid user|authentication failure' | grep -oE '([0-9]{1,3}\\.){3}[0-9]{1,3}' | sort | uniq -c | sort -rn | head -n 15"
-    fl_add "ACCOUNT CHANGES: accounts made or removed, passwords and groups changed" "an account or a password change nobody on the team made" \
+    fl_add "ACCOUNT CHANGES: accounts, passwords and groups changed" "an account or a password change nobody on the team made" \
         "fl_auth | grep -E 'useradd|userdel|usermod|groupadd|groupdel|gpasswd|chpasswd|chage|passwd\\[|password changed|new user|new group|delete user|to group|adduser|deluser' | tail -n 40"
     fl_add "ROOT POWER: every command run with sudo, su or doas" "what was done as root, and by which account" \
         "fl_auth | grep -E 'sudo:.*COMMAND|su\\[|su:|doas' | tail -n 40"
@@ -7262,8 +7265,10 @@ do_logs() {
     if [ ! -s "$VAULT/.fl.$$.idx" ]; then say "No log with anything in it was found on this box."; rm -f "$VAULT"/.fl.$$.*; return 0; fi
     while :; do
         say ""
-        fl_i=0
-        while IFS='	' read -r fl_n fl_l fl_w; do fl_i=$((fl_i + 1)); say "  $fl_i  $fl_l   ($(wc -l < "$VAULT/.fl.$$.$fl_n" | tr -d ' ') lines)"; say "       $fl_w"; done < "$VAULT/.fl.$$.idx"
+        fl_i=0; fl_two=1; term_size
+        [ $(( $(grep -c . "$VAULT/.fl.$$.idx") * 2 + 5 )) -gt "$T_ROWS" ] && fl_two=''
+        while IFS='	' read -r fl_n fl_l fl_w; do fl_i=$((fl_i + 1)); say "  $fl_i  $fl_l   ($(wc -l < "$VAULT/.fl.$$.$fl_n" | tr -d ' ') lines)"; [ -n "$fl_two" ] && say "       $fl_w"; done < "$VAULT/.fl.$$.idx" | cut -c1-$((T_COLS - 1))
+        [ -n "$fl_two" ] || say "  (a long list: what each log tells you is shown when you open it)"
         if [ ! -t 0 ]; then fl_c=A; else ask "Number to read one, A for all of them in this order, Enter to go back:"; fl_c=$ANS; fi
         case "$fl_c" in
             '') break ;;
@@ -7271,8 +7276,8 @@ do_logs() {
                  while IFS='	' read -r fl_n fl_l fl_w; do { say "=================== $fl_l"; say "   $fl_w"; cat "$VAULT/.fl.$$.$fl_n"; say ""; } >> "$VAULT/.fl.$$.all"; done < "$VAULT/.fl.$$.idx"
                  page "$VAULT/.fl.$$.all"; [ -t 0 ] || break ;;
             *[!0-9]*) say "  Type one of the numbers." ;;
-            *) fl_r=$(sed -n "${fl_c}p" "$VAULT/.fl.$$.idx"); fl_n=$(printf '%s' "$fl_r" | cut -f1)
-               if [ -n "$fl_n" ] && [ -f "$VAULT/.fl.$$.$fl_n" ]; then { say "=================== $(printf '%s' "$fl_r" | cut -f2)"; cat "$VAULT/.fl.$$.$fl_n"; } > "$VAULT/.fl.$$.one"; page "$VAULT/.fl.$$.one"; else say "  There is no number $fl_c."; fi ;;
+            *) fl_r=$(line_n "$fl_c" < "$VAULT/.fl.$$.idx" 2>/dev/null); fl_n=$(printf '%s' "$fl_r" | cut -f1)
+               if [ -n "$fl_n" ] && [ -f "$VAULT/.fl.$$.$fl_n" ]; then { say "=================== $(printf '%s' "$fl_r" | cut -f2)"; say "   $(printf '%s' "$fl_r" | cut -f3)"; cat "$VAULT/.fl.$$.$fl_n"; } > "$VAULT/.fl.$$.one"; page "$VAULT/.fl.$$.one"; else say "  There is no number $fl_c."; fi ;;
         esac
     done
     rm -f "$VAULT"/.fl.$$.*
@@ -7302,13 +7307,13 @@ cheat_topics() {
     say "   1  Accounts and passwords             11  SSH"
     say "   2  Who is on this box; kick them off  12  Clock and time zone"
     say "   3  Services: status, restart, at boot 13  Back up a file and put it back"
-    say "   4  Network and open ports             14  LOCKED OUT: boot into a root shell and reset a password"
+    say "   4  Network and open ports             14  LOCKED OUT: root shell at boot"
     say "   5  Firewall                           15  Web server, FTP and database"
-    say "   6  Programs (processes)               16  Security tools this box already has"
+    say "   6  Programs (processes)               16  Security tools this box has"
     say "   7  Files: what changed, permissions   17  Read and edit a file"
     say "   8  Logs                               18  Samba, shares and domain logins"
-    say "   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: what to do, by symptom"
-    say "  10  Packages: reinstall, verify        20  Port numbers and permission numbers"
+    say "   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom"
+    say "  10  Packages: reinstall, verify        20  Port and permission numbers"
 }
 cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into $CH_F
     : > "$CH_F"
@@ -7681,16 +7686,16 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
 }
 # topic 19: pick what you see, then pick a step. Each step is put on the Up arrow of a shell, like the other topics.
 cheat_wrong_titles() {
-    say "   1  An account nobody knows                  11  An open port you do not know"
-    say "   2  An SSH key you did not add               12  It keeps coming back"
-    say "   3  A program that runs as root for anyone   13  \"Operation not permitted\" even as root"
-    say "   4  A sudo rule nobody wrote                 14  Messages flood your screen"
-    say "   5  Any password logs in, or none is asked   15  A log is empty or points to /dev/null"
-    say "   6  A timed job nobody wrote                 16  The package tool says it is locked"
-    say "   7  A service will not start                 17  FTP lets anyone in"
-    say "   8  A service's program is gone              18  You locked yourself out (SSH or firewall)"
-    say "   9  A strange file in the web folder         19  Domain logins fail on every box at once"
-    say "  10  CPU pinned, or a program you do not know 20  The box is beyond saving"
+    say "   1  An account nobody knows            11  An open port you do not know"
+    say "   2  An SSH key you did not add         12  It keeps coming back"
+    say "   3  A program anyone can run as root   13  \"Operation not permitted\" as root"
+    say "   4  A sudo rule nobody wrote           14  Messages flood your screen"
+    say "   5  Any password works, or none asked  15  A log is empty or is /dev/null"
+    say "   6  A timed job nobody wrote           16  The package tool says it is locked"
+    say "   7  A service will not start           17  FTP lets anyone in"
+    say "   8  A service's program is gone        18  You locked yourself out"
+    say "   9  A strange file in the web folder   19  Domain logins fail on every box"
+    say "  10  CPU pinned, or an unknown program  20  The box is beyond saving"
 }
 cw_owner() {
     ch dpkg "dpkg -S <file>" "LOOK: which package installed it. No package = nobody we trust put it there"
@@ -7826,7 +7831,8 @@ cheat_wrong_fill() {   # cheat_wrong_fill NUMBER : sets $CW_T (title) and $CW_SA
 cheat_wrong_menu() {
     while :; do
         say ""
-        say "== SOMETHING IS WRONG: pick what you see. Every time: note the time, save evidence first, move aside instead of deleting."
+        say "== SOMETHING IS WRONG: pick what you see."
+        say "   Every time: note the time, save evidence first, move aside, do not delete."
         cheat_wrong_titles
         ask "Number (Enter goes back):"
         case "$ANS" in '') return 0 ;; *[!0-9]*) say "  Type one of the numbers."; continue ;; esac
@@ -7949,7 +7955,8 @@ do_cheat() {
     while :; do
         say ""
         say "== Cheat sheet for $HOST: $(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'"' -f2)"
-        say "  This box: services by $dc_init, packages by $dc_pkg. Only commands that work HERE are listed."
+        say "  This box: services by $dc_init, packages by $dc_pkg."
+        say "  Only commands that work HERE are listed."
         cheat_topics
         ask "Topic number (Enter goes back to the menu):"
         dc_t=$ANS
@@ -8355,6 +8362,7 @@ short_menu() {   # short_menu FILE-with-the-full-menu (for its status lines)
  34 Clock and time zone *
  35 Fresh copy of script *
  36 Cheat sheet (commands)
+ 37 Logs, important first
   S SOS: start here
   E Explain an error
   V View last result
@@ -8368,7 +8376,7 @@ short_menu() {   # short_menu FILE-with-the-full-menu (for its status lines)
   M FULL menu, explained
   Q Quit
 F30EOF
-    if [ -n "$RLBASH" ]; then say "* = CHANGES the box.  M explains every choice.  Type a choice, Enter (Up arrow = earlier answers):"
+    if [ -n "$RLBASH" ]; then say "* = CHANGES the box. M = full menu. Type a choice, Enter (Up arrow = earlier):"
     else say "* = CHANGES the box.  M explains every choice.  Type a choice and press Enter:"; fi
 }
 show_menu() {   # prints the menu; pages it when the screen is shorter than the menu. -> $ch
