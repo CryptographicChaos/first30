@@ -48,6 +48,10 @@
         where     this box's name, system, addresses, networks and who is logged in
         newadmin  make a new admin account for your team (asks for the name and password)
         update    install Windows updates in the background, or see how they are going (-Text again)
+        setpass   [-Text <name>]   set a new password for one account (asks for it twice, hidden)
+        services  what is down, what listens and what runs; pick one and fix it
+        clock     the clock and the time zone: check, sync once from a server, keep in sync, set the zone
+        refresh   [-Text <https address>]   destroy this script file and download a clean copy
         why       -Text last   find the newest errors Windows logged and explain them (no typing)
         report    one block for the packet and incident reports: every address, evidence with
                   fingerprints, blocked addresses, the latest findings with MITRE ATT&CK names
@@ -57,7 +61,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('menu','recon','backup','all','hunt','c2','trace','evidence','note','notes','nets','block','unblock','bait','quiet','undo-quiet','sos','why','harden','undo-harden','bugs','domain','ad','kick','restore','findpass','facts','trip','protect','unprotect','reminders','audit','advuln','plumbing','decoy','lock-svc','undo-lock-svc','scrub','report','user','where','newadmin','update')]
+    [ValidateSet('menu','recon','backup','all','hunt','c2','trace','evidence','note','notes','nets','block','unblock','bait','quiet','undo-quiet','sos','why','harden','undo-harden','bugs','domain','ad','kick','restore','findpass','facts','trip','protect','unprotect','reminders','audit','advuln','plumbing','decoy','lock-svc','undo-lock-svc','scrub','report','user','where','newadmin','update','setpass','services','clock','refresh')]
     [string]$Mode = 'menu',
 
     [string]$Vault = 'C:\ProgramData\bk',
@@ -2182,10 +2186,13 @@ function Show-MenuHeader {
     Say ' 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)'
     Say ' 27  Scrub a leaked password out of PowerShell history            CHANGES history files'
     Say ' 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)'
-    Say ' 29  One account: look at it, disable it, or remove it            CHANGES only if you say yes'
+    Say ' 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes'
     Say ' 30  Where am I: this box''s name, system, addresses, networks, who is logged in   (read only)'
     Say ' 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account'
     Say ' 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)'
+    Say ' 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)'
+    Say ' 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes'
+    Say ' 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file'
     Say '  S  SOS: something is wrong RIGHT NOW (start here when unsure)'
     Say '  E  Explain an error message (type it, or let the script find the newest errors itself)'
     Say '  R  Reminders: PCRs to file, reports to write, what you were doing'
@@ -2246,6 +2253,9 @@ function Run-Menu {
             '^30$' { Run-Where; Read-Host 'Press Enter to go back to the menu' | Out-Null }
             '^31$' { Run-NewAdmin; Read-Host 'Press Enter to go back to the menu' | Out-Null }
             '^32$' { $script:Text = ''; Run-Update; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^33$' { Run-Services; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^34$' { Run-Clock; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^35$' { $script:Text = ''; Run-Refresh; Read-Host 'Press Enter to go back to the menu' | Out-Null }
             '^[sS]$' { Run-SOS; Read-Host 'Press Enter to go back to the menu' | Out-Null }
             '^[eE]$' { $script:Text = ''; Run-Why; Read-Host 'Press Enter to go back to the menu' | Out-Null }
             '^[rR]$' { Run-Reminders; Read-Host 'Press Enter to go back to the menu' | Out-Null }
@@ -3089,7 +3099,12 @@ function Run-AD {
             '^8$' {
                 if ($rb) { Say '  Already on.'; break }
                 Why 'with the Recycle Bin on, a deleted user comes back WITH its password and groups. Without it, you rebuild each one by hand.'
-                if ($del.Count -gt 0) { Warn ('There are ' + $del.Count + ' deleted users right now. Turning the Recycle Bin on makes them unrecoverable. Restore them FIRST (choice 2).'); break }
+                if ($del.Count -gt 0) {
+                    Warn ('There are ' + $del.Count + ' deleted users right now. Turning the Recycle Bin on makes them unrecoverable.')
+                    Say ('  Still deleted: ' + ((@($del | Select-Object -First 15 | ForEach-Object { (([string]$_.Name) -split "`n")[0] })) -join ', '))
+                    Say '  Restore the ones you need FIRST (choice 2). One that will not come back (its name is in use again, or its folder is gone) can be left behind.'
+                    if (-not (Ask-Yes '  Turn the Recycle Bin on anyway, and give up the users that are still deleted?')) { break }
+                }
                 Say '  Careful: this cannot be turned off again. That is normal; most companies have it on.'
                 if (Ask-Yes '  Turn on the AD Recycle Bin for the whole forest?') {
                     try { Enable-ADOptionalFeature 'Recycle Bin Feature' -Scope ForestOrConfigurationSet -Target (Get-ADForest).Name -Confirm:$false -ErrorAction Stop; Say '    Recycle Bin is on'; Auto-Note 'AD: Recycle Bin turned on' }
@@ -4440,6 +4455,291 @@ function Run-NewAdmin {
     Nxt 'tell your lead the account name. Then use this account for your own work, and leave the built-in Administrator alone.'
 }
 
+# ---- services: what is down, what listens, what runs ----
+function Get-ServiceRows {
+    $rows = @()
+    $all = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue)
+    # services Windows starts and stops by itself: stopped is their normal state
+    $selfStop = '^(sppsvc|RemoteRegistry|gupdate|gupdatem|edgeupdate|edgeupdatem|MapsBroker|WbioSrvc|CDPSvc|tiledatamodelsvc|ShellHWDetection|stisvc|BITS|wuauserv|DoSvc|TrustedInstaller|clr_optimization.*|GoogleUpdater.*|MSExchange.*Diag.*|WaaSMedicSvc|UsoSvc|InstallService|BthAvctpSvc|NgcSvc|NgcCtnrSvc|OneSyncSvc.*|CDPUserSvc.*|TabletInputService|gpsvc|dmwappushservice|wlidsvc|WpnService|IaasVmProvider|WMPNetworkSvc)$'
+    # services the scoreboard usually checks: disabled is never normal for these
+    $scored = '^(W3SVC|WAS|DNS|NTDS|Netlogon|Kdc|ADWS|DFSR|LanmanServer|LanmanWorkstation|TermService|WinRM|sshd|DHCPServer|FTPSVC|SMTPSVC|IISADMIN|MSSQLSERVER|MSSQL\$.*|SQLBrowser|MySQL.*|MariaDB.*|postgresql.*|Apache.*|nginx|hMailServer|MSExchange.*|POP3Svc|IMAP4Svc|Spooler|W32Time|RpcSs|Dnscache)$'
+    foreach ($s in $all) {
+        $p = ([string]$s.PathName).Trim()
+        $exe = ''
+        if ($p -match '^"([^"]+)"') { $exe = $Matches[1] } elseif ($p -match '^(\S+\.exe)') { $exe = $Matches[1] } else { $exe = ($p -split ' ')[0] }
+        $odd = $false
+        if ($exe -and $exe -notmatch '(?i)^[a-z]:\\(windows|program files|program files \(x86\)|programdata\\microsoft\\windows defender)\\') { $odd = $true }
+        if ($exe -match '(?i)\\(temp|tmp|users|public|perflogs|recycle)\\') { $odd = $true }
+        $rank = 7; $what = 'running'
+        if ($s.State -eq 'Running') {
+            if ($odd) { $rank = 4; $what = 'CHECK FIRST (running): its program is in an unusual place (' + $exe + ')' }
+        } elseif ($s.StartMode -eq 'Auto') {
+            if ($s.Name -match $selfStop) { $rank = 8; $what = 'not running: Windows starts it only when it is needed (normal)' }
+            elseif ($s.ExitCode -ne 0 -and $s.ExitCode -ne 1077) { $rank = 1; $what = 'FAILED: it stopped with error ' + $s.ExitCode }
+            else { $rank = 3; $what = 'STOPPED: it is set to start at boot, but it is not running' }
+        } elseif ($s.StartMode -eq 'Disabled' -and $s.Name -match $scored) {
+            $rank = 2; $what = 'DISABLED: Windows is told never to start it. Red team does this to scored services'
+        } else { $rank = 8; $what = 'not running (' + ([string]$s.StartMode).ToLower() + ' start)' }
+        $rows += New-Object psobject -Property @{ Rank = $rank; Name = $s.Name; Display = $s.DisplayName; What = $what; Exe = $exe; Account = $s.StartName; StartMode = $s.StartMode; State = $s.State }
+    }
+    return @($rows | Sort-Object Rank, Name)
+}
+function Run-Services {
+    Head ('Services on ' + $env:COMPUTERNAME + ': what is down, what to check, what runs')
+    Why 'the scoreboard checks a port from outside, so a stopped service or a closed port scores red. A service whose program sits in an odd folder is where red team hides.'
+    $rows = @(Get-ServiceRows)
+    if ($rows.Count -eq 0) { Warn 'Could not read the service list. Run this as Administrator.'; return }
+    $bad = @($rows | Where-Object { $_.Rank -le 4 })
+    if ($bad.Count -eq 0) { Good 'nothing failed, nothing is stopped that should run, no scored service is disabled, and no service runs from an odd folder' }
+    else { foreach ($r in $bad) { Say ('  ' + $r.Name + '  (' + $r.Display + ')'); Say ('      ' + $r.What) } }
+    Say ('  Running normally: ' + @($rows | Where-Object { $_.Rank -eq 7 }).Count + ' services')
+    $listen = @()
+    if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
+        $listen = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -notmatch '^(127\.|::1)' } | Sort-Object LocalPort -Unique |
+            ForEach-Object { $pn = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName; ([string]$_.LocalPort) + '=' + $pn })
+    }
+    if ($listen.Count -gt 0) { Say ('  Listening (port=program): ' + ($listen -join '  ')) }
+    ByHand 'Get-Service | Where-Object Status -ne Running     Get-CimInstance Win32_Service | Select Name,State,StartMode,PathName     (click: services.msc)'
+    if (-not [Environment]::UserInteractive -or $bad.Count -eq 0) { if ($bad.Count -eq 0) { Nxt 'all looks up from here. If the scoreboard still shows red: the firewall, the password the check logs in with, or the page itself.' }; return }
+    $pick = Pick-One 'Which one do you want to look at and fix?' (@($bad | ForEach-Object { $_.Name + "`t" + $_.What })) 'a service name'
+    if (-not $pick) { return }
+    $svc = Get-CimInstance Win32_Service -Filter ("Name='" + ($pick -replace "'", '') + "'") -ErrorAction SilentlyContinue
+    if (-not $svc) { Warn ('There is no service called ' + $pick + '.'); return }
+    Head ('service ' + $svc.Name)
+    Say ('  name:     ' + $svc.DisplayName)
+    Say ('  state:    ' + $svc.State + '   at boot: ' + $svc.StartMode + '   last exit code: ' + $svc.ExitCode)
+    Say ('  program:  ' + $svc.PathName)
+    Say ('  runs as:  ' + $svc.StartName)
+    $exe = ''
+    $pp = ([string]$svc.PathName).Trim()
+    if ($pp -match '^"([^"]+)"') { $exe = $Matches[1] } elseif ($pp -match '^(\S+\.exe)') { $exe = $Matches[1] }
+    if ($exe -and -not (Test-Path $exe)) { Warn ('Its program file is MISSING: ' + $exe + '. It cannot start until the file is back (menu 19 restores from the start-of-game copies).') }
+    $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Level = 1, 2, 3; StartTime = (Get-Date).AddHours(-12) } -MaxEvents 400 -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match [regex]::Escape($svc.DisplayName) -or $_.Message -match [regex]::Escape($svc.Name) } | Select-Object -First 4)
+    if ($ev.Count -gt 0) {
+        Say '  What Windows logged about it (newest first):'
+        foreach ($e in $ev) { $em = (([string]$e.Message) -replace '\s+', ' ').Trim(); if ($em.Length -gt 220) { $em = $em.Substring(0, 220) }; Say ('    ' + $e.TimeCreated.ToString('HH:mm:ss') + '  ' + $em) }
+        Decode-Error (($ev | ForEach-Object { $_.Message }) -join "`n")
+    }
+    if ($svc.StartMode -eq 'Disabled') {
+        if (Ask-Yes ('  Set ' + $svc.Name + ' to start at boot again (Automatic)?')) {
+            try { Set-Service -Name $svc.Name -StartupType Automatic -ErrorAction Stop; Say '    set to Automatic'; Auto-Note ('service ' + $svc.Name + ' set from Disabled to Automatic') }
+            catch { Warn $_.Exception.Message; return }
+        } else { return }
+    }
+    if ($svc.State -ne 'Running') {
+        if (Ask-Yes ('  Start ' + $svc.Name + ' now?')) {
+            try { Start-Service -Name $svc.Name -ErrorAction Stop; Start-Sleep -Seconds 2 } catch { Warn ('It did not start: ' + $_.Exception.Message); Decode-Error $_.Exception.Message }
+            $now = (Get-Service -Name $svc.Name -ErrorAction SilentlyContinue).Status
+            Say ('    now: ' + $now)
+            Auto-Note ('SOS: started service ' + $svc.Name + ' (now: ' + $now + ')')
+        }
+    } elseif (Ask-Yes ('  Restart ' + $svc.Name + ' now?')) {
+        try { Restart-Service -Name $svc.Name -Force -ErrorAction Stop; Start-Sleep -Seconds 2 } catch { Warn ('The restart did not work: ' + $_.Exception.Message) }
+        $now = (Get-Service -Name $svc.Name -ErrorAction SilentlyContinue).Status
+        Say ('    now: ' + $now)
+        Auto-Note ('SOS: restarted service ' + $svc.Name + ' (now: ' + $now + ')')
+    }
+    Say '  Check the scoreboard in 1-2 minutes.'
+}
+
+# ---- clock: check it, sync it, set the time zone ----
+function Get-ClockOffset {   # seconds this clock is off from a server ($null = the server did not answer)
+    param([string]$Server)
+    $o = @(w32tm /stripchart /computer:$Server /samples:1 /dataonly 2>$null)
+    foreach ($l in $o) { if ($l -match ',\s*([+-]\d+(\.\d+)?)s') { return [double]$Matches[1] } }
+    return $null
+}
+function Show-Clock {
+    Say ('  UTC now:   ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + '    <- compare with your phone. It must match within 1 minute.')
+    $tz = ''; try { $tz = (tzutil /g 2>$null) } catch {}
+    Say ('  local now: ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '    time zone: ' + $tz)
+    $src = @(w32tm /query /source 2>$null) -join ' '
+    Say ('  time source: ' + $src.Trim())
+    if ($src -match '(?i)Local CMOS Clock|Free-running') { Warn 'This box is NOT syncing with anything: its clock drifts on its own.' }
+    $st = @(w32tm /query /status 2>$null | Where-Object { $_ -match '(?i)^(Last Successful Sync Time|Stratum|Source)' })
+    foreach ($l in $st) { Say ('    ' + $l.Trim()) }
+}
+function Run-Clock {
+    Head 'the clock: Kerberos and AD logins break when it is more than 5 minutes off'
+    Show-Clock
+    Say '  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on.'
+    ByHand 'w32tm /query /status     w32tm /query /source     tzutil /g     (click: the clock in the taskbar, Adjust date and time)'
+    if (-not [Environment]::UserInteractive) { return }
+    $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+    $inDom = [bool]$cs.PartOfDomain
+    Say ''
+    Say '   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)'
+    Say '   2  Keep the clock in sync from now on, also after a reboot'
+    Say '   3  Set the time zone'
+    Say '   4  Set the clock by hand (type the time from your phone)'
+    $c = Read-Host '  Choice (Enter for nothing)'
+    switch ($c) {
+        '1' {
+            $srv = ([string](Read-Host '  Address or name of the time server (on a domain: the DC''s address). Enter cancels')).Trim()
+            if (-not $srv) { Say '  Nothing changed.'; return }
+            if ($srv -notmatch '^[A-Za-z0-9.:-]+$') { Warn 'That is not an address or a name. Nothing changed.'; return }
+            $off = Get-ClockOffset $srv
+            if ($null -eq $off) { Warn ($srv + ' did not answer as a time server. Nothing changed.'); Say '  The usual causes: it is not a time server, a firewall blocks UDP port 123, or the address is wrong.'; return }
+            Say ('  This clock is ' + [math]::Round([math]::Abs($off), 1) + ' seconds ' + $(if ($off -gt 0) { 'BEHIND' } else { 'AHEAD OF' }) + ' ' + $srv + '.  (Kerberos fails past 300.)')
+            if (-not (Ask-Yes ('  Set this box''s clock from ' + $srv + ' now?'))) { Say '  Nothing changed.'; return }
+            $before = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
+            try { Set-Date -Date (Get-Date).AddSeconds($off) -ErrorAction Stop | Out-Null } catch { Warn ('The clock could not be set: ' + $_.Exception.Message); return }
+            Say ('  Clock set. UTC was ' + $before + ', and is now ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + '.')
+            Auto-Note ('clock set once from ' + $srv + ' (it was ' + [math]::Round($off, 1) + ' seconds off)')
+            Nxt 'compare with your phone. Choice 2 keeps it right from now on.'
+        }
+        '2' {
+            $pdc = $false
+            if ($MyRole -eq 'dc' -and (Get-Command Get-ADDomain -ErrorAction SilentlyContinue)) { try { $pdc = ((Get-ADDomain).PDCEmulator -like ($env:COMPUTERNAME + '.*')) } catch {} }
+            $cfg = Join-Path $Vault ('clock_w32tm_' + (Get-Date -Format 'MMdd-HHmmss') + '.txt')
+            w32tm /query /configuration 2>$null | Out-File $cfg
+            if ($inDom -and -not $pdc) {
+                Say '  This box is in a domain, so the right source is the domain itself (it follows the DC).'
+                if (-not (Ask-Yes '  Make this box follow the domain''s clock?')) { Say '  Nothing changed.'; return }
+                w32tm /config /syncfromflags:domhier /update | Out-Null
+                $how = 'follows the domain (w32tm /config /syncfromflags:domhier /update)'
+            } else {
+                if ($pdc) { Say '  This DC is the clock for the whole domain (the PDC emulator). It needs an outside time server.' }
+                $srv = ([string](Read-Host '  Which time server should it follow? (Enter cancels)')).Trim()
+                if (-not $srv) { Say '  Nothing changed.'; return }
+                if ($srv -notmatch '^[A-Za-z0-9.:-]+$') { Warn 'That is not an address or a name. Nothing changed.'; return }
+                if (-not (Ask-Yes ('  Make this box follow ' + $srv + '?'))) { Say '  Nothing changed.'; return }
+                if ($pdc) { w32tm /config /manualpeerlist:"$srv,0x8" /syncfromflags:manual /reliable:yes /update | Out-Null }
+                else { w32tm /config /manualpeerlist:"$srv,0x8" /syncfromflags:manual /update | Out-Null }
+                $how = 'follows ' + $srv + ' (w32tm /config /manualpeerlist)'
+            }
+            try { Set-Service -Name w32time -StartupType Automatic -ErrorAction Stop } catch {}
+            try { Restart-Service -Name w32time -Force -ErrorAction Stop } catch { Warn ('The Windows Time service did not restart: ' + $_.Exception.Message) }
+            w32tm /resync /rediscover 2>$null | Out-Null
+            Start-Sleep -Seconds 3
+            Say ('  Done: this box now ' + $how + '. The settings from before are saved in ' + $cfg)
+            Auto-Note ('time sync: ' + $how)
+            Show-Clock
+        }
+        '3' {
+            Say '   1  Pacific    Pacific Standard Time'
+            Say '   2  Mountain   Mountain Standard Time'
+            Say '   3  Central    Central Standard Time'
+            Say '   4  Eastern    Eastern Standard Time'
+            Say '   5  UTC'
+            $z = ([string](Read-Host '  Type a number, or a zone name as tzutil /l shows it. Enter cancels')).Trim()
+            switch ($z) { '' { Say '  Nothing changed.'; return } '1' { $z = 'Pacific Standard Time' } '2' { $z = 'Mountain Standard Time' } '3' { $z = 'Central Standard Time' } '4' { $z = 'Eastern Standard Time' } '5' { $z = 'UTC' } }
+            if ($z -notmatch '^[A-Za-z0-9 .()+_-]+$') { Warn 'That is not a time zone name. Nothing changed.'; return }
+            if (-not (Ask-Yes ('  Set the time zone to "' + $z + '"?'))) { Say '  Nothing changed.'; return }
+            $old = ''; try { $old = (tzutil /g 2>$null) } catch {}
+            tzutil /s "$z" 2>$null | Out-Null
+            $now = ''; try { $now = (tzutil /g 2>$null) } catch {}
+            if ($now -eq $z) { Say ('  Time zone is now ' + $z + '. Local time: ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')); Say ('  It was: ' + $old + '.   Undo: tzutil /s "' + $old + '"'); Auto-Note ('time zone set to ' + $z + ' (was ' + $old + ')') }
+            else { Warn ('The time zone was NOT set. Windows does not know "' + $z + '". See the names: tzutil /l') }
+        }
+        '4' {
+            Say '  Type the LOCAL time exactly like this:  2026-03-27 14:05:00'
+            $t = ([string](Read-Host '  Local time now (Enter cancels)')).Trim()
+            if (-not $t) { Say '  Nothing changed.'; return }
+            if ($t -notmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$') { Warn 'That is not in the form 2026-03-27 14:05:00. Nothing changed.'; return }
+            if (-not (Ask-Yes ('  Set the clock to ' + $t + '?'))) { Say '  Nothing changed.'; return }
+            $before = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+            try { Set-Date -Date ([datetime]::ParseExact($t, 'yyyy-MM-dd HH:mm:ss', $null)) -ErrorAction Stop | Out-Null; Say ('  Clock set. It was ' + $before + '.'); Auto-Note ('clock set by hand to ' + $t + ' (was ' + $before + ')') }
+            catch { Warn ('The clock could not be set: ' + $_.Exception.Message) }
+        }
+        default { Say '  Nothing changed.' }
+    }
+}
+
+# ---- refresh: destroy this file and download a clean copy ----
+$script:F30Src = 'https://raw.githubusercontent.com/CryptographicChaos/first30/main/first30.ps1'
+function Run-Refresh {
+    Head 'a fresh copy of this script'
+    Why 'if anyone could have changed this file, do not trust it. This destroys the copy on disk and downloads a clean one.'
+    $url = ([string]$Text).Trim(); if (-not $url) { $url = $script:F30Src }
+    if ($url -notmatch '^https://') { Warn 'The address must start with https://. Nothing changed.'; return }
+    $dst = $PSCommandPath
+    if (-not $dst) { $dst = Join-Path (Get-Location).Path 'first30.ps1'; Say ('  This script is not running from a file, so the new copy goes to ' + $dst) }
+    $new = Join-Path (Split-Path -Parent $dst) ('first30.new.' + $PID + '.ps1')
+    $oldHash = ''; if (Test-Path $dst) { $oldHash = (Get-FileHash -Path $dst -Algorithm SHA256).Hash.ToLower() }
+    Say ('  from: ' + $url)
+    Say ('  to:   ' + $dst)
+    if ($oldHash) { Say ('  fingerprint of the copy on disk now: ' + $oldHash) }
+    if ([Environment]::UserInteractive -and -not (Ask-Yes '  Download a clean copy?')) { Say '  Nothing changed.'; return }
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+    Remove-Item -Path $new -Force -ErrorAction SilentlyContinue
+    try { (New-Object Net.WebClient).DownloadFile($url, $new) }
+    catch {
+        $m = $_.Exception.Message; if ($_.Exception.InnerException) { $m = $_.Exception.InnerException.Message }
+        Warn ('The download failed: ' + $m)
+        Remove-Item -Path $new -Force -ErrorAction SilentlyContinue
+        Say '  Nothing changed. The copy on disk is the one that was there before.'
+        ByHand ('copy first30.ps1 from a box that has a good one (a share, or RDP clipboard) to ' + $dst)
+        return
+    }
+    $ok = (Test-Path $new) -and ((Get-Item $new).Length -gt 100000)
+    if ($ok) { $perr = $null; $ptok = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($new, [ref]$ptok, [ref]$perr); if (@($perr).Count -gt 0) { $ok = $false } }
+    if ($ok -and -not (Select-String -Path $new -SimpleMatch 'first30.ps1 - the Windows' -Quiet)) { $ok = $false }
+    if (-not $ok) {
+        Remove-Item -Path $new -Force -ErrorAction SilentlyContinue
+        Warn 'What arrived is NOT this script (a web page, or a download that was cut off). It was thrown away. Nothing changed.'
+        return
+    }
+    $newHash = (Get-FileHash -Path $new -Algorithm SHA256).Hash.ToLower()
+    Say ('  fingerprint of the NEW copy:         ' + $newHash)
+    if ($newHash -eq $oldHash) { Say '  They are the same: the copy on disk was not changed. It is replaced anyway.' }
+    elseif ($oldHash) { Say '  They are DIFFERENT. Either the script was updated since you downloaded it, or the copy on disk was changed here.' }
+    Say '  Compare the new fingerprint with the one your lead has. The first 8 and the last 8 characters are enough.'
+    if ([Environment]::UserInteractive -and -not (Ask-Yes '  Does it match? Destroy the old copy and put the new one in its place?')) { Remove-Item -Path $new -Force -ErrorAction SilentlyContinue; Say '  Nothing changed. The download was thrown away.'; return }
+    try {
+        if (Test-Path $dst) {
+            $len = (Get-Item $dst).Length
+            $buf = New-Object byte[] $len; (New-Object Random).NextBytes($buf)
+            [IO.File]::WriteAllBytes($dst, $buf)
+            Remove-Item -Path $dst -Force -ErrorAction Stop
+        }
+        Move-Item -Path $new -Destination $dst -Force -ErrorAction Stop
+    } catch { Warn ('The new copy could not be put in place: ' + $_.Exception.Message + '. It is here: ' + $new); return }
+    Auto-Note ('replaced this script with a fresh download (fingerprint ' + $newHash + ')')
+    Good 'the old copy is destroyed and the clean one is in its place'
+    Nxt ('close this window and start the clean copy:  powershell -ExecutionPolicy Bypass -File "' + $dst + '"')
+}
+
+# ---- one account, one new password ----
+function Run-SetPass {
+    Head 'a new password for one account'
+    Why 'one account at a time, so you always know which change broke a login.'
+    $n = ([string]$Text).Trim()
+    if (-not $n) { $n = (Read-Host '  Account name (Enter cancels)').Trim() }
+    if (-not $n) { Say '  Cancelled.'; return }
+    $n = ($n -split '\\')[-1]
+    $dc = ($MyRole -eq 'dc') -and (Get-Command Set-ADAccountPassword -ErrorAction SilentlyContinue)
+    if ($dc) { $exists = [bool](Get-ADUser -Filter ("SamAccountName -eq '" + $n + "'") -ErrorAction SilentlyContinue); $kind = 'DOMAIN account' }
+    else { $exists = [bool](Get-LocalUser -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $n }); $kind = 'local account on this box' }
+    if (-not $exists) {
+        Warn ('There is no ' + $kind + ' called ' + $n + '.')
+        if (-not $dc) { Say '  Domain accounts are changed on the domain controller: run this same choice there.' }
+        return
+    }
+    Say ('  ' + $n + ' is a ' + $kind + '.')
+    Say '  STOP if the scoring engine or a service logs in as this account: file a PCR FIRST, or the check fails.'
+    Say '  Not sure what uses it? Menu 23 (shared plumbing) shows what breaks.'
+    if (-not (Ask-Yes ('  Set a new password for ' + $n + ' now?'))) { Say '  Nothing changed.'; return }
+    $pw = Read-NewPassword $n
+    if (-not $pw) { return }
+    try {
+        if ($dc) { Set-ADAccountPassword -Identity $n -Reset -NewPassword $pw -ErrorAction Stop }
+        elseif (Get-Command Set-LocalUser -CommandType Cmdlet -ErrorAction SilentlyContinue) { Set-LocalUser -Name $n -Password $pw -ErrorAction Stop }
+        else { $u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + $n + ',user'); $u.SetPassword((SecureToPlain $pw)); $u.SetInfo() }
+    } catch {
+        Warn ('The password was NOT changed: ' + $_.Exception.Message)
+        Say '  The usual cause is the password policy: use 14+ characters with upper, lower, a number and a symbol, and not the account name.'
+        return
+    }
+    Good ('new password set for ' + $n)
+    Fact ('set a new password for ' + $n)
+    Auto-Note ('new password for ' + $kind + ' ' + $n)
+    Add-Remind ('PCR: password changed for ' + $n + ' on ' + $env:COMPUTERNAME + ' (if the scoring engine uses it)')
+    Say '  Write it on paper. Pass it by voice only.'
+    Nxt ('test it before you rely on it: open a second window with   runas /user:' + $(if ($dc) { $env:USERDOMAIN } else { $env:COMPUTERNAME }) + '\' + $n + ' cmd')
+}
+
 # ---- Windows updates, in the background ----
 function Run-Update {
     Head 'install Windows updates in the background'
@@ -4594,6 +4894,8 @@ function Run-User {
     Say '   1  Disable it and log it off          (can be undone)'
     Say '   2  Take it out of the admin groups    (can be undone)'
     Say '   3  REMOVE the account                 (its details are saved in the vault first; hard to undo)'
+    Say '   4  Set a new password for it'
+    Say '   5  Enable it and clear a lockout      (undo of choice 1)'
     $c = Read-Host '  Choice (Enter for nothing)'
     $ev = Join-Path $Vault ('incidents\account_' + $n + '_' + (Get-Date -Format 'MMdd-HHmmss') + '.txt')
     New-Item -ItemType Directory -Force -Path (Join-Path $Vault 'incidents') | Out-Null
@@ -4616,6 +4918,15 @@ function Run-User {
             } else {
                 if (Ask-Yes ('  Take ' + $n + ' out of the local Administrators group?')) { net localgroup Administrators $n /delete | Out-Null; Say ('    removed. Undo: net localgroup Administrators ' + $n + ' /add'); Auto-Note ('removed ' + $n + ' from local Administrators') }
             }
+        }
+        '4' { $script:Text = $n; Run-SetPass }
+        '5' {
+            if (-not (Ask-Yes ('  Enable ' + $n + ' and clear its lockout?'))) { Say '  Nothing changed.'; return }
+            try {
+                if ($u) { Enable-ADAccount -Identity $u -ErrorAction Stop; Unlock-ADAccount -Identity $u -ErrorAction SilentlyContinue }
+                else { net user $n /active:yes | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'net user failed' } }
+                Say ('    ' + $n + ' is enabled.'); Auto-Note ('enabled account ' + $n)
+            } catch { Warn ('Could not enable ' + $n + ': ' + $_.Exception.Message) }
         }
         '3' {
             Say '  Disable first (choice 1) if you are not sure. A disabled account can be enabled again. A removed one loses its password and groups.'
@@ -4770,4 +5081,8 @@ switch ($Mode) {
     'where'      { Run-Where }
     'newadmin'   { Run-NewAdmin }
     'update'     { Run-Update }
+    'setpass'    { Run-SetPass }
+    'services'   { Run-Services }
+    'clock'      { Run-Clock }
+    'refresh'    { Run-Refresh }
 }

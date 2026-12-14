@@ -1,0 +1,78 @@
+name: t
+on:
+  push:
+    branches: [tests]
+permissions:
+  contents: write
+jobs:
+  win:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: .\t\win.ps1 -Out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: out
+  nix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash t/nix.sh out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux
+          path: out
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash t/mac.sh out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos
+          path: out
+  bsd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg install -y python3
+          run: sh t/bsd.sh out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: freebsd
+          path: out
+  save:
+    needs: [win, nix, mac, bsd]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: r
+      - run: |
+          cd r
+          echo "${{ github.sha }}" > _commit.txt
+          echo "win=${{ needs.win.result }} nix=${{ needs.nix.result }} mac=${{ needs.mac.result }} bsd=${{ needs.bsd.result }}" > _jobs.txt
+          git init -q -b test-results
+          git config user.name t
+          git config user.email t@users.noreply.github.com
+          git add -A
+          git commit -qm "results"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" test-results

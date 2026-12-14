@@ -21,6 +21,7 @@ unset LD_PRELOAD LD_LIBRARY_PATH
 
 VAULT=${VAULT:-/root/bk}
 MAXMB=${MAXMB:-500}
+F30_SRC='https://raw.githubusercontent.com/CryptographicChaos/first30/main/first30.sh'
 HOST=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo host)
 TS=$(date +%m%d-%H%M%S)
 BASE="$VAULT/baseline_$HOST.txt"
@@ -129,10 +130,18 @@ pkg_owner() {
         done
     elif have rpm; then
         po_n=$(rpm -qf --qf '%{NAME}\n' "$1" 2>/dev/null | grep -v 'not owned' | head -1)
+        case "$po_n" in *' '*) po_n='' ;; esac
+        [ -n "$po_n" ] || po_n=$(rpm -qa --filesbypkg 2>/dev/null | awk -v p="$1" '$2 == p {print $1; exit}')
     elif have apk; then
         po_n=$(apk info --who-owns -q "$1" 2>/dev/null | head -1)
+        [ -n "$po_n" ] || po_n=$(awk -v p="$1" '/^P:/ {n = substr($0, 3)} /^F:/ {d = substr($0, 3)} /^R:/ {if ("/" d "/" substr($0, 3) == p) {print n; exit}}' /lib/apk/db/installed 2>/dev/null)
     elif have pacman; then
         po_n=$(pacman -Qoq "$1" 2>/dev/null | head -1)
+        [ -n "$po_n" ] || po_n=$(pacman -Ql 2>/dev/null | awk -v p="$1" '$2 == p {print $1; exit}')
+    elif have xbps-query; then
+        po_n=$(xbps-query -o "$1" 2>/dev/null | head -1 | sed 's/: .*//; s/-[^-]*$//')
+    elif have pkg && [ "$(uname -s)" = FreeBSD ]; then
+        po_n=$(pkg which -q "$1" 2>/dev/null | head -1 | sed 's/-[^-]*$//')
     elif [ -d /var/lib/pkgtools/packages ] || [ -d /var/log/packages ]; then
         po_d=/var/lib/pkgtools/packages; [ -d "$po_d" ] || po_d=/var/log/packages
         po_n=$(grep -l -x -F "${1#/}" "$po_d"/* 2>/dev/null | head -1 | sed 's|.*/||; s/-[^-]*-[^-]*-[^-]*$//')
@@ -145,8 +154,20 @@ reinstall_cmd() {
     if have apt-get; then say "apt-get install --reinstall $rc_n"
     elif have dnf; then say "dnf reinstall $rc_n"
     elif have yum; then say "yum reinstall $rc_n"
+    elif have zypper; then say "zypper --non-interactive install --force $rc_n"
     elif have apk; then say "apk fix -r $rc_n"
-    elif have pacman; then say "pacman -S --noconfirm $rc_n"
+    elif have xbps-install; then say "xbps-install -y -f $rc_n"
+    elif have pkg && [ "$(uname -s)" = FreeBSD ]; then say "pkg install -y -f $rc_n"
+    elif have pacman; then
+        # the box's own saved copy first (no internet, exact same version); then the exact version from the
+        # Arch archive. A plain "pacman -S" fails when the package list is older than the servers.
+        rc_v=$(pacman -Q "$rc_n" 2>/dev/null | awk '{print $2}')
+        rc_f=$(ls "/var/cache/pacman/pkg/$rc_n-$rc_v-"*.pkg.tar.* 2>/dev/null | grep -v '\.sig$' | head -1)
+        if [ -n "$rc_f" ]; then say "pacman -U --noconfirm $rc_f"
+        elif [ -n "$rc_v" ]; then
+            rc_a=$(pacman -Qi "$rc_n" 2>/dev/null | awk -F': *' '/^Architecture/ {print $2; exit}')
+            say "pacman -U --noconfirm https://archive.archlinux.org/packages/$(printf '%.1s' "$rc_n")/$rc_n/$rc_n-$rc_v-${rc_a:-x86_64}.pkg.tar.zst"
+        else say "pacman -S --noconfirm $rc_n"; fi
     elif have slackpkg; then say "slackpkg reinstall $rc_n"
     else say "reinstall the $rc_n package"; fi
 }
@@ -169,7 +190,7 @@ pkg_putback() {
         dnf*) dnf -y reinstall "$pb_n" >/dev/null 2>"$VAULT/.putback.$$" ;;
         yum*) yum -y reinstall "$pb_n" >/dev/null 2>"$VAULT/.putback.$$" ;;
         apk*) apk fix -r "$pb_n" >/dev/null 2>"$VAULT/.putback.$$" ;;
-        pacman*) pacman -S --noconfirm "$pb_n" >/dev/null 2>"$VAULT/.putback.$$" ;;
+        pacman*) $pb_c >/dev/null 2>"$VAULT/.putback.$$" ;;
         slackpkg*) slackpkg -batch=on -default_answer=y reinstall "$pb_n" >/dev/null 2>"$VAULT/.putback.$$" ;;
         *) : > "$VAULT/.putback.$$" ;;
     esac
@@ -3553,7 +3574,8 @@ do_bugs() {
         bugs_slow
         [ "$BUGN" -eq 0 ] && say "  Nothing found."
         say ""
-        say "  How to patch without the internet: apt-get install --only-upgrade <package> (or dnf upgrade <package>)"
+        say "  How to patch one package: apt-get install --only-upgrade <package> | dnf upgrade <package> | zypper up <package>"
+        say "                            pacman -Syu (Arch updates everything together) | apk upgrade <package> | slackpkg upgrade <package>"
         say "  only works if the box's repos are reachable. Ask your lead before upgrading anything that runs a scored service."
         remind "known bugs on $HOST: $BUGN found at $(date '+%H:%M'). Fix or write up the open ones."
     } 2>&1 | tee "$VAULT/bugs_${HOST}_$TS.txt"
@@ -3676,6 +3698,7 @@ ad_login() {
     if ! have ldapsearch || ! have ldapmodify; then
         say "  This box has no ldapsearch/ldapmodify. Install them from the box's repos, or use another Linux box:"
         say "    apt-get install ldap-utils    |  dnf install openldap-clients  |  apk add openldap-clients"
+        say "    pacman -S openldap            |  zypper in openldap2-client"
         return 1
     fi
     domain_detect
@@ -4890,11 +4913,32 @@ sos_service() {
     domain_detect
     [ -n "$DOM" ] && case "$ss_n" in ssh*|22|*sssd*) say "  This box is in the domain $DOM: SSH logins for domain users need AD. Checking it:"; chk_domain ;; esac
     if [ "$ss_cr" != 1 ] && yes_ask "Restart $ss_u now? (if it is SSH, keep this session open)"; then
-        case "$ss_u" in /*) "$ss_u" restart >/dev/null 2>&1 ;; *) systemctl restart "$ss_u" 2>&1 | head -3 ;; esac
+        ss_rr=0
+        case "$ss_u" in
+            /*) ss_b=$(basename "$ss_u"); ss_b=${ss_b#rc.}
+                if have rc-service; then
+                    rc-service "$ss_b" status 2>&1 | grep -q -i crashed && rc-service "$ss_b" zap >/dev/null 2>&1
+                    ss_o=$(rc-service "$ss_b" restart 2>&1) || ss_rr=1
+                else ss_o=$(sh "$ss_u" restart 2>&1) || ss_rr=1; fi ;;
+            *) ss_o=$(systemctl restart "$ss_u" 2>&1) || ss_rr=1 ;;
+        esac
         sleep 2
-        case "$ss_u" in /*) say "  now: $("$ss_u" status 2>&1 | head -1)" ;; *) say "  now: $(systemctl is-active "$ss_u" 2>/dev/null)" ;; esac
-        autonote "SOS: restarted $ss_u"
-        fact "restarted $ss_u: now $(systemctl is-active "$ss_u" 2>/dev/null)"
+        case "$ss_u" in
+            /*) if have rc-service; then ss_now=$(rc-service "$ss_b" status 2>&1 | head -1 | sed 's/^[ *]*//'); else ss_now=$(sh "$ss_u" status 2>&1 | head -1); fi ;;
+            *) ss_now=$(systemctl is-active "$ss_u" 2>/dev/null); [ "$ss_now" = active ] || ss_rr=1 ;;
+        esac
+        say "  now: ${ss_now:-no answer from the service}"
+        if [ "$ss_rr" != 0 ]; then
+            say "  The restart did NOT work. What it said:"
+            case "$ss_u" in /*) ;; *) ss_o="$ss_o
+$(journalctl -u "$ss_u" -n 8 --no-pager -q 2>/dev/null)" ;; esac
+            printf '%s\n' "$ss_o" | grep . | tail -8 | cut -c1-200 | sed 's/^/    /'
+            ss_dec=$(decode_error "$ss_o" | head -6)
+            case "$ss_dec" in *"No match in the list"*|'') ;; *) say "  What that means:"; say "$ss_dec" ;; esac
+            nxt "read the lines above: they name the file or the reason. Menu E explains an error you type in."
+        fi
+        autonote "SOS: restarted $ss_u (now: ${ss_now:-unknown})"
+        fact "restarted $ss_u: now ${ss_now:-unknown}"
     fi
     say "  Check the scoreboard in 1-2 minutes (the checks run every couple of minutes)."
 }
@@ -5120,7 +5164,10 @@ do_sos() {
         case "$ANS" in
             1) sos_service ;; 2) sos_many ;; 3) sos_someone ;; 4) sos_program ;; 5) sos_accounts ;;
             6) sos_files ;; 7) chk_spam; yes_ask "Turn on spam protection (quiet)?" && ( do_quiet ) ;;
-            8) sos_lockout ;; 9) sos_fast ;; [Ee]) do_why ;; [Qq]|'') break ;;
+            8) sos_lockout ;;
+            9) say "  Checking (about half a minute)..."
+               sos_fast > "$VAULT/.fast.$$" 2>&1; page "$VAULT/.fast.$$"; rm -f "$VAULT/.fast.$$" ;;
+            [Ee]) do_why ;; [Qq]|'') break ;;
             *) say "  Pick 1-9, E or Q." ;;
         esac
     done
@@ -6463,6 +6510,9 @@ menu_header() {
     say " 31  New admin account for your team (name, password, sudo)   CHANGES: adds one account"
     say " 32  Install updates in the background, or see how they are going   CHANGES packages (ask your lead)"
     say " 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)"
+    say " 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes"
+    say " 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file"
+    say " 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)"
     say "  S  SOS: something is wrong RIGHT NOW (start here when unsure)"
     say "  E  Explain an error message (type it, or let the script find the newest errors itself)"
     say "  V  Read the last result again, one screen at a time"
@@ -6539,6 +6589,9 @@ do_menu() {
             31) ( do_newadmin ) | keep; pause ;;
             32) ( do_update ) | keep; pause ;;
             33) ( do_services ) | keep; pause ;;
+            34) ( do_clock ) | keep; pause ;;
+            35) ( do_refresh ) | keep; pause ;;
+            36) do_cheat ;;
             [Tt]) do_shell ;;
             [Mm]) MENU_FULL=1 ;;
             [Vv]) ( do_view ); say ""; say "Press Enter to go back to the menu."; read -r _ || exit 0 ;;
@@ -6614,12 +6667,703 @@ usage() {
     say "  update [status|again]   install package updates in the background, or see how they are going"
     say "  why last      find the newest errors this box logged and explain them (no typing)"
     say "  view          read the last menu result again, one screen at a time"
+    say "  clock         the clock and the time zone: check, sync once from a server, keep in sync, set the zone"
+    say "  refresh       destroy this script file and download a clean copy (shows the fingerprint to compare)"
+    say "  cheat         the commands for THIS box, by topic; the one you pick is put ready in a shell"
     say "  color         turn colour off or on"
     say "  kit [again]   copy the scored programs' own files and the network driver to the vault (backup does this too)"
     say "  users         users and groups: lock, unlock, new password, remove with files, group members, delete a group"
     say "  user [NAME]   one account: everything about it, then lock it, clean it, or remove it (asks first)"
     say "Learn mode for any mode: sh first30.sh learn hunt"
     say "Run it from your own machine so no copy sits on the box:  ssh root@<box> 'sh -s hunt' < first30.sh"
+}
+
+# ---------------------------------------------------------------- account tools: shadow-utils, BusyBox (Alpine) and pw (FreeBSD) differ
+pw_state() {   # pw_state NAME -> P (has a password), L (locked), NP (no password) or ?
+    ps_s=$(passwd -S "$1" 2>/dev/null | awk '{print $2}')
+    case "$ps_s" in P|PS) echo P; return 0 ;; L|LK) echo L; return 0 ;; NP) echo NP; return 0 ;; esac
+    [ -r /etc/shadow ] || { echo '?'; return 0; }
+    ps_h=$(awk -F: -v u="$1" '$1 == u { print "h" $2; f = 1 } END { if (!f) print "?" }' /etc/shadow 2>/dev/null)
+    case "$ps_h" in '?'|'') echo '?' ;; h) echo NP ;; 'h!'*|'h*'*) echo L ;; *) echo P ;; esac
+}
+acct_expire() {   # acct_expire NAME DAYS : write the expiry field in /etc/shadow (DAYS empty = never expires)
+    [ -w /etc/shadow ] || return 1
+    ae_t="/etc/.shadow.f30.$$"
+    ( umask 077; awk -F: -v u="$1" -v d="$2" 'BEGIN { OFS = ":" } $1 == u { while (NF < 9) $(NF + 1) = ""; $8 = d } { print }' /etc/shadow > "$ae_t" ) || { rm -f "$ae_t"; return 1; }
+    ae_r=1
+    if [ -s "$ae_t" ] && [ "$(wc -l < "$ae_t")" = "$(wc -l < /etc/shadow)" ]; then cat "$ae_t" > /etc/shadow && ae_r=0; fi
+    rm -f "$ae_t"
+    return $ae_r
+}
+acct_lock() {   # acct_lock NAME : lock the password and expire the account. 0 = it really is locked now.
+    usermod -L "$1" 2>/dev/null || passwd -l "$1" >/dev/null 2>&1 || pw lock "$1" 2>/dev/null
+    chage -E 0 "$1" 2>/dev/null || usermod -e 1 "$1" 2>/dev/null || acct_expire "$1" 1
+    [ "$(pw_state "$1")" = L ]
+}
+acct_unlock() {   # acct_unlock NAME : the reverse of acct_lock
+    usermod -U "$1" 2>/dev/null || passwd -u "$1" >/dev/null 2>&1 || pw unlock "$1" 2>/dev/null
+    usermod -e '' "$1" 2>/dev/null || chage -E -1 "$1" 2>/dev/null || acct_expire "$1" ''
+}
+acct_remove() {   # acct_remove NAME [home] : 0 = gone, 1 = still there, 2 = this box has no tool for it
+    ar_g=$(id -gn "$1" 2>/dev/null)
+    if have userdel; then { [ "$2" = home ] && userdel -r "$1" 2>/dev/null; } || userdel "$1" 2>/dev/null
+    elif have deluser; then { [ "$2" = home ] && deluser --remove-home "$1" >/dev/null 2>&1; } || deluser "$1" >/dev/null 2>&1
+    elif have pw; then { [ "$2" = home ] && pw userdel "$1" -r 2>/dev/null; } || pw userdel "$1" 2>/dev/null
+    else return 2; fi
+    if getent passwd "$1" >/dev/null 2>&1 || grep -q "^$1:" /etc/passwd 2>/dev/null; then return 1; fi
+    if [ "$ar_g" = "$1" ] && ! have userdel && have delgroup; then
+        ar_m=$(grep "^$1:" /etc/group 2>/dev/null | cut -d: -f4)
+        grep -q "^$1:" /etc/group 2>/dev/null && [ -z "$ar_m" ] && delgroup "$1" >/dev/null 2>&1
+    fi
+    return 0
+}
+sha_of() {   # sha_of FILE -> its SHA-256 fingerprint, with whatever tool this box has
+    if have sha256sum; then sha256sum "$1" 2>/dev/null | cut -c1-64
+    elif have sha256; then sha256 -q "$1" 2>/dev/null
+    elif have shasum; then shasum -a 256 "$1" 2>/dev/null | cut -c1-64
+    elif have openssl; then openssl dgst -sha256 "$1" 2>/dev/null | sed 's/.*= *//'
+    fi
+}
+svc_act() {   # svc_act NAME start|stop|restart : with whatever starts services on this box
+    if systemd_up; then systemctl "$2" "$1" >/dev/null 2>&1
+    elif have rc-service; then rc-service "$1" "$2" >/dev/null 2>&1
+    elif [ -f "/etc/rc.d/rc.$1" ]; then [ "$2" = stop ] || chmod +x "/etc/rc.d/rc.$1"; sh "/etc/rc.d/rc.$1" "$2" >/dev/null 2>&1
+    elif have sv && [ -e "/var/service/$1" ]; then case "$2" in start) sv up "$1" ;; stop) sv down "$1" ;; *) sv restart "$1" ;; esac >/dev/null 2>&1
+    elif have service; then service "$1" "$2" >/dev/null 2>&1
+    elif [ -x "/etc/init.d/$1" ]; then "/etc/init.d/$1" "$2" >/dev/null 2>&1
+    else return 1; fi
+}
+svc_boot() {   # svc_boot NAME : make it start at boot
+    if systemd_up; then systemctl enable "$1" >/dev/null 2>&1
+    elif have rc-update; then rc-update add "$1" default >/dev/null 2>&1
+    elif [ -f "/etc/rc.d/rc.$1" ]; then chmod +x "/etc/rc.d/rc.$1"
+    elif have sv && [ -d "/etc/sv/$1" ]; then [ -e "/var/service/$1" ] || ln -s "/etc/sv/$1" /var/service/ 2>/dev/null
+    elif have update-rc.d; then update-rc.d "$1" enable >/dev/null 2>&1
+    elif have chkconfig; then chkconfig "$1" on >/dev/null 2>&1
+    else return 1; fi
+}
+
+# ---------------------------------------------------------------- clock: check it, sync it, set the time zone
+clock_name_ok() {   # a server name or address: letters, digits, dot, dash, colon only
+    case "$1" in ''|*[!A-Za-z0-9.:-]*) return 1 ;; esac
+    return 0
+}
+clock_busybox_ntpd() { have ntpd && ntpd --help 2>&1 | grep -q -i busybox; }
+clock_svc_name() {   # the time service this box has: prints its service name, or nothing
+    for ck_n in chronyd chrony systemd-timesyncd ntpd ntp ntpsec openntpd; do
+        if systemd_up; then systemctl cat "$ck_n" >/dev/null 2>&1 && { echo "$ck_n"; return 0; }
+        elif [ -f "/etc/init.d/$ck_n" ] || [ -f "/etc/rc.d/rc.$ck_n" ] || [ -d "/etc/sv/$ck_n" ]; then echo "$ck_n"; return 0; fi
+    done
+    return 1
+}
+clock_offset() {   # clock_offset SERVER : how far off is this clock? Asks without changing anything, when a tool here can.
+    if have chronyd && ! pgrep -x chronyd >/dev/null 2>&1; then tmo 25 chronyd -Q "server $1 iburst" 2>&1 | grep -i -E 'wrong by|no suitable|could not' | tail -1
+    elif have ntpdate; then tmo 25 ntpdate -q "$1" 2>&1 | tail -1
+    elif have sntp; then tmo 25 sntp "$1" 2>&1 | tail -1
+    fi
+}
+clock_step() {   # clock_step SERVER : set the clock ONCE from SERVER. 0 = done, 1 = the tool failed, 2 = no tool here. -> $CS_HOW
+    CS_HOW=''; cs_r=2
+    if have chronyd; then
+        cs_run=''; pgrep -x chronyd >/dev/null 2>&1 && cs_run=1
+        if [ -n "$cs_run" ]; then svc_act chronyd stop || svc_act chrony stop; sleep 1; fi
+        CS_HOW="chronyd -q 'server $1 iburst'"
+        tmo 40 chronyd -q "server $1 iburst" >/dev/null 2>&1; cs_r=$?
+        if [ -n "$cs_run" ]; then svc_act chronyd start || svc_act chrony start; fi
+    elif have ntpdate; then CS_HOW="ntpdate -u -b $1"; tmo 40 ntpdate -u -b "$1" >/dev/null 2>&1; cs_r=$?
+    elif have sntp; then CS_HOW="sntp -S $1"; tmo 40 sntp -S "$1" >/dev/null 2>&1; cs_r=$?
+    elif clock_busybox_ntpd; then CS_HOW="ntpd -q -n -p $1"; tmo 40 ntpd -q -n -p "$1" >/dev/null 2>&1; cs_r=$?
+    elif systemd_up && systemctl cat systemd-timesyncd >/dev/null 2>&1; then
+        CS_HOW="systemd-timesyncd, told to use $1 (/etc/systemd/timesyncd.conf.d/first30.conf)"
+        mkdir -p /etc/systemd/timesyncd.conf.d && printf '[Time]\nNTP=%s\n' "$1" > /etc/systemd/timesyncd.conf.d/first30.conf
+        timedatectl set-ntp true 2>/dev/null; systemctl restart systemd-timesyncd 2>/dev/null
+        cs_r=1; cs_i=0
+        while [ "$cs_i" -lt 10 ]; do
+            [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && { cs_r=0; break; }
+            sleep 2; cs_i=$((cs_i + 1))
+        done
+    fi
+    [ "$cs_r" = 0 ] && { hwclock --systohc 2>/dev/null || hwclock -w 2>/dev/null; }
+    return $cs_r
+}
+clock_follow() {   # clock_follow [SERVER] : keep the clock in sync from now on and after a reboot. -> $CF_HOW
+    CF_HOW=''; cf_s=$1; cf_c=''
+    for cf_f in /etc/chrony/chrony.conf /etc/chrony.conf; do [ -f "$cf_f" ] && { cf_c=$cf_f; break; }; done
+    if have chronyd && [ -n "$cf_c" ]; then
+        if [ -n "$cf_s" ] && ! grep -q -E "^[[:space:]]*(server|pool)[[:space:]]+$cf_s([[:space:]]|\$)" "$cf_c"; then
+            cp -p "$cf_c" "$VAULT/clock_chrony.conf.$TS" 2>/dev/null
+            printf 'server %s iburst prefer\n' "$cf_s" >> "$cf_c"
+            CF_HOW="added 'server $cf_s iburst prefer' to $cf_c (the old file is $VAULT/clock_chrony.conf.$TS); "
+        fi
+        cf_n=chronyd; { [ -f /etc/init.d/chrony ] || { systemd_up && ! systemctl cat chronyd >/dev/null 2>&1 && systemctl cat chrony >/dev/null 2>&1; }; } && cf_n=chrony
+        if systemd_up && have timedatectl; then timedatectl set-ntp true 2>/dev/null; fi
+        svc_boot "$cf_n"; svc_act "$cf_n" restart
+        CF_HOW="${CF_HOW}$cf_n is on and starts at boot"
+    elif systemd_up && systemctl cat systemd-timesyncd >/dev/null 2>&1; then
+        if [ -n "$cf_s" ]; then
+            mkdir -p /etc/systemd/timesyncd.conf.d && printf '[Time]\nNTP=%s\n' "$cf_s" > /etc/systemd/timesyncd.conf.d/first30.conf
+            CF_HOW="wrote /etc/systemd/timesyncd.conf.d/first30.conf (NTP=$cf_s); "
+        fi
+        timedatectl set-ntp true 2>/dev/null; systemctl restart systemd-timesyncd 2>/dev/null
+        CF_HOW="${CF_HOW}systemd-timesyncd is on and starts at boot"
+    elif clock_busybox_ntpd && { [ -f /etc/init.d/ntpd ] || [ -f /etc/conf.d/ntpd ]; }; then
+        if [ -n "$cf_s" ]; then
+            [ -f /etc/conf.d/ntpd ] && cp -p /etc/conf.d/ntpd "$VAULT/clock_ntpd.confd.$TS" 2>/dev/null
+            printf 'NTPD_OPTS="-N -p %s"\n' "$cf_s" > /etc/conf.d/ntpd
+            CF_HOW="wrote /etc/conf.d/ntpd (-p $cf_s); "
+        fi
+        svc_boot ntpd; svc_act ntpd restart
+        CF_HOW="${CF_HOW}the BusyBox ntpd service is on and starts at boot"
+    else
+        cf_c=''
+        for cf_f in /etc/ntpsec/ntp.conf /etc/ntp.conf /etc/openntpd/ntpd.conf /etc/ntpd.conf; do [ -f "$cf_f" ] && { cf_c=$cf_f; break; }; done
+        cf_n=$(clock_svc_name)
+        if [ -z "$cf_c" ] || [ -z "$cf_n" ]; then return 2; fi
+        if [ -n "$cf_s" ] && ! grep -q -E "^[[:space:]]*(server|servers|pool)[[:space:]]+$cf_s([[:space:]]|\$)" "$cf_c"; then
+            cp -p "$cf_c" "$VAULT/clock_ntp.conf.$TS" 2>/dev/null
+            case "$cf_c" in *ntpd.conf) printf 'server %s\n' "$cf_s" >> "$cf_c" ;; *) printf 'server %s iburst prefer\n' "$cf_s" >> "$cf_c" ;; esac
+            CF_HOW="added 'server $cf_s' to $cf_c (the old file is $VAULT/clock_ntp.conf.$TS); "
+        fi
+        svc_boot "$cf_n"; svc_act "$cf_n" restart
+        CF_HOW="${CF_HOW}$cf_n is on and starts at boot"
+    fi
+    return 0
+}
+clock_zone() {   # clock_zone ZONE (like America/Los_Angeles) : 0 = set
+    case "$1" in ''|*..*|/*|*[!A-Za-z0-9_+/-]*) say "  That is not a time zone name. They look like America/Los_Angeles."; return 1 ;; esac
+    if [ ! -f "/usr/share/zoneinfo/$1" ]; then
+        say "  There is no time zone called $1 on this box (looked in /usr/share/zoneinfo)."
+        have apk && say "  On Alpine the zone files are a package. Install it, then try again: apk add tzdata"
+        return 1
+    fi
+    cz_old=$(cat /etc/timezone 2>/dev/null || readlink /etc/localtime 2>/dev/null | sed 's:.*zoneinfo/::')
+    cz_done=''
+    if systemd_up && have timedatectl && timedatectl set-timezone "$1" 2>/dev/null; then cz_done="timedatectl set-timezone $1"
+    elif have setup-timezone && setup-timezone -z "$1" >/dev/null 2>&1; then cz_done="setup-timezone -z $1"
+    else
+        [ -e /etc/localtime ] && [ ! -L /etc/localtime ] && cp -p /etc/localtime "$VAULT/clock_localtime.$TS" 2>/dev/null
+        ln -sf "/usr/share/zoneinfo/$1" /etc/localtime && cz_done="ln -sf /usr/share/zoneinfo/$1 /etc/localtime"
+        [ -f /etc/timezone ] && printf '%s\n' "$1" > /etc/timezone
+    fi
+    [ -n "$cz_done" ] || { say "  The time zone could not be set."; return 1; }
+    say "  Time zone is now $1. Local time: $(date '+%Y-%m-%d %H:%M:%S %Z')"
+    say "  It was: ${cz_old:-not set}.   Command used: $cz_done"
+    autonote "time zone set to $1 (was ${cz_old:-not set})"
+    return 0
+}
+do_clock() {
+    need_root
+    chk_clock
+    say "  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on."
+    [ -t 0 ] || return 0
+    say ""
+    say "   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)"
+    say "   2  Keep the clock in sync from now on, also after a reboot"
+    say "   3  Set the time zone"
+    say "   4  Set the clock by hand (type the time from your phone)"
+    say "   Enter  nothing"
+    ask "Choice:"
+    case "$ANS" in
+        1)
+            ask "Address or name of the time server (on a domain: the DC's address). Enter cancels:"
+            dk_s=$ANS
+            [ -n "$dk_s" ] || { say "  Nothing changed."; return 0; }
+            clock_name_ok "$dk_s" || { say "  That is not an address or a name. Nothing changed."; return 0; }
+            dk_o=$(clock_offset "$dk_s")
+            [ -n "$dk_o" ] && say "  $dk_s says: $dk_o"
+            dk_b=$(date -u '+%Y-%m-%d %H:%M:%S')
+            yes_ask "Set this box's clock from $dk_s now?" || { say "  Nothing changed."; return 0; }
+            clock_step "$dk_s"; dk_r=$?
+            case "$dk_r" in
+                0) say "  Clock set. UTC was $dk_b, and is now $(date -u '+%Y-%m-%d %H:%M:%S')."
+                   say "  Command used: $CS_HOW"
+                   autonote "clock set once from $dk_s (UTC was $dk_b)"
+                   nxt "compare with your phone. On a domain: menu 16 shows how far this clock is from the DC." ;;
+                2) say "  This box has no tool that can ask a time server (no chronyd, ntpdate, sntp, BusyBox ntpd or systemd-timesyncd)."
+                   nxt "use choice 4 to type the time by hand, or install one: chrony (apt, dnf, zypper, pacman, apk all call it chrony)." ;;
+                *) say "  The sync did NOT work. Tried: $CS_HOW"
+                   say "  The usual causes: $dk_s is not a time server, a firewall blocks UDP port 123, or the address is wrong."
+                   nxt "check the address, then try again. Or use choice 4 to type the time by hand." ;;
+            esac ;;
+        2)
+            ask "Which server should it follow? On a domain type the DC's address. Enter keeps the servers it already has:"
+            dk_s=$ANS
+            if [ -n "$dk_s" ] && ! clock_name_ok "$dk_s"; then say "  That is not an address or a name. Nothing changed."; return 0; fi
+            yes_ask "Turn on automatic time sync${dk_s:+ from $dk_s}?" || { say "  Nothing changed."; return 0; }
+            if clock_follow "$dk_s"; then
+                say "  Done: $CF_HOW."
+                autonote "automatic time sync on${dk_s:+ from $dk_s}: $CF_HOW"
+                sleep 3; chk_clock
+            else
+                say "  This box has no time service installed, so nothing can keep the clock in sync."
+                nxt "install one: chrony (apt install chrony, dnf install chrony, pacman -S chrony, apk add chrony), then pick this again. Until then, choice 1 or 4 sets the clock once."
+            fi ;;
+        3)
+            say "   1  Pacific    America/Los_Angeles"
+            say "   2  Mountain   America/Denver"
+            say "   3  Central    America/Chicago"
+            say "   4  Eastern    America/New_York"
+            say "   5  UTC"
+            ask "Type a number, or a zone name like Europe/London. Enter cancels:"
+            case "$ANS" in
+                '') say "  Nothing changed."; return 0 ;;
+                1) dk_z=America/Los_Angeles ;; 2) dk_z=America/Denver ;; 3) dk_z=America/Chicago ;; 4) dk_z=America/New_York ;; 5) dk_z=UTC ;;
+                *) dk_z=$ANS ;;
+            esac
+            yes_ask "Set the time zone to $dk_z?" || { say "  Nothing changed."; return 0; }
+            clock_zone "$dk_z" ;;
+        4)
+            say "  Type the time in UTC, exactly like this:  2026-03-27 14:05:00"
+            say "  (your phone shows local time: search \"UTC time\" on it, or ask your lead to read it out)"
+            ask "UTC time now (Enter cancels):"
+            dk_t=$ANS
+            [ -n "$dk_t" ] || { say "  Nothing changed."; return 0; }
+            printf '%s' "$dk_t" | grep -q -E '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$' || { say "  That is not in the form 2026-03-27 14:05:00. Nothing changed."; return 0; }
+            dk_b=$(date -u '+%Y-%m-%d %H:%M:%S')
+            yes_ask "Set the clock to $dk_t UTC?" || { say "  Nothing changed."; return 0; }
+            if date -u -s "$dk_t" >/dev/null 2>&1; then
+                hwclock --systohc 2>/dev/null || hwclock -w 2>/dev/null
+                say "  Clock set. UTC was $dk_b, and is now $(date -u '+%Y-%m-%d %H:%M:%S')."
+                autonote "clock set by hand to $dk_t UTC (was $dk_b)"
+            else say "  date could not set the clock. Nothing changed."; fi ;;
+        *) say "  Nothing changed." ;;
+    esac
+}
+
+# ---------------------------------------------------------------- refresh: destroy this file and download a clean copy
+fetch_to() {   # fetch_to URL FILE [nocheck] : 0 = a file arrived, 1 = failed (reason in FILE.err), 3 = no tool
+    rm -f "$2" "$2.err"
+    ft_k=''
+    if have curl; then [ -n "$3" ] && ft_k=-k
+        # shellcheck disable=SC2086
+        curl -fsSL $ft_k --connect-timeout 15 --max-time 180 -o "$2" "$1" 2>"$2.err" || { [ -s "$2.err" ] || echo "curl failed" > "$2.err"; rm -f "$2"; return 1; }
+    elif have wget; then [ -n "$3" ] && ft_k=--no-check-certificate
+        # shellcheck disable=SC2086
+        wget -q $ft_k -T 30 -O "$2" "$1" 2>"$2.err" || { [ -s "$2.err" ] || echo "wget failed (a certificate it cannot check, or no route to the site)" > "$2.err"; rm -f "$2"; return 1; }
+    elif have fetch; then [ -n "$3" ] && ft_k=--no-verify-peer
+        # shellcheck disable=SC2086
+        fetch -q $ft_k -T 30 -o "$2" "$1" 2>"$2.err" || { [ -s "$2.err" ] || echo "fetch failed" > "$2.err"; rm -f "$2"; return 1; }
+    else echo "this box has no curl, wget or fetch" > "$2.err"; return 3; fi
+    [ -s "$2" ] || { echo "nothing arrived (an empty file)" > "$2.err"; rm -f "$2"; return 1; }
+    return 0
+}
+do_refresh() {
+    need_root
+    say "== A fresh copy of this script"
+    why "if anyone could have changed this file, do not trust it. This destroys the copy on disk and downloads a clean one."
+    rf_url=${1:-$F30_SRC}
+    case "$rf_url" in https://*) ;; *) say "  The address must start with https://. Nothing changed."; return 1 ;; esac
+    if [ -n "$SCRIPT" ] && [ -f "$SCRIPT" ]; then rf_dst=$SCRIPT
+    elif [ -f "$0" ]; then case "$0" in /*) rf_dst=$0 ;; *) rf_dst="$PWD/$0" ;; esac
+    else rf_dst="$PWD/first30.sh"; say "  This script is not running from a file on this box, so the new copy goes to $rf_dst"; fi
+    rf_new="$(dirname "$rf_dst")/.first30.new.$$"
+    rf_old=''; [ -f "$rf_dst" ] && rf_old=$(sha_of "$rf_dst")
+    say "  from: $rf_url"
+    say "  to:   $rf_dst"
+    [ -n "$rf_old" ] && say "  fingerprint of the copy on disk now: $rf_old"
+    if [ -t 0 ]; then yes_ask "Download a clean copy?" || { say "  Nothing changed."; return 0; }; fi
+    fetch_to "$rf_url" "$rf_new"; rf_r=$?
+    if [ "$rf_r" != 0 ]; then
+        rf_e=$(head -3 "$rf_new.err" 2>/dev/null | tr '\n' ' ' | cut -c1-220)
+        say "  The download failed: ${rf_e:-nothing arrived}"
+        if [ "$rf_r" = 1 ] && [ -t 0 ] && printf '%s' "$rf_e" | grep -q -i -E 'certificate|ssl|tls|verif|handshake|trust|wget failed|fetch failed'; then
+            say "  An old system often cannot check the web site's certificate, because its certificate list is out of date."
+            say "  Careful: without that check, someone on the network could hand you a different file. The fingerprint is then your only proof."
+            if yes_ask "Try again WITHOUT the certificate check? You must compare the fingerprint before you use it."; then fetch_to "$rf_url" "$rf_new" nocheck; rf_r=$?
+                [ "$rf_r" != 0 ] && say "  It failed again: $(head -2 "$rf_new.err" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+            fi
+        fi
+    fi
+    rm -f "$rf_new.err"
+    if [ "$rf_r" != 0 ]; then
+        rm -f "$rf_new"
+        say "  Nothing changed. The copy on disk is the one that was there before."
+        byhand "from a box that has a good copy:  scp first30.sh root@<this box>:$rf_dst"
+        return 1
+    fi
+    rf_ok=1
+    head -1 "$rf_new" | grep -q '^#!/bin/sh' || rf_ok=''
+    grep -q '^main "\$@" | outfilter' "$rf_new" || rf_ok=''
+    [ "$(wc -l < "$rf_new")" -gt 1000 ] || rf_ok=''
+    sh -n "$rf_new" 2>/dev/null || rf_ok=''
+    if [ -z "$rf_ok" ]; then
+        rm -f "$rf_new"
+        say "  What arrived is NOT this script (a web page, or a download that was cut off). It was thrown away. Nothing changed."
+        return 1
+    fi
+    rf_h=$(sha_of "$rf_new")
+    say "  fingerprint of the NEW copy:         ${rf_h:-(no fingerprint tool on this box)}"
+    if [ -n "$rf_h" ] && [ "$rf_h" = "$rf_old" ]; then say "  They are the same: the copy on disk was not changed. It is replaced anyway."
+    elif [ -n "$rf_old" ]; then say "  They are DIFFERENT. Either the script was updated since you downloaded it, or the copy on disk was changed here."; fi
+    say "  Compare the new fingerprint with the one your lead has. The first 8 and the last 8 characters are enough."
+    if [ -t 0 ]; then yes_ask "Does it match? Destroy the old copy and put the new one in its place?" || { rm -f "$rf_new"; say "  Nothing changed. The download was thrown away."; return 0; }; fi
+    if [ -f "$rf_dst" ]; then
+        have chattr && chattr -i -a "$rf_dst" 2>/dev/null
+        if have shred; then shred -u "$rf_dst" 2>/dev/null || rm -f "$rf_dst"; else rm -f "$rf_dst"; fi
+    fi
+    if mv "$rf_new" "$rf_dst" 2>/dev/null; then
+        chmod 700 "$rf_dst"
+        autonote "replaced this script with a fresh download (fingerprint ${rf_h:-unknown})"
+        say "  Done. The old copy is destroyed and the clean one is in its place."
+        nxt "quit this one (Q in the menu) and start the clean copy:  sh $rf_dst"
+    else
+        say "  The new copy could not be put in place. It is here: $rf_new"
+        return 1
+    fi
+}
+
+# ---------------------------------------------------------------- cheat sheet: the commands for THIS box, by topic
+# ch CONDITION COMMAND NOTE : the line is listed only when CONDITION holds on this box, so a
+# player never sees a command this box does not have.
+ch() {
+    case "$1" in
+        -) ;;
+        systemd) systemd_up || return 0 ;;
+        openrc) have rc-service || return 0 ;;
+        slack) [ -f /etc/slackware-version ] || return 0 ;;
+        runit) { have sv && [ -d /var/service ]; } || return 0 ;;
+        sysv) { ! systemd_up && ! have rc-service && [ ! -f /etc/slackware-version ] && have service; } || return 0 ;;
+        shadow) have usermod || return 0 ;;
+        busybox) { ! have usermod && have deluser; } || return 0 ;;
+        f:*) [ -e "${1#f:}" ] || return 0 ;;
+        !*) have "${1#!}" && return 0 ;;
+        *) have "$1" || return 0 ;;
+    esac
+    printf '%s\t%s\n' "$2" "$3" >> "$CH_F"
+}
+cheat_topics() {
+    say "   1  Accounts and passwords              9  Scheduled jobs and things that start by themselves"
+    say "   2  Who is on this box; kick them off  10  Packages: who installed a file, reinstall, verify"
+    say "   3  Services: status, restart, at boot 11  SSH"
+    say "   4  Network and open ports             12  Clock and time zone"
+    say "   5  Firewall                           13  Back up a file and put it back"
+    say "   6  Programs (processes)               14  LOCKED OUT: boot into a root shell and reset a password"
+    say "   7  Files: what changed, permissions   15  Web server and database"
+    say "   8  Logs"
+}
+cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into $CH_F
+    : > "$CH_F"
+    case "$1" in
+    1)  ch - "cat /etc/passwd" "every account. 3rd field 0 = root power; last field = its shell"
+        ch - "awk -F: '\$3 == 0' /etc/passwd" "accounts with root power (should be root only)"
+        ch - "grep -v -E 'nologin|false' /etc/passwd" "accounts that can log in"
+        ch - "passwd <name>" "set a new password (scored account: file a PCR first)"
+        ch shadow "passwd -S <name>" "password state: P set, L locked, NP none"
+        ch shadow "usermod -L <name>" "lock the password"
+        ch shadow "chage -E 0 <name>" "expire the account: also stops SSH key logins"
+        ch shadow "usermod -U <name> ; chage -E -1 <name>" "undo the lock and the expiry"
+        ch shadow "usermod -s /usr/sbin/nologin <name>" "take away its shell"
+        ch shadow "gpasswd -d <name> <group>" "take an account out of a group"
+        ch shadow "usermod -aG <group> <name>" "add an account to a group"
+        ch shadow "useradd -m -s /bin/bash <name>" "new account with a home folder"
+        ch shadow "userdel -r <name>" "REMOVE an account and its home (last resort: lock first)"
+        ch busybox "passwd -l <name>" "lock the password (this box has no usermod)"
+        ch busybox "passwd -u <name>" "unlock the password"
+        ch busybox "deluser <name> <group>" "take an account out of a group"
+        ch busybox "adduser <name> <group>" "add an account to a group"
+        ch busybox "adduser <name>" "new account"
+        ch busybox "deluser --remove-home <name>" "REMOVE an account and its home (last resort)"
+        ch - "grep -E '^(sudo|wheel|admin|adm|docker|lxd|disk|shadow):' /etc/group" "who is in the admin groups"
+        ch sudo "cat /etc/sudoers ; ls -la /etc/sudoers.d" "who may use sudo"
+        ch visudo "visudo -c" "check the sudo rules for mistakes"
+        ch f:/etc/doas.conf "cat /etc/doas.conf" "who may use doas (this box's sudo)"
+        ch faillock "faillock --user <name> --reset" "clear a lockout from wrong passwords"
+        ch last "last -n 20" "the last 20 logins" ;;
+    2)  ch - "w" "who is logged in, from where, doing what"
+        ch - "who -a" "every session and terminal"
+        ch ss "ss -tnp | grep -E ':22 |sshd'" "SSH connections right now"
+        ch !ss "netstat -tnp | grep -E ':22 |sshd'" "SSH connections right now"
+        ch - "pkill -KILL -t pts/<number>" "kick one terminal (the pts/N from w)"
+        ch - "pkill -KILL -u <name>" "end everything an account is running"
+        ch loginctl "loginctl list-sessions" "sessions, with their numbers"
+        ch loginctl "loginctl terminate-session <number>" "end one session"
+        ch - "cat /root/.ssh/authorized_keys" "keys that log in as root with no password"
+        ch - "ls -la /home/*/.ssh/" "key files of every user"
+        ch - "sh first30.sh kick <address or name>" "this script: end the session AND block the address" ;;
+    3)  ch systemd "systemctl --failed" "services that crashed"
+        ch systemd "systemctl list-units --type=service --state=running" "services running now"
+        ch systemd "systemctl status <service>" "state, and its last log lines"
+        ch systemd "systemctl restart <service>" "restart it"
+        ch systemd "journalctl -u <service> -n 30 --no-pager" "its last 30 log lines (the reason it failed is here)"
+        ch systemd "systemctl enable --now <service>" "start it now and at every boot"
+        ch systemd "systemctl disable --now <service>" "stop it now and at boot"
+        ch systemd "systemctl unmask <service>" "undo a mask (red team masks scored services)"
+        ch systemd "systemctl cat <service>" "its service file and drop-ins (look for changes)"
+        ch openrc "rc-status -a" "every service and its state"
+        ch openrc "rc-status --crashed" "services that crashed"
+        ch openrc "rc-service <service> status" "state of one service"
+        ch openrc "rc-service <service> restart" "restart it"
+        ch openrc "rc-service <service> zap" "clear a stuck 'crashed' state, then start it again"
+        ch openrc "rc-update add <service> default" "start it at every boot"
+        ch openrc "rc-update del <service> default" "do not start it at boot"
+        ch openrc "rc-update show" "what starts at boot"
+        ch slack "ls -l /etc/rc.d/" "start scripts: an x means it starts at boot"
+        ch slack "sh /etc/rc.d/rc.<service> restart" "restart it"
+        ch slack "chmod +x /etc/rc.d/rc.<service>" "start it at boot (chmod -x = do not)"
+        ch runit "sv status /var/service/*" "every service and its state"
+        ch runit "sv restart <service>" "restart it"
+        ch runit "ln -s /etc/sv/<service> /var/service/" "start it now and at boot (rm the link = stop)"
+        ch sysv "service --status-all" "every service: + running, - stopped"
+        ch sysv "service <service> restart" "restart it"
+        ch nginx "nginx -t" "test the nginx config BEFORE a restart"
+        ch apache2ctl "apache2ctl -t" "test the Apache config BEFORE a restart"
+        ch apachectl "apachectl -t" "test the Apache config BEFORE a restart"
+        ch sshd "sshd -t" "test the SSH config BEFORE a restart"
+        ch named-checkconf "named-checkconf" "test the DNS server config"
+        ch postfix "postfix check" "test the mail server config"
+        ch doveconf "doveconf -n" "the mail (IMAP) config, errors first"
+        ch testparm "testparm -s" "test the Samba config"
+        ch - "sh first30.sh services" "this script: what is down, then walks you through one" ;;
+    4)  ch ss "ss -tulpn" "every open port and the program behind it"
+        ch !ss "netstat -tulpn" "every open port and the program behind it"
+        ch ss "ss -tnp state established" "connections open right now"
+        ch ip "ip a" "this box's addresses"
+        ch !ip "ifconfig -a" "this box's addresses"
+        ch ip "ip r" "routes (the default line is the way out)"
+        ch - "cat /etc/resolv.conf" "which DNS server this box asks"
+        ch - "cat /etc/hosts" "names set by hand (red team redirects names here)"
+        ch ip "ip neigh" "machines seen on the local network"
+        ch lsof "lsof -nP -i" "every program with a network connection"
+        ch nc "nc -zv <address> <port>" "is a port reachable from here?"
+        ch - "ping -c 3 <address>" "is a machine reachable?"
+        ch tcpdump "tcpdump -ni any port <port> -c 20" "watch 20 packets on one port"
+        ch curl "curl -sI http://127.0.0.1/ | head -5" "does the web server answer on this box?"
+        ch !curl "wget -qO- http://127.0.0.1/ | head -5" "does the web server answer on this box?" ;;
+    5)  say "  Always: allow the scoring engine FIRST, save a copy before any change, and never build 'allow only the scorer'."
+        ch iptables "iptables -S" "every rule, as commands"
+        ch iptables "iptables -L -n -v --line-numbers" "rules with numbers and packet counts"
+        ch iptables "iptables-save > /root/ipt.before" "save a copy BEFORE changing anything"
+        ch iptables "iptables -I INPUT 1 -s <scoring address> -j ACCEPT" "allow the scoring engine, as rule 1"
+        ch iptables "iptables -I INPUT 2 -s <bad address> -j DROP" "block one address"
+        ch iptables "iptables -D INPUT <number>" "delete one rule by its number"
+        ch iptables "iptables-restore < /root/ipt.before" "put the saved rules back"
+        ch nft "nft list ruleset" "every nftables rule"
+        ch nft "nft list ruleset > /root/nft.before" "save a copy BEFORE changing anything"
+        ch nft "nft flush ruleset ; nft -f /root/nft.before" "put the saved rules back"
+        ch ufw "ufw status numbered" "rules with numbers"
+        ch ufw "ufw insert 1 allow from <scoring address>" "allow the scoring engine, as rule 1"
+        ch ufw "ufw deny from <bad address>" "block one address"
+        ch ufw "ufw delete <number>" "delete one rule by its number"
+        ch firewall-cmd "firewall-cmd --list-all" "the active zone and its rules"
+        ch firewall-cmd "firewall-cmd --zone=trusted --add-source=<scoring address>" "allow the scoring engine"
+        ch firewall-cmd "firewall-cmd --add-rich-rule='rule family=ipv4 source address=<bad address> drop'" "block one address"
+        ch firewall-cmd "firewall-cmd --runtime-to-permanent" "keep the changes after a reboot"
+        ch - "sh first30.sh block <bad address>" "this script: block in and out, never a protected address" ;;
+    6)  ch pstree "ps -ef --forest" "every program, as a tree (who started what)"
+        ch - "ps -ef" "every program"
+        ch - "top -b -n 1 | head -20" "what uses the CPU right now"
+        ch - "ls -l /proc/<pid>/exe" "the real file behind a program"
+        ch - "tr '\\0' ' ' < /proc/<pid>/cmdline ; echo" "the full command line of a program"
+        ch - "ls -l /proc/<pid>/cwd" "the folder it was started in"
+        ch - "ls -l /proc/*/exe 2>/dev/null | grep deleted" "programs still running from a DELETED file"
+        ch - "kill -STOP <pid>" "freeze a program (keeps it as evidence; kill -CONT lets it go)"
+        ch - "kill -9 <pid>" "end a program now"
+        ch lsof "lsof -p <pid>" "every file and connection a program has open"
+        ch - "sh first30.sh evidence /proc/<pid>/exe" "this script: save a copy of the program first" ;;
+    7)  ch - "find /etc /root /home -mmin -30 -type f" "files changed in the last 30 minutes"
+        ch - "find / -xdev -perm -4000 -type f 2>/dev/null" "SUID programs (run as root for anyone)"
+        ch - "ls -la /tmp /var/tmp /dev/shm" "where dropped files usually land"
+        ch - "find /var/www /srv -type f -mmin -120 2>/dev/null" "web files changed in the last 2 hours"
+        ch lsattr "lsattr <file>" "is a file locked? (an i means nobody can change it)"
+        ch chattr "chattr -i <file>" "unlock a locked file"
+        ch - "stat <file>" "owner, permissions and the three times of a file"
+        ch sha256sum "sha256sum <file>" "a file's fingerprint"
+        ch - "grep -rn '<text>' /etc" "find a word in every config file"
+        ch - "chmod 600 <file>" "only the owner may read and write it"
+        ch - "chown root:root <file>" "give a file back to root"
+        ch - "df -h" "how full each disk is (a full disk stops services)"
+        ch - "du -xh / 2>/dev/null | sort -h | tail -15" "what is using the space"
+        ch dpkg "dpkg --verify" "package files that were changed since install"
+        ch rpm "rpm -Va" "package files that were changed since install (5 = content changed)"
+        ch pacman "pacman -Qkk 2>&1 | grep -v ' 0 altered'" "packages with changed files"
+        ch apk "apk audit --system" "system files changed since install" ;;
+    8)  ch journalctl "journalctl -n 50 --no-pager" "the last 50 log lines"
+        ch journalctl "journalctl --since '15 min ago' --no-pager" "everything from the last 15 minutes"
+        ch journalctl "journalctl -p err -n 30 --no-pager" "the last 30 errors"
+        ch journalctl "journalctl -u <service> -n 30 --no-pager" "one service's last lines"
+        ch f:/var/log/auth.log "tail -n 50 /var/log/auth.log" "logins and sudo"
+        ch f:/var/log/auth.log "grep -E 'Accepted|Failed password' /var/log/auth.log | tail -30" "good and bad SSH logins"
+        ch f:/var/log/secure "tail -n 50 /var/log/secure" "logins and sudo"
+        ch f:/var/log/secure "grep -E 'Accepted|Failed password' /var/log/secure | tail -30" "good and bad SSH logins"
+        ch f:/var/log/messages "tail -n 50 /var/log/messages" "the system log"
+        ch f:/var/log/syslog "tail -n 50 /var/log/syslog" "the system log"
+        ch logread "logread | tail -50" "the system log (kept in memory on this box)"
+        ch last "last -n 20" "the last 20 logins"
+        ch lastb "lastb -n 20" "the last 20 FAILED logins"
+        ch - "dmesg | tail -20" "the kernel's last messages"
+        ch - "sh first30.sh trace <address>" "this script: everywhere an address shows up, first and last time" ;;
+    9)  ch crontab "crontab -l" "root's timed jobs"
+        ch crontab "for u in \$(cut -d: -f1 /etc/passwd); do crontab -l -u \$u 2>/dev/null | sed \"s/^/\$u: /\"; done" "every account's timed jobs"
+        ch f:/etc/crontab "cat /etc/crontab ; ls -la /etc/cron.d /etc/cron.hourly /etc/cron.daily" "system timed jobs"
+        ch f:/etc/crontabs "ls -la /etc/crontabs /etc/periodic/*" "timed jobs on this box"
+        ch atq "atq" "one-time jobs waiting to run"
+        ch systemd "systemctl list-timers --all" "systemd timers (cron's newer cousin)"
+        ch systemd "systemctl list-unit-files --state=enabled --no-pager" "everything that starts at boot"
+        ch systemd "ls -la /etc/systemd/system" "service files added on this box (newest = suspect)"
+        ch openrc "rc-update show" "what starts at boot"
+        ch f:/etc/local.d "ls -la /etc/local.d" "scripts run at boot (*.start)"
+        ch f:/etc/rc.local "cat /etc/rc.local" "commands run at the end of boot"
+        ch f:/etc/rc.d/rc.local "cat /etc/rc.d/rc.local" "commands run at the end of boot"
+        ch - "cat /etc/ld.so.preload" "should say No such file. A library here loads into EVERY program"
+        ch - "ls -la /etc/profile.d ; tail -5 /root/.bashrc /root/.profile 2>/dev/null" "commands run at every login"
+        ch lsmod "lsmod | head -30" "loaded kernel modules"
+        ch f:/etc/xdg/autostart "ls -la /etc/xdg/autostart /home/*/.config/autostart 2>/dev/null" "programs started at desktop login"
+        ch - "sh first30.sh hunt" "this script: checks all of these, and what changed since the start" ;;
+    10) ch dpkg "dpkg -S <file>" "which package installed a file"
+        ch apt-get "apt-get install --reinstall <package>" "put a package's original files back"
+        ch dpkg "dpkg --verify <package>" "which of its files were changed"
+        ch apt-get "apt-get update ; apt-get install <package>" "install a package"
+        ch rpm "rpm -qf <file>" "which package installed a file"
+        ch dnf "dnf reinstall <package>" "put a package's original files back"
+        ch yum "yum reinstall <package>" "put a package's original files back"
+        ch rpm "rpm -V <package>" "which of its files were changed"
+        ch zypper "zypper in -f <package>" "put a package's original files back"
+        ch pacman "pacman -Qo <file>" "which package installed a file"
+        ch pacman "pacman -Q <package>" "the version installed"
+        ch pacman "ls /var/cache/pacman/pkg | grep <package>" "is the box's own saved copy there?"
+        ch pacman "pacman -U /var/cache/pacman/pkg/<file>" "reinstall from the saved copy (no internet needed)"
+        ch pacman "pacman -U https://archive.archlinux.org/packages/<first letter>/<package>/<package>-<version>-x86_64.pkg.tar.zst" "reinstall the EXACT version (when pacman -S says 404)"
+        ch pacman "pacman -Qkk <package>" "which of its files were changed"
+        ch apk "apk info -W <file>" "which package installed a file"
+        ch apk "apk fix -r <package>" "put a package's original files back"
+        ch apk "apk add <package>" "install a package"
+        ch slackpkg "slackpkg reinstall <package>" "put a package's original files back"
+        ch xbps-install "xbps-install -f <package>" "put a package's original files back" ;;
+    11) ch sshd "sshd -t" "test the config BEFORE a restart (no output = good)"
+        ch sshd "sshd -T | grep -i -E 'permitrootlogin|passwordauth|pubkeyauth|authorizedkeysfile|allowusers'" "the settings sshd really uses"
+        ch - "grep -n -i -E '^[^#]*(PermitRootLogin|PasswordAuthentication|AuthorizedKeysFile|AllowUsers|Match)' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/* 2>/dev/null" "where each setting is written"
+        ch - "find / -xdev -name 'authorized_keys*' 2>/dev/null" "every key file on the box"
+        ch ssh-keygen "ssh-keygen -lf <key file>" "a key's fingerprint (matches the log's SHA256:...)"
+        ch systemd "systemctl restart ssh || systemctl restart sshd" "restart SSH (keep your session open and test a new login)"
+        ch openrc "rc-service sshd restart" "restart SSH (keep your session open and test a new login)"
+        ch slack "sh /etc/rc.d/rc.sshd restart" "restart SSH (keep your session open and test a new login)" ;;
+    12) ch - "date -u" "the time in UTC: compare with your phone"
+        ch timedatectl "timedatectl" "clock, time zone and whether it syncs"
+        ch timedatectl "timedatectl set-ntp true" "turn on automatic sync"
+        ch timedatectl "timedatectl set-timezone America/Los_Angeles" "set the time zone"
+        ch chronyc "chronyc tracking" "how far off the clock is, and from which server"
+        ch chronyc "chronyc makestep" "jump the clock to the right time now"
+        ch ntpdate "ntpdate -u <DC address>" "set the clock once from a time server"
+        ch busybox "ntpd -q -n -p <DC address>" "set the clock once from a time server"
+        ch - "date -u -s '2026-03-27 14:05:00'" "set the clock by hand (UTC)"
+        ch hwclock "hwclock --systohc" "save the time to the hardware clock"
+        ch - "sh first30.sh clock" "this script: all of the above, step by step (menu 34)" ;;
+    13) ch - "cp -a <file> <file>.bak" "copy a file before you edit it"
+        ch - "diff <file>.bak <file>" "what changed since the copy"
+        ch - "cp -a <file>.bak <file>" "put the copy back"
+        ch - "tar czf /root/etc-now.tgz /etc" "one archive of every config file"
+        ch - "tar tzf /root/etc-now.tgz | grep <name>" "is a file inside the archive?"
+        ch - "tar xzf /root/etc-now.tgz -C / etc/<path>" "take ONE file back out of the archive"
+        ch - "sh first30.sh restore <file>" "this script: put a file back from the start-of-game backup" ;;
+    15) ch curl "curl -sI http://127.0.0.1/ | head -5" "does the web server answer here?"
+        ch nginx "nginx -t" "test the nginx config"
+        ch f:/var/log/nginx "tail -n 30 /var/log/nginx/error.log" "nginx errors"
+        ch f:/var/log/apache2 "tail -n 30 /var/log/apache2/error.log" "Apache errors"
+        ch f:/var/log/httpd "tail -n 30 /var/log/httpd/error_log" "Apache errors"
+        ch php "php -v" "the PHP version"
+        ch - "find /var/www /srv -name '*.php' -mmin -240 2>/dev/null" "PHP files changed in the last 4 hours (web shells)"
+        ch mysql "mysql -e 'select user,host from mysql.user'" "database logins (an extra one is a back door)"
+        ch mysqladmin "mysqladmin status" "is the database up?"
+        ch psql "psql -U postgres -c '\\du'" "PostgreSQL logins and their powers" ;;
+    esac
+}
+cheat_lockout() {   # topic 14: steps to read, not commands for this shell
+    cat <<'F30EOF'
+== LOCKED OUT: get a root shell with no password, then set a new one
+This works on a box you can reach on its console (Proxmox, the keyboard). It reboots
+the box, so its services are down for a minute or two. Tell your lead first.
+
+A. Still have another way in? Try these first (no reboot):
+     sudo -i           you know YOUR password and you are in sudo or wheel
+     run0              newer systemd boxes (Arch, Fedora): asks for YOUR password
+     doas -s           Alpine and BSD boxes
+     su -              you know root's password
+     ssh root@<box>    from a box whose key is in /root/.ssh/authorized_keys here
+
+B. The GRUB way (most Linux boxes):
+  1. Reboot. When the GRUB menu shows, press  e  on the first line.
+     No menu? Hold Shift, or tap Esc, right after it powers on.
+  2. Find the line that starts with  linux  . Go to the END of that line.
+  3. Add a space, then:    rw init=/bin/bash
+     (Alpine or another BusyBox box:   rw init=/bin/sh )
+  4. Press Ctrl+X (or F10). It boots to a # prompt. No password is asked.
+  5. Type:    mount -o remount,rw /
+  6. Type:    passwd root          (or: passwd <name>)
+     A locked account also needs:  passwd -u <name>
+  7. Red Hat family only (Rocky, Alma, Fedora, CentOS):    touch /.autorelabel
+  8. Type:    sync
+  9. Type:    reboot -f
+ 10. Log in with the new password. Then find out HOW you were locked out: menu S, choice 8.
+
+C. When B does not work, change what you add in step 3:
+     rd.break                       Red Hat family. Then type, one line at a time:
+                                      mount -o remount,rw /sysroot
+                                      chroot /sysroot
+                                      passwd root
+                                      touch /.autorelabel
+                                      exit
+                                      exit
+     systemd.unit=emergency.target  a root shell early in boot (asks for root's password
+                                    unless root is locked)
+     systemd.debug-shell=1          boots normally, and Ctrl+Alt+F9 is a root shell with
+                                    NO password. Remove it at the next boot: it is a back door.
+     single     (or just: 1)        old boxes: single-user mode
+
+D. GRUB itself asks for a password, or the disk has no working boot files:
+     Boot the VM from a live or install ISO (Proxmox: Hardware, CD/DVD, then Options, Boot Order).
+     Then:   mount /dev/<root partition> /mnt
+             chroot /mnt
+             passwd root
+             exit
+             reboot
+
+E. FreeBSD and FreeNAS:
+     At the boot menu choose Single User. Press Enter for /bin/sh. Then:
+             mount -u /
+             mount -a
+             passwd root
+             exit
+     With a ZFS root, before passwd:   zfs set readonly=off <pool>/ROOT/default ; zfs mount -a
+
+In the real world this is why servers get a GRUB password and an encrypted disk:
+anyone at the console can do all of the above.
+F30EOF
+}
+do_cheat() {
+    need_root
+    if [ ! -t 0 ]; then say "The cheat sheet needs a keyboard: sh first30.sh cheat"; return 0; fi
+    CH_F="$VAULT/.cheat.$$"
+    dc_init='an old-style init'
+    if systemd_up; then dc_init=systemd; elif have rc-service; then dc_init=OpenRC
+    elif [ -f /etc/slackware-version ]; then dc_init='Slackware rc scripts'; elif have sv && [ -d /var/service ]; then dc_init=runit; fi
+    dc_pkg=none
+    for dc_p in apt-get dnf yum zypper pacman apk slackpkg xbps-install emerge; do have "$dc_p" && { dc_pkg=$dc_p; break; }; done
+    while :; do
+        say ""
+        say "== Cheat sheet for $HOST: $(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'"' -f2)"
+        say "  This box: services by $dc_init, packages by $dc_pkg. Only commands that work HERE are listed."
+        cheat_topics
+        ask "Topic number (Enter goes back to the menu):"
+        dc_t=$ANS
+        case "$dc_t" in
+            '') break ;;
+            14) cheat_lockout > "$CH_F"; page "$CH_F"; continue ;;
+            [1-9]|1[0-35]) ;;
+            *) say "  Pick a number from 1 to 15."; continue ;;
+        esac
+        while :; do
+            cheat_fill "$dc_t"
+            if [ ! -s "$CH_F" ]; then say "  Nothing for that topic on this box."; break; fi
+            pick "Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:" "$CH_F"
+            [ -n "$PICK" ] || break
+            dc_n=$(awk -F'\t' -v c="$PICK" '$1 == c { print $2; exit }' "$CH_F")
+            say ""
+            say "  What it does: $dc_n"
+            case "$PICK" in *'<'*'>'*) say "  The parts in <angle brackets> are placeholders. Replace each one, brackets too, with the real name, address or number." ;; esac
+            do_shell "$PICK"
+        done
+    done
+    rm -f "$CH_F"
 }
 
 # ---------------------------------------------------------------- user: look at one account, lock it, or remove it
@@ -6762,7 +7506,7 @@ do_user() {
     say "== Account: $un"
     say "  $(getent passwd "$un")"
     say "  $(id "$un" 2>/dev/null)"
-    say "  password state: $(passwd -S "$un" 2>/dev/null | awk '{print $2, "(P = has a password, L = locked, NP = NO password)  last changed", $3}')"
+    say "  password state: $(pw_state "$un") (P = has a password, L = locked, NP = NO password)$(passwd -S "$un" 2>/dev/null | awk '$3 != "" {print "  last changed " $3}')"
     say "  last logins:    $(last -n 3 "$un" 2>/dev/null | grep -v -E '^$|^wtmp' | awk '{print $3, $4, $5, $6, $7}' | tr '\n' ';')"
     say "  running now:    $(ps -u "$un" -o comm= 2>/dev/null | sort | uniq -c | awk '{printf "%s x%s  ", $2, $1}')"
     uk=''
@@ -6793,19 +7537,27 @@ do_user() {
         1)
             yes_ask "Lock $un and end its sessions? If the scoreboard logs in as $un, that service goes red." || { say "  Nothing changed."; return 0; }
             facts_start "account $un"
-            usermod -L "$un" 2>/dev/null; chage -E 0 "$un" 2>/dev/null
+            ul_ok=''; acct_lock "$un" && ul_ok=1
             pkill -KILL -u "$un" 2>/dev/null
+            if [ -z "$ul_ok" ]; then
+                say "  The lock did NOT take: $un still has a working password (state $(pw_state "$un")). Its sessions were ended."
+                say "  By hand: passwd -l $un   (if /etc/shadow is locked: lsattr /etc/shadow ; an i means locked)"
+                facts_done; return 1
+            fi
             fact "locked the account $un (uid $uu) and ended its sessions"
-            autonote "locked account $un (was shell $ush). Undo: usermod -U $un; chage -E -1 $un"
+            autonote "locked account $un (was shell $ush). Undo: menu 29, choice 2, then 1 (unlock)"
             say "  Locked and expired (expiring also stops SSH key logins). Sessions ended."
-            say "  Undo: usermod -U $un ; chage -E -1 $un"
+            if have usermod; then say "  Undo: usermod -U $un ; chage -E -1 $un   (or menu 29, choice 2, then 1)"
+            else say "  Undo: menu 29, choice 2, then 1 (unlock).   By hand: passwd -u $un"; fi
             remind "Incident report: account $un on $HOST was locked (say why it was not ours)"
             facts_done ;;
         2)
             for ug in sudo wheel admin adm docker lxd disk shadow root; do
                 if id -nG "$un" 2>/dev/null | tr ' ' '\n' | grep -q -x "$ug" && [ "$(id -gn "$un")" != "$ug" ]; then
                     if yes_ask "Take $un out of the $ug group?"; then
-                        gpasswd -d "$un" "$ug" >/dev/null 2>&1 && say "  removed from $ug. Undo: gpasswd -a $un $ug" && autonote "removed $un from group $ug"
+                        gpasswd -d "$un" "$ug" >/dev/null 2>&1 || deluser "$un" "$ug" >/dev/null 2>&1 || pw groupmod "$ug" -d "$un" 2>/dev/null
+                        if id -nG "$un" 2>/dev/null | tr ' ' '\n' | grep -q -x "$ug"; then say "  Could not take $un out of $ug. By hand: gpasswd -d $un $ug   (Alpine: deluser $un $ug)"
+                        else say "  removed from $ug. Undo: usermod -aG $ug $un   (Alpine: adduser $un $ug)"; autonote "removed $un from group $ug"; fi
                     fi
                 fi
             done
@@ -6837,9 +7589,12 @@ do_user() {
             crontab -r -u "$un" 2>/dev/null
             if have chattr && [ -s "$uq/home.tgz" ]; then chattr -R -i -a "$uh" 2>/dev/null; fi
             have chattr && chattr -i -a "/var/spool/cron/crontabs/$un" "/var/spool/cron/$un" "/var/mail/$un" "/var/spool/mail/$un" 2>/dev/null
-            if [ -s "$uq/home.tgz" ]; then userdel -r "$un" 2>/dev/null || userdel "$un"; else userdel "$un"; fi
-            if getent passwd "$un" >/dev/null 2>&1; then say "  userdel could not remove it (a process may still be running as it). It is still there."
-                say "  If /etc/passwd or /etc/shadow is locked, userdel cannot write: lsattr /etc/passwd /etc/shadow /etc/group /etc/gshadow   (an i means locked; your own harden step may have set it)"; facts_done; return 1; fi
+            if [ -s "$uq/home.tgz" ]; then acct_remove "$un" home; else acct_remove "$un"; fi
+            ur_r=$?
+            if [ "$ur_r" = 2 ]; then say "  This box has no userdel, deluser or pw, so the script cannot remove an account here. It is still there."
+                say "  By hand: vipw (delete the line for $un), then vipw -s for /etc/shadow. Or leave it locked: choice 1."; facts_done; return 1; fi
+            if [ "$ur_r" != 0 ]; then say "  It could not be removed (a process may still be running as it). It is still there."
+                say "  If /etc/passwd or /etc/shadow is locked, nothing can write to it: lsattr /etc/passwd /etc/shadow /etc/group /etc/gshadow   (an i means locked; your own harden step may have set it)"; facts_done; return 1; fi
             fact "removed the account $un (uid $uu, home $uh). Its files are in $uq"
             autonote "REMOVED account $un (uid $uu). Evidence: $uq"
             say "  Removed. Evidence saved in $uq"
@@ -6981,6 +7736,9 @@ short_menu() {   # short_menu FILE-with-the-full-menu (for its status lines)
  31 New admin account *
  32 Updates *
  33 Services: what is down
+ 34 Clock and time zone *
+ 35 Fresh copy of script *
+ 36 Cheat sheet (commands)
   S SOS: start here
   E Explain an error
   V View last result
@@ -7181,7 +7939,20 @@ svc_list() {
                 sl_n=${sl_id%.service}
                 case "$sl_l" in
                     bad-setting|error) printf '1\t%s\tBROKEN SERVICE FILE: systemd cannot use it (%s). Someone edited %s\n' "$sl_n" "$sl_l" "${sl_f:-its file}"; continue ;;
-                    masked) printf '3\t%s\tMASKED: systemd is told to refuse to start it. Red team does this to scored services\n' "$sl_n"; continue ;;
+                    masked) sl_m=''
+                            if [ ! -e "/etc/systemd/system/$sl_id" ] && [ ! -L "/etc/systemd/system/$sl_id" ] && [ ! -L "/run/systemd/system/$sl_id" ]; then
+                                for sl_x in /run/systemd/generator.early /run/systemd/generator /run/systemd/generator.late; do
+                                    [ -L "$sl_x/$sl_id" ] && { sl_m="a boot-time generator, $sl_x"; break; }
+                                done
+                                if [ -z "$sl_m" ]; then
+                                    for sl_x in /usr/lib/systemd/system /lib/systemd/system; do
+                                        { [ -L "$sl_x/$sl_id" ] || [ -e "$sl_x/$sl_id" ]; } && from_package "$sl_x/$sl_id" && { sl_m="its own package, $sl_x"; break; }
+                                    done
+                                fi
+                            fi
+                            if [ -n "$sl_m" ]; then printf '8\t%s\tmasked by the system itself (%s): normal, nobody changed it\n' "$sl_n" "$sl_m"
+                            else printf '3\t%s\tMASKED: systemd is told to refuse to start it. Red team does this to scored services\n' "$sl_n"; fi
+                            continue ;;
                     not-found) continue ;;
                 esac
                 sl_st=''
@@ -7228,8 +7999,11 @@ svc_list() {
                 esac
             done
     elif have rc-status; then
-        rc-status -a 2>/dev/null | awk '/\[/ { n = $1; s = $0; sub(/.*\[ */, "", s); sub(/ *\].*/, "", s)
-            if (s ~ /started/) print "7\t" n "\trunning"; else if (s ~ /crashed/) print "1\t" n "\tFAILED (crashed)"; else if (s ~ /stopped/) print "3\t" n "\tSTOPPED: it is in a runlevel, but it is not running" }'
+        rc-status -a 2>/dev/null | awk '/^(Dynamic )?Runlevel:/ { lvl = $NF; next }
+            /\[/ { n = $1; s = $0; sub(/.*\[ */, "", s); sub(/ *\].*/, "", s)
+            if (s ~ /started/) print "7\t" n "\trunning"; else if (s ~ /crashed/) print "1\t" n "\tFAILED (crashed)"
+            else if (s ~ /stopped/ && lvl == "shutdown") print "8\t" n "\tnot running: it only runs when the box shuts down (normal)"
+            else if (s ~ /stopped/) print "3\t" n "\tSTOPPED: it is in a runlevel, but it is not running" }'
     elif have service; then
         service --status-all 2>/dev/null | awk '/\[ \+ \]/ {print "7\t" $NF "\trunning"} /\[ - \]/ {print "3\t" $NF "\tstopped"}'
     fi
@@ -7365,12 +8139,22 @@ do_services() {
 }
 
 # ---------------------------------------------------------------- a plain shell, without leaving the script
-do_shell() {
+do_shell() {   # do_shell [COMMAND] : with COMMAND, it is put on the Up arrow, ready to change and run
     if [ ! -t 0 ] || [ ! -w /dev/tty ]; then say "This needs a keyboard and a screen."; return 1; fi
     say "== A plain shell on $HOST"
     say "  You are leaving the menu for a moment. Type your commands as usual."
-    say "  To come BACK to the menu, type:  exit"
+    say "  To come BACK, type:  exit"
     ds_sh=${RLBASH:-/bin/sh}
+    ds_c=$1
+    ds_h="$VAULT/.shellhist.$$"
+    if [ -n "$ds_c" ]; then
+        printf '%s\n' "$ds_c" > "$ds_h"; chmod 600 "$ds_h"
+        say ""
+        say "  The command:   $ds_c"
+        say "  It is ready: press the UP ARROW and it appears. Change any <part>, then press Enter."
+        say "  (If the Up arrow does nothing on this box, type it as shown above.)"
+        sleep 1
+    fi
     if [ -n "$RLBASH" ]; then
         # A small start file: the prompt, and Tab completion for commands like systemctl (when the box has it).
         ds_rc="$VAULT/.shellrc.$$"
@@ -7380,13 +8164,16 @@ do_shell() {
             say '    if [ -r "$ds_f" ]; then . "$ds_f"; break; fi'
             say 'done'
             say 'unset ds_f'
+            [ -n "$ds_c" ] && say "history -s -- \"\$(cat '$ds_h')\""
         } > "$ds_rc"
         chmod 600 "$ds_rc"
         [ -r /usr/share/bash-completion/bash_completion ] || [ -r /etc/bash_completion ] ||
             say "  Note: this box has no bash-completion package, so Tab completes commands and file names only."
         "$ds_sh" --noprofile --rcfile "$ds_rc" -i < /dev/tty > /dev/tty 2>&1
         rm -f "$ds_rc"
+    elif [ -n "$ds_c" ]; then HISTFILE="$ds_h" PS1='[first30 shell: type exit to go back] # ' "$ds_sh" -i < /dev/tty > /dev/tty 2>&1
     else PS1='[first30 shell: type exit for the menu] # ' "$ds_sh" -i < /dev/tty > /dev/tty 2>&1; fi
+    rm -f "$ds_h"
     say "  Back in first30."
     autonote "used the plain shell from the menu"
 }
@@ -7452,16 +8239,15 @@ do_ug() {
             2) pick_user; ug_u=$PICK
                [ -n "$ug_u" ] || continue
                getent passwd "$ug_u" >/dev/null 2>&1 || grep -q "^$ug_u:" /etc/passwd || { say "  No account called $ug_u."; continue; }
-               say "  $ug_u: password state $(passwd -S "$ug_u" 2>/dev/null | awk '{print $2}')   (P = has a password, L = locked, NP = NO password)"
+               say "  $ug_u: password state $(pw_state "$ug_u")   (P = has a password, L = locked, NP = NO password)"
                say "   1  Unlock it (it was locked by you, by this script, or by red team)"
                say "   2  Set a new password for it"
                ask "Pick one (Enter for nothing):"
                case "$ANS" in
                    1) yes_ask "Unlock $ug_u?" || continue
-                      usermod -U "$ug_u" 2>/dev/null || passwd -u "$ug_u" >/dev/null 2>&1
-                      usermod -e '' "$ug_u" 2>/dev/null || chage -E -1 "$ug_u" 2>/dev/null
+                      acct_unlock "$ug_u"
                       have faillock && faillock --user "$ug_u" --reset 2>/dev/null
-                      say "  $ug_u: password state is now $(passwd -S "$ug_u" 2>/dev/null | awk '{print $2}'). If it still says L, it never had a password: set one with choice 2."
+                      say "  $ug_u: password state is now $(pw_state "$ug_u"). If it still says L, it never had a password: set one with choice 2."
                       autonote "unlocked account $ug_u" ;;
                    2) why "one account at a time. If the scoreboard logs in as $ug_u, the new password has to go to the organizers (a PCR) or its checks turn red."
                       read_secret "New password for $ug_u (nothing shows while you type):"; ug_p=$SECRET
@@ -7757,7 +8543,7 @@ do_why_auto() {
 main() {
     case "$(uname -s 2>/dev/null)" in
         Linux) ;;
-        *) case "$1" in scout|why|note|notes) ;; *)
+        *) case "$1" in scout|why|note|notes|refresh) ;; *)
             say "This is not Linux ($(uname -s 2>/dev/null)). The main checks need Linux, so here is scout mode,"
             say "the part that works on any device:"
             do_scout; return 0 ;; esac ;;
@@ -7814,6 +8600,9 @@ main() {
         newadmin) do_newadmin ;;
         update) shift; do_update "$1" ;;
         view) do_view ;;
+        clock|time) do_clock ;;
+        cheat) do_cheat ;;
+        refresh) shift; do_refresh "$1" ;;
         color|colour) do_color ;;
         menu|'') if [ -t 0 ]; then do_menu; else usage; exit 1; fi ;;
         *) usage; exit 1 ;;
