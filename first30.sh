@@ -1,6 +1,6 @@
 #!/bin/sh
 # first30.sh - the Linux "first 30 minutes" kit for CCDC.
-# Written and maintained by CryptographicChaos.
+# Written and maintained by kernel.panic.
 #
 # NEW PLAYER? Run it with no mode and pick from the menu:
 #     sudo sh first30.sh

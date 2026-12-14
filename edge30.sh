@@ -1,6 +1,6 @@
 #!/bin/sh
 # edge30.sh - the first 30 minutes on a router or firewall.
-# Written and maintained by CryptographicChaos.
+# Written and maintained by kernel.panic.
 #
 # Two ways to use it:
 #   ON the router, when it has a shell: Linux routers (iptables or nftables), OpenWrt,

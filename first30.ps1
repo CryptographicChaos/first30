@@ -1,7 +1,7 @@
 <#
     first30.ps1 - the Windows "first 30 minutes" kit for CCDC.
     Counterpart to first30.sh.
-    Written and maintained by CryptographicChaos.
+    Written and maintained by kernel.panic.
 
     NEW PLAYER? Right-click PowerShell > Run as administrator, go to the folder
     with this file, then type:
