@@ -7,7 +7,7 @@ hasnt() { grep -qE "$1" "$2" 2>/dev/null && echo 0 || echo 1; }
 export PTY_IDLE=12 PTY_MAX=120
 { freebsd-version; uname -a; sh -n first30.sh && echo "first30.sh: sh -n ok"; sh -n edge30.sh && echo "edge30.sh: sh -n ok"; } > "$S" 2>&1
 for m in scout where; do R bsd_$m "1||" sh "$W/first30.sh" $m; done
-cp first30.sh /tmp/f.sh; h0=$(sha256 -q /tmp/f.sh)
+cp first30.sh /tmp/f.sh; echo "# changed by someone" >> /tmp/f.sh; h0=$(sha256 -q /tmp/f.sh)
 R bsd_refresh "yes|yes" sh /tmp/f.sh refresh
 h1=$(sha256 -q /tmp/f.sh); [ "$h0" != "$h1" ] && echo "PASS  first30 refresh replaced the copy" >> "$S" || echo "FAIL  first30 refresh" >> "$S"
 # ---- edge30 on real FreeBSD with pf running
@@ -47,6 +47,13 @@ check "edge30 freebsd: unblock took it out of the table" "$(hasnt '203\.0\.113\.
 R edge_logs "A|q|" $E logs
 check "edge30 freebsd: logs lists named logs" "$(has '\([0-9]+ lines\)' "$out/edge_logs.txt")"
 R edge_cheat "3||" $E cheat
+R edge_pager "||||||||" sh "$W/t/pg.sh" "$W/edge30.sh"
+check "edge30 freebsd: the screen-at-a-time reader never shows more than a screen, and loses nothing" "$(awk '/^-- line [0-9]+ of/ { if (rows > worst) worst = rows; rows = 0; s++; next } /^-- end --/ { if (rows > worst) worst = rows; next } /^RC=0 left=0/ { rc = 1; next } { rows++; if (length($0) > 79) wide = 1; if ($0 ~ /^line [0-9]+ /) n++ } END { print (s >= 4 && worst <= 22 && !wide && rc && n == 60) ? 1 : 0 }' "$out/edge_pager.txt")"
+R edge_menu "10|0||q" sh "$W/edge30.sh"
+check "edge30 freebsd: the menu fits 80 columns, and a wrong number gets no raw error" "$(awk '/^ {1,2}[0-9]{1,2}  [A-Z]/ || /^  N  Write/ { if (length($0) > 79) b = 1 } /^sed: |^awk: / { b = 1 } /^ 14  Fresh copy/ { m = 1 } END { print (m && !b) ? 1 : 0 }' "$out/edge_menu.txt")"
+R edge_paged "5||||||||||q" sh "$W/edge30.sh"
+pgr=$(awk '/^Type a choice and press Enter:/ { if (!fin) { rows = 0; on = 1 } next } /^-- line [0-9]+ of [0-9]+/ { if (rows > worst) worst = rows; rows = 0; seen = 1; next } /^-- end --/ { if (rows > worst) worst = rows; on = 0; fin = 1; next } on { rows++; if (seen && length($0) > 79) wide = 1 } END { print (!seen) ? "not needed" : ((worst <= 22 && !wide) ? "ok" : "BAD rows=" worst " wide=" wide) }' "$out/edge_paged.txt")
+check "edge30 freebsd: long output is shown one full screen at a time ($pgr)" "$([ "$pgr" = ok ] || [ "$pgr" = "not needed" ] && echo 1 || echo 0)"
 check "edge30 freebsd: the cheat sheet lists pf commands" "$(has 'pfctl -sr' "$out/edge_cheat.txt")"
 cp edge30.sh /tmp/e.sh; h0=$(cksum < /tmp/e.sh); echo "# changed" >> /tmp/e.sh
 R edge_refresh "yes|yes|yes" sh /tmp/e.sh refresh https://raw.githubusercontent.com/CryptographicChaos/first30/tests/edge30.sh

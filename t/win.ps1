@@ -92,6 +92,7 @@ Run-Mode 'user_remove' @('user', '-Text', 'f30a') @('3', 'yes', 'yes', 'yes')
 Check 'user: f30a removed' (-not [bool](Get-LocalUser f30a -ErrorAction SilentlyContinue))
 $copy = Join-Path $env:RUNNER_TEMP 'first30.ps1'
 Copy-Item $S $copy -Force
+Add-Content -Path $copy -Value '# changed by someone' -Encoding Ascii
 $h0 = (Get-FileHash $copy -Algorithm SHA256).Hash
 Run-Mode 'refresh' @('refresh') @('yes', 'yes') 240 $copy
 $h1 = (Get-FileHash $copy -Algorithm SHA256).Hash

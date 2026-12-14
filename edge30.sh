@@ -42,19 +42,26 @@ note() { [ -n "$VAULT" ] || return 0; printf '%s  %s  %s\n' "$(now_utc)" "$HOST"
 
 # page FILE : one screen at a time. Consoles on a range often cannot scroll back.
 page() {
-    pg_n=$(wc -l < "$1" | tr -d ' ')
-    pg_h=22
-    pg_s=$(stty size 2>/dev/null < /dev/tty | cut -d' ' -f1)
-    case "$pg_s" in ''|*[!0-9]*) ;; *) [ "$pg_s" -gt 8 ] && pg_h=$((pg_s - 3)) ;; esac
-    if [ ! -t 0 ] || [ "$pg_n" -le "$pg_h" ]; then strip < "$1"; return 0; fi
+    if [ ! -t 0 ]; then strip < "$1"; return 0; fi
+    pg_h=22; pg_w=79
+    pg_s=$(stty size 2>/dev/null < /dev/tty)
+    case "${pg_s%% *}" in ''|*[!0-9]*) ;; *) [ "${pg_s%% *}" -gt 8 ] && pg_h=$((${pg_s%% *} - 3)) ;; esac
+    case "${pg_s##* }" in ''|*[!0-9]*) ;; *) [ "${pg_s##* }" -gt 20 ] && pg_w=$((${pg_s##* } - 1)) ;; esac
+    # a line wider than the screen takes more than one row: cut it here, so a screen is a screen
+    pg_f="$VAULT/.pg.$$"
+    awk -v w="$pg_w" '{ l = $0; while (length(l) > w) { print substr(l, 1, w); l = substr(l, w + 1) } print l }' "$1" > "$pg_f" 2>/dev/null
+    [ -s "$pg_f" ] || { strip < "$1"; rm -f "$pg_f"; return 0; }
+    pg_n=$(wc -l < "$pg_f" | tr -d ' ')
+    if [ "$pg_n" -le "$pg_h" ]; then strip < "$pg_f"; rm -f "$pg_f"; return 0; fi
     pg_i=1
     while [ "$pg_i" -le "$pg_n" ]; do
         pg_e=$((pg_i + pg_h - 1))
-        sed -n "${pg_i},${pg_e}p" "$1" | strip
+        sed -n "${pg_i},${pg_e}p" "$pg_f" | strip
         [ "$pg_e" -ge "$pg_n" ] && break
         ask "-- line $pg_e of $pg_n.   Enter = next screen   B = back   Q = stop --"
-        case "$ANS" in q|Q) return 0 ;; b|B) pg_i=$((pg_i - pg_h)); [ "$pg_i" -lt 1 ] && pg_i=1 ;; *) pg_i=$((pg_e + 1)) ;; esac
+        case "$ANS" in q|Q) rm -f "$pg_f"; return 0 ;; b|B) pg_i=$((pg_i - pg_h)); [ "$pg_i" -lt 1 ] && pg_i=1 ;; *) pg_i=$((pg_e + 1)) ;; esac
     done
+    rm -f "$pg_f"
     say "-- end --"
 }
 # paged FUNCTION [ARGS] : run something that only prints, then show it a screen at a time
@@ -702,7 +709,7 @@ do_unblock() {
         [ -s "$BLOCKS" ] || { say "This script has not blocked anything on $HOST."; return 0; }
         say "== Blocked by this script:"; awk '{print "   " NR "  " $0}' "$BLOCKS"
         ask "Number or address to unblock (Enter cancels):"
-        case "$ANS" in '') return 0 ;; *[!0-9]*) du_l=$ANS ;; *) du_l=$(sed -n "${ANS}p" "$BLOCKS") ;; esac
+        case "$ANS" in '') return 0 ;; *[!0-9]*) du_l=$ANS ;; *) du_l=$(sed -n "${ANS}p" "$BLOCKS" 2>/dev/null) ;; esac
     fi
     for du_a in $du_l; do
         valid_addr "$du_a" || { say "  \"$du_a\" is not an address."; continue; }
@@ -777,7 +784,7 @@ do_logs() {
                  while IFS='	' read -r dl_n dl_l dl_w; do { say "=================== $dl_l"; say "   $dl_w"; cat "$VAULT/.lg.$$.$dl_n"; say ""; } >> "$VAULT/.lg.$$.all"; done < "$VAULT/.lg.$$.idx"
                  page "$VAULT/.lg.$$.all"; [ -t 0 ] || break ;;
             *[!0-9]*) say "  Type one of the numbers." ;;
-            *) dl_r=$(sed -n "${dl_c}p" "$VAULT/.lg.$$.idx"); dl_n=${dl_r%%	*}
+            *) dl_r=$(sed -n "${dl_c}p" "$VAULT/.lg.$$.idx" 2>/dev/null); dl_n=${dl_r%%	*}
                if [ -n "$dl_n" ] && [ -f "$VAULT/.lg.$$.$dl_n" ]; then say "=================== $(printf '%s' "$dl_r" | cut -f2)"; page "$VAULT/.lg.$$.$dl_n"; else say "  There is no number $dl_c."; fi ;;
         esac
     done
@@ -793,7 +800,7 @@ do_restore() {
     printf '%s\n' "$dr_l" | awk '{print "   " NR "  " $0}'
     ask "Number of the copy to use (Enter cancels):"
     case "$ANS" in ''|*[!0-9]*) return 0 ;; esac
-    dr_s=$(printf '%s\n' "$dr_l" | sed -n "${ANS}p"); [ -d "$dr_s" ] || { say "  There is no number $ANS."; return 0; }
+    dr_s=$(printf '%s\n' "$dr_l" | sed -n "${ANS}p" 2>/dev/null); [ -d "$dr_s" ] || { say "  There is no number $ANS."; return 0; }
     say "  In it: $(ls "$dr_s" | tr '\n' ' ')"
     say "  Before anything is put back, the router as it is NOW is saved too, so this can be undone."
     case "$PLAT:$FWK" in
@@ -995,11 +1002,15 @@ do_cheat() {
     CL_F="$VAULT/.cl.$$"
     while :; do
         say ""
-        say "== Cheat sheet for $HOST ($PNAME, firewall: $FWK). Only commands this router has are listed."
-        say "   1  Look around: what it is, who is on it     5  Logs"
-        say "   2  Accounts, passwords and keys              6  Save the configuration and put it back"
-        say "   3  Firewall and port forwards                7  LOCKED OUT: get back in at the console"
+        say "== Cheat sheet for $HOST ($PNAME, firewall: $FWK)"
+        say "   Only commands this router has are listed."
+        say "   1  Look around: what it is, who is on it"
+        say "   2  Accounts, passwords and keys"
+        say "   3  Firewall and port forwards"
         say "   4  Network, routes, other machines"
+        say "   5  Logs"
+        say "   6  Save the configuration and put it back"
+        say "   7  LOCKED OUT: get back in at the console"
         ask "Topic number (Enter goes back):"
         case "$ANS" in
             '') break ;;
@@ -1014,7 +1025,7 @@ do_cheat() {
             [ "$PLAT" = vyos ] && say "  (commands that start with show, set, delete, compare or commit are typed at the router's own prompt)"
             ask "Number of a command to get it ready in a shell (Enter goes back):"
             case "$ANS" in ''|*[!0-9]*) break ;; esac
-            dc_c=$(sed -n "${ANS}p" "$CL_F" | cut -f1)
+            dc_c=$(sed -n "${ANS}p" "$CL_F" 2>/dev/null | cut -f1)
             [ -n "$dc_c" ] || { say "  There is no number $ANS."; continue; }
             case "$dc_c" in *'<'*'>'*) say "  The parts in <angle brackets> are placeholders. Replace each one, brackets too." ;; esac
             do_shell "$dc_c"
@@ -1289,7 +1300,7 @@ r_pick() {
     if [ -n "$rp_l" ]; then
         say "  Routers set up before:"; printf '%s\n' "$rp_l" | awk '{print "   " NR "  " $0}'
         ask "Number to use one, or N for a new one (Enter cancels):"
-        case "$ANS" in '') return 1 ;; n|N) ;; *[!0-9]*) return 1 ;; *) rp_n=$(printf '%s\n' "$rp_l" | sed -n "${ANS}p"); [ -n "$rp_n" ] && R_DIR="$VAULT/remote/$rp_n" ;; esac
+        case "$ANS" in '') return 1 ;; n|N) ;; *[!0-9]*) return 1 ;; *) rp_n=$(printf '%s\n' "$rp_l" | sed -n "${ANS}p" 2>/dev/null); [ -n "$rp_n" ] && R_DIR="$VAULT/remote/$rp_n" ;; esac
     fi
     if [ -z "$R_DIR" ]; then
         say "  What kind of router is it?"
@@ -1332,7 +1343,7 @@ r_show() {
             '') return 0 ;;
             a|A) page "$rs_f" ;;
             *[!0-9]*) ;;
-            *) rs_l=$(grep '^=====E30 ' "$rs_f" | sed 's/^=====E30 //' | sed -n "${ANS}p")
+            *) rs_l=$(grep '^=====E30 ' "$rs_f" | sed 's/^=====E30 //' | sed -n "${ANS}p" 2>/dev/null)
                [ -n "$rs_l" ] && { { say "=== $rs_l"; r_part "$rs_f" "$rs_l"; } > "$R_DIR/.part"; page "$R_DIR/.part"; } ;;
         esac
         [ -t 0 ] || return 0
@@ -1454,21 +1465,21 @@ menu() {
         [ -e "$VAULT/first" ] || say "[!] Nothing saved yet: do choice 2 before you change anything."
         [ -s "$PROT" ] || say "[!] No protected addresses yet: do choice 7 for the scoring engine."
         say "----------------------------------------------------------------------"
-        say "  1  Where am I: what this router is, its addresses, the way out, who is on it   (read only)"
-        say "  2  Start of game: save the whole configuration                                (read only; saves copies)"
-        say "  3  Hunt: what changed since the saved copy. Run every 30 minutes              (read only)"
-        say "  4  Accounts and keys: who can log in; set a new password                      CHANGES only if you say yes"
-        say "  5  Firewall: what it does by default, the rules, the port forwards            (read only)"
-        say "  6  Doors: every port the router itself listens on, and on which side          (read only)"
-        say "  7  Protect an address (scoring engine): never blocked, allowed first          CHANGES the firewall"
-        say "  8  Block an address                                                            CHANGES the firewall"
-        say "  9  Unblock an address                                                          CHANGES the firewall"
-        say " 10  Logs: the important ones, most important first, each one named             (read only)"
-        say " 11  Put a saved configuration or firewall back                                 CHANGES (asks first)"
-        say " 12  Cheat sheet: the commands for THIS router, by topic                        (read only)"
-        say " 13  Another router with no shell (Cisco, Fortinet, Palo Alto, Juniper, MikroTik): work on it over SSH"
-        say " 14  Fresh copy of this script                                                   CHANGES this script file"
-        say "  N  Write a note     O  Read the notes     V  Read the last result again     T  A plain shell     Q  Quit"
+        say "  1  Where am I: router, addresses, way out, who is on   (read only)"
+        say "  2  Start of game: save the whole configuration         (only saves copies)"
+        say "  3  Hunt: what changed since the save (every 30 min)    (read only)"
+        say "  4  Accounts and keys: who can log in; new password     CHANGES if you say yes"
+        say "  5  Firewall: its default, the rules, port forwards     (read only)"
+        say "  6  Doors: ports the router listens on, and which side  (read only)"
+        say "  7  Protect an address (scoring engine), allowed first  CHANGES the firewall"
+        say "  8  Block an address                                    CHANGES the firewall"
+        say "  9  Unblock an address                                  CHANGES the firewall"
+        say " 10  Logs: most important first, each one named          (read only)"
+        say " 11  Put a saved configuration or firewall back          CHANGES (asks first)"
+        say " 12  Cheat sheet: commands for THIS router, by topic     (read only)"
+        say " 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik"
+        say " 14  Fresh copy of this script                           CHANGES this script"
+        say "  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit"
         ask "Type a choice and press Enter:"
         case "$ANS" in
             1) paged do_where ;; 2) do_backup ;; 3) paged do_hunt ;; 4) do_accounts ;; 5) paged do_firewall ;; 6) paged do_doors ;;

@@ -23,6 +23,12 @@ rm -f "$out/host_trace.txt"
 sed 's/^/      trace: /' "$out/host_trace_gaps.txt" | head -8 >> "$sumf"
 check "host: account removed" "$(getent passwd f30t >/dev/null && echo 0 || echo 1)"
 R host_cheat "1||" $H cheat
+R host_menu "q" $H
+check "host: the short menu lists 37 (logs) and every line fits 80 columns" "$(awk '/^ *[0-9]+ [A-Z]/ || /^\* = CHANGES/ { if (length($0) > 79) b = 1 } / 37 Logs/ { m = 1 } END { print (m && !b) ? 1 : 0 }' "$out/host_menu.txt")"
+R host_logs0 "0||" $H logs
+check "host: a wrong number in the logs list gets a plain answer, no raw error" "$(grep -q 'There is no number 0' "$out/host_logs0.txt" && ! grep -q '^sed: ' "$out/host_logs0.txt" && echo 1 || echo 0)"
+R host_usage "" $H nosuchmode
+check "host: the help text lists logs and shell" "$(grep -q '^  logs ' "$out/host_usage.txt" && grep -q '^  shell ' "$out/host_usage.txt" && echo 1 || echo 0)"
 R host_logs "A|q|" $H logs
 PTY_IDLE=10 R host_why "1|sysemctl restart ssh|no||1|passwd <name>|no||1|ls -z /tmp|yes||1|echo \"abc|no||3|cat: /etc/shadow: Permission denied|||" $H why
 check "host: E names a mistyped command and the close ones" "$(grep -q 'no command called "sysemctl"' "$out/host_why.txt" && grep -q 'close.*systemctl' "$out/host_why.txt" && echo 1 || echo 0)"
@@ -51,7 +57,7 @@ R host_services2 "" $H services
 check "host: a masked service is flagged" "$(grep -ci 'cron.*mask\|mask.*cron' "$out/host_services2.txt" | awk '{print ($1>0)?1:0}')"
 R host_unmask "cron|yes|yes|yes|yes" $H services
 check "host: cron unmasked and running again (is $(systemctl is-active cron))" "$([ "$(systemctl is-active cron)" = active ] && echo 1 || echo 0)"
-sudo cp "$W/first30.sh" /root/f.sh; h0=$(sudo sha256sum /root/f.sh | cut -c1-64)
+sudo cp "$W/first30.sh" /root/f.sh; sudo sh -c 'echo "# changed by someone" >> /root/f.sh'; h0=$(sudo sha256sum /root/f.sh | cut -c1-64)
 R host_refresh "yes|yes|yes" sudo sh /root/f.sh refresh
 h1=$(sudo sha256sum /root/f.sh 2>/dev/null | cut -c1-64)
 check "host: refresh replaced the copy" "$([ -n "$h1" ] && [ "$h0" != "$h1" ] && echo 1 || echo 0)"
@@ -76,6 +82,8 @@ ctest() {
     check "$tag: account removed" "$(X 'grep -q "^f30t:" /etc/passwd' && echo 0 || echo 1)"
     check "$tag: its home folder is gone" "$(X 'test -d /home/f30t' && echo 0 || echo 1)"
     R ${tag}_cheat "1||" $D cheat
+    R ${tag}_menu "q" docker exec -it "$tag" sh /w/first30.sh
+    check "$tag: the short menu lists 37 (logs) and every line fits 80 columns" "$(awk '/^ *[0-9]+ [A-Z]/ || /^\* = CHANGES/ { if (length($0) > 79) b = 1 } / 37 Logs/ { m = 1 } END { print (m && !b) ? 1 : 0 }' "$out/${tag}_menu.txt")"
     PTY_IDLE=8 R ${tag}_why "1|sysemctl restart ssh|no||1|ls -z /tmp|yes|||" $D why
     check "$tag: E names a mistyped command" "$(grep -q 'no command called "sysemctl"' "$out/${tag}_why.txt" && echo 1 || echo 0)"
     check "$tag: E runs a command and explains what it says" "$(grep -q 'What that means' "$out/${tag}_why.txt" && echo 1 || echo 0)"
@@ -87,7 +95,7 @@ ctest() {
     X '. /w/t/fx.sh' > "$out/${tag}_reinstall.txt" 2>&1
     case "$tag" in slackware) ;; *) check "$tag: a deleted program came back from its package" "$(grep -q 'file is back' "$out/${tag}_reinstall.txt" && echo 1 || echo 0)" ;; esac
     sed -n '1,12p' "$out/${tag}_reinstall.txt" | cut -c1-200 | sed 's/^/      /' >> "$sumf"
-    X 'cp /w/first30.sh /root/f.sh'; h0=$(X 'sha256sum /root/f.sh' | cut -c1-64)
+    X 'cp /w/first30.sh /root/f.sh; echo "# changed by someone" >> /root/f.sh'; h0=$(X 'sha256sum /root/f.sh' | cut -c1-64)
     R ${tag}_refresh "yes|yes|yes" docker exec -it "$tag" sh /root/f.sh refresh
     h1=$(X 'sha256sum /root/f.sh' 2>/dev/null | cut -c1-64)
     check "$tag: refresh replaced the copy" "$([ -n "$h1" ] && [ "$h0" != "$h1" ] && echo 1 || echo 0)"
