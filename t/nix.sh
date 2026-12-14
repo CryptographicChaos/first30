@@ -24,6 +24,18 @@ sed 's/^/      trace: /' "$out/host_trace_gaps.txt" | head -8 >> "$sumf"
 check "host: account removed" "$(getent passwd f30t >/dev/null && echo 0 || echo 1)"
 R host_cheat "1||" $H cheat
 R host_logs "A|q|" $H logs
+PTY_IDLE=10 R host_why "1|sysemctl restart ssh|no||1|passwd <name>|no||1|ls -z /tmp|yes||1|echo \"abc|no||3|cat: /etc/shadow: Permission denied|||" $H why
+check "host: E names a mistyped command and the close ones" "$(grep -q 'no command called "sysemctl"' "$out/host_why.txt" && grep -q 'close.*systemctl' "$out/host_why.txt" && echo 1 || echo 0)"
+check "host: E sees a placeholder left in the line" "$(grep -q 'still has a placeholder in it: <name>' "$out/host_why.txt" && echo 1 || echo 0)"
+check "host: E runs a command and explains a wrong option" "$(grep -q 'does not know that option' "$out/host_why.txt" && grep -q 'ended with code 2' "$out/host_why.txt" && echo 1 || echo 0)"
+check "host: E sees a quote that is not closed" "$(grep -q 'double quote' "$out/host_why.txt" && echo 1 || echo 0)"
+check "host: E explains a typed error message" "$(grep -q 'You are not allowed' "$out/host_why.txt" && echo 1 || echo 0)"
+PTY_IDLE=8 R host_shellfail "sysemctl restart ssh|exit|" $H shell
+check "host: the script's shell remembers the command that failed" "$(sudo grep -q 'sysemctl restart ssh' /root/bk/shell_fails.txt 2>/dev/null && echo 1 || echo 0)"
+PTY_IDLE=8 R host_why2 "2|1|no|||" $H why
+check "host: E lists it and explains it" "$(grep -q 'Which command' "$out/host_why2.txt" && grep -q 'no command called "sysemctl"' "$out/host_why2.txt" && echo 1 || echo 0)"
+PTY_IDLE=8 R host_c19 "19|7|1|exit||||" $H cheat
+check "host: cheat 19 lists what you see, then steps to pick" "$(grep -q 'A service will not start' "$out/host_c19.txt" && grep -q 'This step:' "$out/host_c19.txt" && grep -q 'Back in first30\|type exit' "$out/host_c19.txt" && echo 1 || echo 0)"
 check "host: logs lists named logs with line counts" "$(grep -cE '\([0-9]+ lines\)' "$out/host_logs.txt" | awk '{print ($1>3)?1:0}')"
 check "host: the logins log is found and comes first" "$(grep -E '^  1  ' "$out/host_logs.txt" | head -1 | grep -q 'LOGINS' && echo 1 || echo 0)"
 note "      logs found on the host: $(grep -E '^  [0-9]+  [A-Z]' "$out/host_logs.txt" | sed 's/   (.*//; s/^ *[0-9]* *//; s/:.*//' | sort -u | tr '\n' ';' | cut -c1-300)"
@@ -64,6 +76,11 @@ ctest() {
     check "$tag: account removed" "$(X 'grep -q "^f30t:" /etc/passwd' && echo 0 || echo 1)"
     check "$tag: its home folder is gone" "$(X 'test -d /home/f30t' && echo 0 || echo 1)"
     R ${tag}_cheat "1||" $D cheat
+    PTY_IDLE=8 R ${tag}_why "1|sysemctl restart ssh|no||1|ls -z /tmp|yes|||" $D why
+    check "$tag: E names a mistyped command" "$(grep -q 'no command called "sysemctl"' "$out/${tag}_why.txt" && echo 1 || echo 0)"
+    check "$tag: E runs a command and explains what it says" "$(grep -q 'What that means' "$out/${tag}_why.txt" && echo 1 || echo 0)"
+    PTY_IDLE=8 R ${tag}_c19 "19|8|||" $D cheat
+    check "$tag: cheat 19 gives steps to pick for this box" "$(grep -q "service's program is gone" "$out/${tag}_c19.txt" && grep -qE '^ +[0-9]+  ' "$out/${tag}_c19.txt" && echo 1 || echo 0)"
     R ${tag}_cheat14 "14|||||" $D cheat
     R ${tag}_zone "3|1|yes" $D clock
     check "$tag: time zone set ($(X 'date +%Z'))" "$(X 'date +%Z' | grep -qE 'P[SD]T' && echo 1 || echo 0)"

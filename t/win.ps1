@@ -105,6 +105,24 @@ $ct = Get-Content (Join-Path $Out 'cheat.txt') -ErrorAction SilentlyContinue
 Check 'cheat: lists commands for a topic' ([bool]($ct | Where-Object { $_ -match 'netstat -ano' }))
 Check 'cheat: the shell opened and came back' ([bool]($ct | Where-Object { $_ -match 'Back in first30' }))
 Check 'cheat: by-symptom, numbers and locked-out pages show' (([bool]($ct | Where-Object { $_ -match 'SOMETHING IS WRONG' })) -and ([bool]($ct | Where-Object { $_ -match 'PORT NUMBERS' })) -and ([bool]($ct | Where-Object { $_ -match 'LOCKED OUT: get back in' })))
+Run-Mode 'why' @('why') @('1', 'sysemctl restart ssh', 'no', '', '1', 'Get-Service -Nmae Spooler', 'no', '', '1', 'Get-Content <file>', 'no', '', '1', 'Get-Item C:\no-such-file-here', 'yes', '', '1', 'Get-Date', 'yes', '', '3', 'Access is denied', '', '') 240
+$wt = Get-Content (Join-Path $Out 'why.txt') -ErrorAction SilentlyContinue
+Check 'E: names a command that does not exist, and the Windows way to do it' (([bool]($wt | Where-Object { $_ -match 'no command called "sysemctl"' })) -and ([bool]($wt | Where-Object { $_ -match 'Restart-Service' })))
+Check 'E: sees a mistyped option and lists the real ones' (([bool]($wt | Where-Object { $_ -match 'has no option called -Nmae' })) -and ([bool]($wt | Where-Object { $_ -match '-Name' })))
+Check 'E: sees a placeholder left in the line' ([bool]($wt | Where-Object { $_ -match 'still has a placeholder in it: <file>' }))
+Check 'E: runs a command and explains its error' (([bool]($wt | Where-Object { $_ -match 'what it says' })) -and ([bool]($wt | Where-Object { $_ -match 'does not exist: a typing slip' })))
+Check 'E: a command that works is reported as working' ([bool]($wt | Where-Object { $_ -match 'nothing in its answer is an error' }))
+Check 'E: explains a typed error message' ([bool]($wt | Where-Object { $_ -match 'Run as administrator' }))
+Run-Mode 'cheat19' @('cheat') @('19', '4', '1', 'exit', '', '', '', '') 180
+$c9 = Get-Content (Join-Path $Out 'cheat19.txt') -ErrorAction SilentlyContinue
+Check 'cheat 19: lists what you see, then steps to pick' (([bool]($c9 | Where-Object { $_ -match 'A service will not start' })) -and ([bool]($c9 | Where-Object { $_ -match 'This step:' })) -and ([bool]($c9 | Where-Object { $_ -match 'Back in first30' })))
+foreach ($n in 1..16) { Run-Mode ('c19_' + $n) @('cheat') @('19', [string]$n, '', '', '') 60 }
+$cc = foreach ($n in 1..16) { $f = Join-Path $Out ('c19_' + $n + '.txt'); ('' + $n + '=' + @(Get-Content $f -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s+\d+  \S' }).Count) }
+Note ('      cheat 19 steps listed per item on this box (item=lines, the item list itself included): ' + ($cc -join ' '))
+Run-Mode 'shellfail' @('shell') @('sysemctl-nope', 'exit') 60
+$sf = Join-Path 'C:\ProgramData\bk' 'shell_fails.txt'
+if ((Test-Path $sf) -and (Select-String -Path $sf -Pattern 'sysemctl-nope' -Quiet)) { Check 'the script''s shell remembers the command that failed, with what it said' $true }
+else { Note 'INFO  the failed-command list could not be tried here: with no keyboard the shell shows no prompt, and the prompt is what writes it down' }
 Run-Mode 'logs' @('logs') @('A', '', '', '', '', '', '', '', '1', '', '') 240
 $lt = Get-Content (Join-Path $Out 'logs.txt') -ErrorAction SilentlyContinue
 Check 'logs: lists named logs with line counts' (@($lt | Where-Object { $_ -match '\(\d+ lines\)' }).Count -gt 4)

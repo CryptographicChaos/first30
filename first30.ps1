@@ -1,6 +1,7 @@
 <#
     first30.ps1 - the Windows "first 30 minutes" kit for CCDC.
     Counterpart to first30.sh.
+    Written and maintained by CryptographicChaos.
 
     NEW PLAYER? Right-click PowerShell > Run as administrator, go to the folder
     with this file, then type:
@@ -2197,7 +2198,7 @@ function Show-MenuHeader {
     Say ' 37  Logs: the important ones, most important first, each one named   (read only)'
     Say '  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time'
     Say '  S  SOS: something is wrong RIGHT NOW (start here when unsure)'
-    Say '  E  Explain an error message (type it, or let the script find the newest errors itself)'
+    Say '  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says'
     Say '  R  Reminders: PCRs to file, reports to write, what you were doing'
     Say '  P  Protect addresses that must never be blocked (scoring engine, Black Team box)'
     Say '  U  Undo the hardening steps'
@@ -2257,7 +2258,8 @@ function Run-Shell {
         Say '  (If the Up arrow does nothing on this box, type it as shown above.)'
     }
     $env:F30_CMD = $Command
-    $init = 'function prompt { ''[first30 shell: type exit for the menu] '' + (Get-Location).Path + ''> '' }; if ($env:F30_CMD) { try { if (-not (Get-Module PSReadLine)) { Import-Module PSReadLine -ErrorAction Stop }; [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory($env:F30_CMD) } catch {} }'
+    $env:F30_FAIL = Join-Path $Vault 'shell_fails.txt'
+    $init = 'function prompt { $f30ok = $?; try { $f30h = Get-History -Count 1; if (-not $f30ok -and $f30h -and $f30h.Id -ne $global:f30id) { $global:f30id = $f30h.Id; $f30m = ''exit code '' + $LASTEXITCODE; if ($Error.Count -gt $global:f30ec) { $f30m = (([string]$Error[0]) -replace ''\s+'', '' '') }; Add-Content -Path $env:F30_FAIL -Value ($f30h.CommandLine + [char]9 + $f30m); Write-Host ''  (that did not work. Type exit, then E in the menu: the script explains why.)'' }; $global:f30ec = $Error.Count } catch {}; ''[first30 shell: type exit for the menu] '' + (Get-Location).Path + ''> '' }; $global:f30ec = 0; $global:f30id = 0; if ($env:F30_CMD) { try { if (-not (Get-Module PSReadLine)) { Import-Module PSReadLine -ErrorAction Stop }; [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory($env:F30_CMD) } catch {} }'
     try { & $exe -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -Command $init } catch { Warn ('Could not start a shell: ' + $_.Exception.Message) }
     $env:F30_CMD = $null
     Say '  Back in first30.'
@@ -2565,6 +2567,74 @@ $script:ChData = @'
 18 ## - ## gpupdate /force ## apply policy now
 18 ## dom ## Get-ChildItem \\<domain>\SYSVOL\<domain>\scripts ## logon scripts that run on every box
 18 ## dom ## Get-ChildItem \\<domain>\SYSVOL -Recurse -Include *.xml -ErrorAction SilentlyContinue | Select-String cpassword ## passwords left behind in policy files (any hit must be changed)
+w1 ## - ## {ME} user -Text <name> ## LOOK and DO: who it is, when it was made. In that screen 1 disables it, 3 removes it
+w1 ## nodc ## net user <name> ## LOOK: its groups, last logon and password age
+w1 ## c:Get-ADUser ## Get-ADUser <name> -Properties whenCreated,LastLogonDate,MemberOf ## LOOK: when it was made and what it belongs to
+w1 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4720} -MaxEvents 10 | Format-List TimeCreated,Message ## LOOK: who made accounts, and when
+w2 ## - ## net localgroup Administrators ## LOOK: who is a local admin
+w2 ## c:Get-ADUser ## Get-ADGroupMember "Domain Admins" -Recursive | Select SamAccountName ## LOOK: who is a Domain Admin
+w2 ## - ## {ME} user -Text <name> ## DO: in that screen 2 takes the account out of the admin groups
+w2 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4728,4732,4756} -MaxEvents 10 | Format-List TimeCreated,Message ## THEN: who added it, and when
+w3 ## c:Get-ADUser ## Search-ADAccount -LockedOut | Select SamAccountName ## LOOK: who is locked out right now
+w3 ## - ## {ME} clock ## LOOK: a clock more than 5 minutes off makes every domain login fail
+w3 ## dc ## {ME} ad ## DO: unlock, enable and restore accounts
+w3 ## c:Get-ADUser ## Unlock-ADAccount <name> ## DO: unlock one account
+w3 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4740} -MaxEvents 15 | Format-List TimeCreated,Message ## THEN: which machine the lockouts come from
+w4 ## - ## {ME} services ## DO: pick the service. It shows what Windows logged and offers the fix
+w4 ## - ## sc.exe qc <service> ## LOOK: its program, start type and account. Is the program file still there?
+w4 ## - ## Get-WinEvent -FilterHashtable @{LogName="System";ProviderName="Service Control Manager";Level=1,2,3} -MaxEvents 10 | Format-List TimeCreated,Message ## LOOK: why it failed
+w4 ## - ## Set-Service <service> -StartupType Automatic ## DO: when it was set to Disabled
+w4 ## - ## Start-Service <service> ## THEN: start it
+w5 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe list apppool ## LOOK: error 503 = a pool here says Stopped
+w5 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe start apppool /apppool.name:"<pool>" ## DO: start the stopped pool
+w5 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe list site ## LOOK: is the site started, and on which port
+w5 ## f:C:\inetpub\logs\LogFiles ## Get-ChildItem C:\inetpub\logs\LogFiles -Recurse -File | Sort LastWriteTime | Select -Last 1 | Get-Content -Tail 20 ## LOOK: the newest requests and their result codes
+w5 ## - ## {ME} restore ## DO: error 500 = a config file was changed. Put the start-of-game copy back
+w5 ## f:C:\inetpub\wwwroot ## icacls C:\inetpub\wwwroot ## LOOK: error 401 or 403 = permissions were changed
+w6 ## f:C:\inetpub ## Get-ChildItem C:\inetpub -Recurse -Include *.aspx,*.asp,*.ashx,*.php | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-4) } | Select FullName,LastWriteTime ## LOOK: web pages changed in the last 4 hours
+w6 ## - ## {ME} evidence -Path <file> ## DO first: save a copy as evidence
+w6 ## - ## Move-Item <file> {VAULT}\quarantine\ ## DO: move it out of the web folder
+w7 ## - ## Get-Process | Sort CPU -Descending | Select -First 15 Name,Id,CPU,Path ## LOOK: what uses the CPU. Id is the pid
+w7 ## - ## Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Format-List Name,ExecutablePath,CommandLine,ParentProcessId,CreationDate ## LOOK: its file, its full command line, and what started it
+w7 ## - ## Get-AuthenticodeSignature <file> ## LOOK: is the program signed, and by whom
+w7 ## - ## {ME} evidence -Path <file> ## DO first: save a copy of the program
+w7 ## - ## taskkill /PID <pid> /T /F ## THEN: end it and everything it started
+w8 ## - ## netstat -ano | findstr LISTENING ## LOOK: the last column is the pid
+w8 ## - ## tasklist /fi "PID eq <pid>" ## LOOK: the program behind that pid
+w8 ## - ## Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Format-List Name,ExecutablePath,CommandLine ## LOOK: its file and full command line
+w8 ## - ## {ME} evidence -Path <file> ## DO first: save a copy of the program
+w8 ## - ## taskkill /PID <pid> /T /F ## DO: end it
+w8 ## - ## {ME} block -Ip <address> ## THEN: block the address at the far end
+w9 ## - ## {ME} hunt ## LOOK: everything that changed since the start
+w9 ## c:Get-ScheduledTask ## Get-ScheduledTask | Where-Object { $_.TaskPath -notlike "\Microsoft\*" } | Select TaskName,State,@{n="Runs";e={$_.Actions.Execute + " " + $_.Actions.Arguments}} | Format-List ## LOOK: timed tasks that are not Microsoft's
+w9 ## - ## Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Run,HKCU:\Software\Microsoft\Windows\CurrentVersion\Run ## LOOK: programs that start at logon
+w9 ## - ## Get-WinEvent -FilterHashtable @{LogName="System";Id=7045} -MaxEvents 10 | Format-List TimeCreated,Message ## LOOK: services installed lately
+w9 ## - ## Get-CimInstance -Namespace root\subscription -ClassName __EventConsumer ## LOOK: WMI triggers that run a program
+w10 ## - ## schtasks /query /fo LIST /v /tn "<task>" ## LOOK: what it runs, as whom, and when
+w10 ## c:Export-ScheduledTask ## Export-ScheduledTask -TaskName "<task>" | Out-File C:\task-saved.xml ## DO first: save it as evidence
+w10 ## c:Disable-ScheduledTask ## Disable-ScheduledTask -TaskName "<task>" ## DO: switch it off (can be undone)
+w11 ## - ## gpresult /r ## LOOK: which policies apply to this box
+w11 ## c:Get-GPO ## Get-GPO -All | Sort ModificationTime -Descending | Select DisplayName,ModificationTime ## LOOK: the policy changed last is the suspect
+w11 ## c:Restore-GPO ## Restore-GPO -Name "<policy>" -Path C:\gpo-saved ## DO: put a saved policy back (cheat sheet topic 14 saves them)
+w11 ## - ## gpupdate /force ## THEN: apply policy now
+w12 ## c:Get-MpComputerStatus ## Get-MpComputerStatus | Select AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated ## LOOK: is Defender on
+w12 ## c:Get-MpPreference ## Get-MpPreference | Select -ExpandProperty ExclusionPath ## LOOK: folders Defender was told to skip
+w12 ## c:Set-MpPreference ## Set-MpPreference -DisableRealtimeMonitoring $false ## DO: turn live protection back on
+w12 ## c:Remove-MpPreference ## Remove-MpPreference -ExclusionPath "<folder>" ## DO: take a folder off the skip list
+w12 ## - ## gpresult /r ## THEN: it will not turn on? A policy holds it off: see "A setting keeps changing back"
+w13 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=1102} -MaxEvents 5 | Format-List TimeCreated,Message ## LOOK: when it was wiped, and by which account
+w13 ## - ## {ME} logs ## THEN: read what the other logs still hold
+w14 ## - ## net share ## LOOK: every shared folder
+w14 ## c:Get-SmbShareAccess ## Get-SmbShareAccess <share> ## LOOK: who may read and write it
+w14 ## - ## net share <share> /delete ## DO: stop sharing it. Check the packet first: not a scored share, not SYSVOL or NETLOGON
+w15 ## - ## {ME} clock ## DO: check the clock and sync it
+w15 ## - ## {ME} domain ## THEN: check the domain controller, DNS and the trust
+w15 ## dom ## nltest /sc_verify:<domain> ## LOOK: is this box's trust with the domain alive
+w15 ## - ## nslookup <domain> ## LOOK: every box must ask the domain controller for names
+w16 ## - ## netsh advfirewall import C:\fw-before.wfw ## DO: put the saved firewall back (when you saved a copy first)
+w16 ## - ## {ME} unblock -Ip <address> ## DO: undo one block this script made
+w16 ## c:Get-NetFirewallRule ## Get-NetFirewallRule -Action Block -Enabled True | Select DisplayName,Direction ## LOOK: every block rule that is on
+w16 ## c:Remove-NetFirewallRule ## Remove-NetFirewallRule -DisplayName "<rule name>" ## DO: delete the rule that blocks you
 '@
 $script:ChLock = @'
 == LOCKED OUT: get back in with no password, then set a new one
@@ -2607,92 +2677,55 @@ Red team uses C on boxes they can reach. Topic 10 has the command that compares
 sethc and utilman with cmd.exe: the same fingerprint means the door is open.
 In the real world this is why servers get an encrypted disk (BitLocker) and a locked console.
 '@
-$script:ChWrong = @'
-== SOMETHING IS WRONG: find the line that matches, then do the steps in order
-Four rules for every one of them: write down the time. Save evidence before you
-change anything. Disable, never delete. Tell your lead before you restart or stop
-a scored service.
-
- 1. AN ACCOUNT NOBODY KNOWS
-      look   {ME} user -Text <name>          who it is, when it was made, its groups
-      do     in that screen: 1 disables it and logs it off
-      then   remove it (choice 3) only when your lead says go
-
- 2. A NAME YOU DO NOT KNOW IN AN ADMIN GROUP
-      look   net localgroup Administrators      on a DC:   Get-ADGroupMember "Domain Admins" -Recursive
-      do     {ME} user -Text <name>          2 takes it out of the admin groups
-
- 3. EVERYONE IS LOCKED OUT, OR PASSWORDS STOPPED WORKING
-      look   Search-ADAccount -LockedOut        and the clock:   {ME} clock
-      do     {ME} ad                         unlock, enable, restore accounts
-
- 4. A SERVICE WILL NOT START
-      do     {ME} services                   pick it. It shows what Windows logged and offers the fix.
-      by hand  sc.exe qc <service>              is its program file still there?
-             Get-WinEvent -FilterHashtable @{LogName="System";ProviderName="Service Control Manager";Level=1,2,3} -MaxEvents 10 | Format-List TimeCreated,Message
-             Set-Service <service> -StartupType Automatic ; Start-Service <service>
-
- 5. THE WEB SITE SHOWS AN ERROR
-      503    the application pool is stopped:  topic 16 has the start command
-      500    a config file was changed:        {ME} restore
-      401 or 403   permissions or the login setting were changed:  icacls C:\inetpub\wwwroot
-
- 6. A STRANGE FILE IN THE WEB FOLDER (web shell)
-      look   topic 8: web pages changed in the last 4 hours
-      do     {ME} evidence -Path <file>      it saves a copy. Then move the file out of the web folder.
-             Never delete every .aspx or .php file. The real pages die with it.
-
- 7. A PROGRAM YOU DO NOT KNOW IS RUNNING, OR THE CPU IS PINNED
-      look   Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Format-List Name,ExecutablePath,CommandLine,ParentProcessId
-             Get-AuthenticodeSignature <file>
-      do     {ME} evidence -Path <file>      then   taskkill /PID <pid> /T /F
-
- 8. AN OPEN PORT YOU DO NOT KNOW
-      look   netstat -ano | findstr LISTENING       then   tasklist /fi "PID eq <pid>"
-      do     the same as 7 for that program.  {ME} block -Ip <address>  for the far end
-
- 9. IT KEEPS COMING BACK
-      Something starts it again: a timed task, a service, a Run key, a WMI trigger,
-      a Group Policy, or an account that lets them back in.
-      look   {ME} hunt                       and cheat sheet topic 10
-
-10. A TIMED TASK NOBODY WROTE
-      look   schtasks /query /fo LIST /v /tn "<task>"
-      do     Export-ScheduledTask -TaskName "<task>" | Out-File C:\task-saved.xml
-             Disable-ScheduledTask -TaskName "<task>"
-
-11. A SETTING KEEPS CHANGING BACK
-      A Group Policy sets it again every 90 minutes.
-      look   gpresult /h C:\gpresult.html       then   Get-GPO -All | Sort ModificationTime -Descending
-      do     fix the policy, not the box. Restore-GPO puts a saved policy back.
-
-12. DEFENDER IS OFF OR FINDS NOTHING
-      look   Get-MpComputerStatus               and   Get-MpPreference | Select -ExpandProperty ExclusionPath
-      do     Set-MpPreference -DisableRealtimeMonitoring $false
-             Remove-MpPreference -ExclusionPath "<folder>"
-             If it will not turn on, a Group Policy or a registry key holds it off: see 11.
-
-13. THE SECURITY LOG IS EMPTY
-      look   Get-WinEvent -FilterHashtable @{LogName="Security";Id=1102} -MaxEvents 5
-      do     write down the time. A wiped log is evidence by itself.
-
-14. A SHARE NOBODY MADE, OR A SHARE EVERYONE CAN WRITE
-      look   net share                          and   Get-SmbShareAccess <share>
-      do     check the packet. Not scored and not SYSVOL or NETLOGON:   net share <share> /delete
-
-15. DOMAIN LOGINS FAIL ON EVERY BOX AT ONCE
-      The clock is the first suspect: more than 5 minutes off and Kerberos refuses everyone.
-      Then DNS: every box must ask the domain controller for names.
-      do     {ME} clock      and      {ME} domain
-
-16. YOU BLOCKED YOURSELF WITH THE FIREWALL, BUT THE CONSOLE STILL WORKS
-      do     netsh advfirewall import C:\fw-before.wfw       when you saved a copy first
-             {ME} unblock -Ip <address>                  for one address this script blocked
-
-17. THE BOX IS BEYOND SAVING
-      Ask your lead about a reset. A reset costs points once. A scored service that stays
-      down costs points at every check.
-'@
+# topic 19: pick what you see, then pick a step. Each step is put on the Up arrow of a shell, like the other topics.
+$script:ChWrongT = @(
+    'An account nobody knows', 'A name you do not know in an admin group', 'Everyone is locked out, or passwords stopped working',
+    'A service will not start', 'The web site shows an error', 'A strange file in the web folder', 'A program you do not know, or the CPU is pinned',
+    'An open port you do not know', 'It keeps coming back', 'A timed task nobody wrote', 'A setting keeps changing back',
+    'Defender is off or finds nothing', 'The Security log is empty', 'A share nobody made, or one everyone can write',
+    'Domain logins fail on every box at once', 'You blocked yourself with the firewall', 'The box is beyond saving')
+$script:ChWrongS = @{
+    1 = 'Disable first: a disabled account can be enabled again. Remove it only when your lead says go.'
+    4 = 'Tell your lead before you restart a scored service.'
+    6 = 'Never delete every .aspx or .php file: the real pages die with it, and so does the evidence.'
+    9 = 'Something starts it again: a timed task, a service, a Run key, a WMI trigger, a Group Policy, or an account that lets them back in.'
+    11 = 'A Group Policy sets it again every 90 minutes. Fix the policy, not the box.'
+    13 = 'Write down the time. A wiped log is evidence by itself.'
+    15 = 'The clock is the first suspect: more than 5 minutes off and Kerberos refuses everyone. Then DNS.'
+    17 = 'Ask your lead about a reset. A reset costs points once. A scored service that stays down costs points at every check.'
+}
+function Run-CheatWrong {
+    $n = $script:ChWrongT.Count
+    $half = [int][Math]::Ceiling($n / 2)
+    try { New-Item -ItemType Directory -Force -Path (Join-Path $Vault 'quarantine') -ErrorAction SilentlyContinue | Out-Null } catch {}
+    while ($true) {
+        Say ''
+        Say '== SOMETHING IS WRONG: pick what you see. Every time: note the time, save evidence first, disable instead of deleting.'
+        for ($i = 0; $i -lt $half; $i++) {
+            $l = ('  {0,2}  {1,-52}' -f ($i + 1), $script:ChWrongT[$i])
+            if (($i + $half) -lt $n) { $l += ('{0,2}  {1}' -f ($i + $half + 1), $script:ChWrongT[$i + $half]) }
+            Say $l
+        }
+        $c = ([string](Read-Host 'Number (Enter goes back)')).Trim()
+        if (-not $c) { return }
+        if ($c -notmatch '^\d+$' -or [int]$c -lt 1 -or [int]$c -gt $n) { Say '  Type one of the numbers.'; continue }
+        while ($true) {
+            Say ''
+            Say ('== ' + $script:ChWrongT[[int]$c - 1])
+            if ($script:ChWrongS.ContainsKey([int]$c)) { Say ('  ' + $script:ChWrongS[[int]$c]) }
+            $items = @(Get-CheatLines ('w' + $c))
+            if ($items.Count -eq 0) { Read-Host 'Press Enter to go back' | Out-Null; break }
+            $pick = Pick-One 'The steps, in order. Pick one: it is put on the Up arrow of a shell, ready to change and run. Then you come back here for the next.' $items ''
+            if (-not $pick) { break }
+            $note = ''
+            foreach ($it in $items) { $q = $it -split "`t", 2; if ($q[0] -eq $pick) { $note = $q[1]; break } }
+            Say ''
+            Say ('  This step: ' + $note)
+            if ($pick -match '<[^>]+>') { Say '  The parts in <angle brackets> are placeholders. Replace each one, brackets too, with the real name, address or number.' }
+            Run-Shell $pick
+        }
+    }
+}
 $script:ChRef = @'
 == PORT NUMBERS
   20,21 FTP        22 SSH          23 Telnet       25 SMTP (mail in)   53 DNS
@@ -2745,7 +2778,7 @@ function Get-CheatMe {
     return $p
 }
 function Get-CheatLines {
-    param([int]$Topic)
+    param([string]$Topic)
     $me = Get-CheatMe
     $out = @()
     foreach ($l in ($script:ChData -split "`r?`n")) {
@@ -2753,7 +2786,7 @@ function Get-CheatLines {
         if ($p.Count -lt 4) { continue }
         if ($p[0].Trim() -ne ([string]$Topic)) { continue }
         if (-not (Ch-Ok $p[1])) { continue }
-        $out += (($p[2].Trim() -replace '\{ME\}', $me) + "`t" + $p[3].Trim())
+        $out += ((($p[2].Trim() -replace '\{ME\}', $me) -replace '\{VAULT\}', $Vault) + "`t" + $p[3].Trim())
     }
     return $out
 }
@@ -2782,12 +2815,12 @@ function Run-Cheat {
         $t = ([string](Read-Host 'Topic number (Enter goes back to the menu)')).Trim()
         if (-not $t) { return }
         if ($t -eq '15') { Show-Paged -Lines ($script:ChLock -split "`r?`n"); continue }
-        if ($t -eq '19') { Show-Paged -Lines (($script:ChWrong -replace '\{ME\}', $me) -split "`r?`n"); continue }
+        if ($t -eq '19') { Run-CheatWrong; continue }
         if ($t -eq '20') { Show-Paged -Lines ($script:ChRef -split "`r?`n"); continue }
         if ($t -notmatch '^([1-9]|1[0-8])$') { Say '  Pick a number from 1 to 20.'; continue }
         if ($t -eq '6') { Say '  Always: allow the scoring engine FIRST and save a copy before any change. In Windows a Block rule beats an Allow rule.' }
         while ($true) {
-            $items = @(Get-CheatLines ([int]$t))
+            $items = @(Get-CheatLines $t)
             if ($items.Count -eq 0) { Say '  Nothing for that topic on this box.'; break }
             $pick = Pick-One 'Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:' $items ''
             if (-not $pick) { break }
@@ -3123,6 +3156,21 @@ unwilling to perform|does not meet the password policy|password does not meet|er
 login failed for user|error: 18456@@SQL Server rejected the login (wrong password, or SQL logins are turned off).@@check the app's connection string password. SQL logins need Mixed Mode.
 winrm cannot complete the operation|winrm.*cannot@@WinRM (remote PowerShell) cannot reach the box: service stopped, firewall, or not trusted.@@Test-WSMan <box>; on the target: Enable-PSRemoting (with your lead).
 there is a time and/or date difference@@Kerberos clock problem between client and server.@@w32tm /resync /force on both, from the DC.
+is not recognized as the name of a cmdlet|is not recognized as an internal or external command|commandnotfoundexception@@There is no command with that name on this box: a typing slip, or a command from Linux.@@menu E, choice 1 names the closest command and the Windows way to do the same job.
+a parameter cannot be found that matches parameter name@@The command exists, but it has no option with that name.@@see its options: (Get-Command <command>).Parameters.Keys     Menu E, choice 1 lists the ones that look like it.
+missing an argument for parameter|requires an argument@@An option was given with nothing after it.@@type the value right after the option: -Name value
+cannot bind argument to parameter .* because it is (null|an empty)@@The value given to that option is empty: a variable with nothing in it, or a <placeholder> that was not replaced.@@type the real value in its place.
+a positional parameter cannot be found that accepts argument@@There are more words than the command expects. A value with a space in it needs quotes.@@put "double quotes" around a value that has spaces, or name the option: -Name "the value"
+cannot convert value|cannot process argument transformation@@The value is the wrong kind: text where a number or a date is expected, or the other way round.@@check what the option wants: Get-Help <command> -Parameter <option>
+operator is reserved for future use|missing file specification after redirection|unexpected token|missing closing|is missing the terminator|parsererror|incomplete string token|missing expression after|missing statement block@@PowerShell could not read the line: a quote, a bracket or a word is missing or extra, or a <placeholder> was left in. Nothing was run.@@count the quotes and brackets: each needs its partner. Replace every <placeholder>, brackets too.
+running scripts is disabled on this system|is not digitally signed@@Windows refuses to run script files in this window.@@start it like this: powershell -NoProfile -ExecutionPolicy Bypass -File <file>
+access to the path .* is denied|unauthorizedaccess|requires elevation|must be an administrator|do not have permission|not have sufficient@@You are not allowed. Usually this window was not started as Administrator.@@right-click PowerShell > Run as administrator, and try again. For one file: icacls <file> shows who may do what.
+cannot find path|could not find a part of the path|could not find file|cannot find drive|because it does not exist@@That path, file or name does not exist: a typing slip, the wrong folder, or it was deleted.@@Test-Path <path>     and     Get-ChildItem <its folder>
+the specified module .* was not loaded|module .* could not be loaded|no valid module file was found@@That set of commands is not installed on this box (the AD commands live on a domain controller).@@on a DC: Import-Module ActiveDirectory. Not a DC? Run the command on the DC.
+cannot find an object with identity|the user name could not be found|the group name could not be found|the specified local group does not exist|user .* was not found@@There is no account or group with that name.@@check the spelling. Local accounts: net user     Domain: Get-ADUser -Filter * | Select SamAccountName
+the rpc server is unavailable|the network path was not found|winrm cannot complete|cannot connect to the destination@@The other machine did not answer: it is off, a firewall is in the way, or the name is wrong.@@Test-NetConnection <address> -Port 445 (shares) or -Port 5985 (remoting)
+the password does not meet|password complexity|password is too short|does not meet the length, complexity@@The new password breaks the password rules: too short, too simple, or used before.@@use 14 or more characters with upper, lower, a number and a symbol, and not the account name. The rules: net accounts
+cannot start service|service .* cannot be started|cannot find any service with service name|cannot open .* service on computer@@The service is disabled, its program is missing, or that is not the service's short name.@@menu 33 lists the services and fixes one with you. Its short name: Get-Service *<part>*
 '@
 function Decode-Error {
     param([string]$T)
@@ -3138,17 +3186,209 @@ function Decode-Error {
         Say '     Do this: search the exact words plus the program name, or ask your lead. Add the answer to this list.'
     }
 }
+# ---- menu E: a command did not work. The script reads the line, runs it, and explains what comes back.
+function Get-NearCommands {
+    param([string]$W)
+    $W = ([string]$W).ToLower()
+    if ($W.Length -lt 2) { return @() }
+    $names = @(Get-Command -Name ($W.Substring(0, 1) + '*') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name -replace '\.(exe|cmd|bat|com|ps1|msc)$', '' } | Sort-Object -Unique)
+    $hits = @()
+    foreach ($n in $names) {
+        $t = $n.ToLower()
+        if ([Math]::Abs($t.Length - $W.Length) -gt 2 -or $t -eq $W) { continue }
+        $d = New-Object 'int[,]' ($W.Length + 1), ($t.Length + 1)
+        for ($i = 0; $i -le $W.Length; $i++) { $d[$i, 0] = $i }
+        for ($j = 0; $j -le $t.Length; $j++) { $d[0, $j] = $j }
+        for ($i = 1; $i -le $W.Length; $i++) {
+            for ($j = 1; $j -le $t.Length; $j++) {
+                $c = 1; if ($W[$i - 1] -eq $t[$j - 1]) { $c = 0 }
+                $d[$i, $j] = [Math]::Min([Math]::Min($d[($i - 1), $j] + 1, $d[$i, ($j - 1)] + 1), $d[($i - 1), ($j - 1)] + $c)
+            }
+        }
+        $lim = 2; if ($W.Length -le 4) { $lim = 1 }
+        if ($d[$W.Length, $t.Length] -le $lim) { $hits += New-Object PSObject -Property @{ N = $n; K = $d[$W.Length, $t.Length] } }
+    }
+    return @($hits | Sort-Object K, N | Select-Object -First 4 | ForEach-Object { $_.N })
+}
+$script:OtherWay = @{
+    'ifconfig' = 'ipconfig /all'; 'ip' = 'ipconfig /all   (addresses)      route print   (routes)'
+    'grep' = 'Select-String <text> <file>      or      findstr /i <text> <file>'; 'egrep' = 'Select-String <text> <file>'
+    'sudo' = 'There is no sudo on Windows. Open PowerShell with right-click > Run as administrator, then type the command without it.'
+    'systemctl' = 'Get-Service <service>      Restart-Service <service>      (menu 33 does it with you)'; 'service' = 'Get-Service <service>      Restart-Service <service>'
+    'apt' = 'Get-WindowsFeature      Install-WindowsFeature <name>      (Windows has roles and features, not packages)'; 'apt-get' = 'Get-WindowsFeature      Install-WindowsFeature <name>'
+    'yum' = 'Get-WindowsFeature      Install-WindowsFeature <name>'; 'dnf' = 'Get-WindowsFeature      Install-WindowsFeature <name>'
+    'top' = 'Get-Process | Sort CPU -Descending | Select -First 15'; 'htop' = 'Get-Process | Sort CPU -Descending | Select -First 15'
+    'ss' = 'netstat -ano'; 'lsof' = 'netstat -ano      then      tasklist /fi "PID eq <pid>"'
+    'which' = 'Get-Command <name>'; 'whereis' = 'Get-Command <name>'; 'touch' = 'New-Item <file>'
+    'nano' = 'notepad <file>'; 'vi' = 'notepad <file>'; 'vim' = 'notepad <file>'
+    'passwd' = 'net user <name> *      (domain account, on a DC: Set-ADAccountPassword <name> -Reset)'
+    'useradd' = 'net user <name> * /add'; 'adduser' = 'net user <name> * /add'; 'userdel' = 'net user <name> /delete'; 'usermod' = 'net localgroup <group> <name> /add'
+    'chmod' = 'icacls <file>'; 'chown' = 'icacls <file> /setowner <name>'
+    'tail' = 'Get-Content <file> -Tail 20      (live: add -Wait)'; 'head' = 'Get-Content <file> -TotalCount 20'; 'less' = 'more <file>      or      Get-Content <file> | more'
+    'df' = 'Get-PSDrive -PSProvider FileSystem'; 'du' = 'Get-ChildItem <folder> -Recurse | Measure-Object Length -Sum'
+    'free' = 'Get-CimInstance Win32_OperatingSystem | Select FreePhysicalMemory,TotalVisibleMemorySize'
+    'uname' = 'Get-CimInstance Win32_OperatingSystem | Select Caption,Version'; 'id' = 'whoami /all'; 'w' = 'quser'; 'who' = 'quser'; 'last' = 'menu 37 (logs) shows the logons'
+    'crontab' = 'Get-ScheduledTask'; 'journalctl' = 'Get-WinEvent -LogName System -MaxEvents 30      (menu 37 names the logs)'; 'dmesg' = 'Get-WinEvent -LogName System -MaxEvents 30'
+    'iptables' = 'Get-NetFirewallRule      New-NetFirewallRule      (cheat sheet topic 6 has the lines)'; 'ufw' = 'Get-NetFirewallRule      (cheat sheet topic 6)'; 'nft' = 'Get-NetFirewallRule      (cheat sheet topic 6)'
+    'dig' = 'nslookup <name>      or      Resolve-DnsName <name>'; 'host' = 'nslookup <name>'; 'traceroute' = 'tracert <address>'
+    'killall' = 'Stop-Process -Name <name> -Force'; 'pkill' = 'Stop-Process -Name <name> -Force'; 'reboot' = 'Restart-Computer'; 'poweroff' = 'Stop-Computer'
+    'find' = 'Get-ChildItem <folder> -Recurse -Filter <name>      (find.exe on Windows searches for text, not files)'
+    'locate' = 'Get-ChildItem C:\ -Recurse -Filter <name> -ErrorAction SilentlyContinue'; 'man' = 'Get-Help <command> -Full'; 'su' = 'runas /user:<name> cmd'
+    'ssh-keygen' = 'ssh-keygen      (only when the OpenSSH client feature is installed)'; 'mount' = 'Get-PSDrive      net use'; 'lsblk' = 'Get-Disk      Get-Volume'
+    'chattr' = 'attrib <file>'; 'lsattr' = 'attrib <file>'; 'md5sum' = 'Get-FileHash <file> -Algorithm MD5'; 'sha256sum' = 'Get-FileHash <file>'
+    'ln' = 'New-Item -ItemType SymbolicLink -Path <link> -Target <file>'; 'zip' = 'Compress-Archive <folder> <file>.zip'; 'unzip' = 'Expand-Archive <file>.zip <folder>'; 'tar' = 'tar      (Windows 10 and Server 2019 and newer have tar.exe)'
+}
+function Why-Look {   # what is wrong with the line itself, before anything runs. Returns $true when something was found.
+    param([string]$Line)
+    $bad = $false
+    $script:WhyWord = ''
+    $ph = @([regex]::Matches($Line, '<[A-Za-z][A-Za-z0-9 ._/\\-]*>') | ForEach-Object { $_.Value } | Select-Object -First 3)
+    if ($ph.Count -gt 0) {
+        Warn ('The line still has a placeholder in it: ' + ($ph -join ' '))
+        Say '      Put the real name, address or number there, and take the < and > away too.'
+        Say '      To PowerShell, < and > mean "read from a file" and "write to a file". That is the error you get.'
+        $bad = $true
+    }
+    $sq = ([regex]::Matches($Line, "'")).Count
+    $dq = ([regex]::Matches($Line, '"')).Count
+    if ($sq % 2 -eq 1) { Warn ('The line has ' + $sq + ' single quote(s). Quotes come in pairs: one is missing, or one is extra.'); $bad = $true }
+    if ($dq % 2 -eq 1) { Warn ('The line has ' + $dq + ' double quote(s). Quotes come in pairs: one is missing, or one is extra.'); $bad = $true }
+    foreach ($pair in @('()', '{}', '[]')) {
+        $o = ($Line.Split($pair[0])).Count - 1
+        $c = ($Line.Split($pair[1])).Count - 1
+        if ($o -ne $c) { Warn ('The line has ' + $o + ' "' + $pair[0] + '" but ' + $c + ' "' + $pair[1] + '". Every one that opens needs one that closes.'); $bad = $true }
+    }
+    $tok = $null; $perr = $null; $ast = $null
+    try { $ast = [System.Management.Automation.Language.Parser]::ParseInput($Line, [ref]$tok, [ref]$perr) } catch {}
+    foreach ($e in @($perr | Select-Object -First 2)) {
+        Warn ('PowerShell cannot read the line. It says: ' + $e.Message + '   (at character ' + $e.Extent.StartColumnNumber + ')')
+        $bad = $true
+    }
+    $cmds = @()
+    if ($ast) { $cmds = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true)) }
+    foreach ($c in $cmds) {
+        $name = $c.GetCommandName()
+        if (-not $name) { continue }
+        if (-not $script:WhyWord) { $script:WhyWord = $name }
+        $info = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $info) {
+            Warn ('There is no command called "' + $name + '" on this box.')
+            $o = $script:OtherWay[$name.ToLower()]
+            if ($o) { Say '      On Windows that job is done with:'; Say ('        ' + $o) }
+            $near = @(Get-NearCommands $name)
+            if ($near.Count -gt 0) { Say ('      Names this box does have that are close (a typing slip?):  ' + ($near -join '   ')) }
+            if (-not $o -and $near.Count -eq 0) { Say '      It is not installed here, or it belongs to another kind of system. The cheat sheet (menu 36) lists what this box has.' }
+            $bad = $true
+            continue
+        }
+        if ($info.CommandType -eq 'Alias') { $info = $info.ResolvedCommand }
+        if (-not $info -or ([string]$info.CommandType) -notmatch 'Cmdlet|Function') { continue }
+        $keys = @()
+        try { $keys = @($info.Parameters.Keys) } catch {}
+        if ($keys.Count -eq 0) { continue }
+        foreach ($el in $c.CommandElements) {
+            if ($el -isnot [System.Management.Automation.Language.CommandParameterAst]) { continue }
+            $pn = [string]$el.ParameterName
+            if (-not $pn) { continue }
+            if (@($keys | Where-Object { $_ -like ($pn + '*') }).Count -gt 0) { continue }
+            $isAlias = $false
+            foreach ($k in $keys) { if ($info.Parameters[$k].Aliases -contains $pn) { $isAlias = $true } }
+            if ($isAlias) { continue }
+            Warn ($name + ' has no option called -' + $pn + '.')
+            $own = @($keys | Where-Object { $_ -notmatch '^(Verbose|Debug|ErrorAction|WarningAction|InformationAction|ErrorVariable|WarningVariable|InformationVariable|OutVariable|OutBuffer|PipelineVariable|WhatIf|Confirm|UseTransaction)$' })
+            $close = @($own | Where-Object { $_ -like ('*' + $pn.Substring(0, [Math]::Min(3, $pn.Length)) + '*') } | Select-Object -First 6)
+            if ($close.Count -gt 0) { Say ('      Options it has that look like it:  -' + ($close -join '  -')) }
+            else { Say ('      Its options:  -' + (($own | Select-Object -First 14) -join '  -')) }
+            $bad = $true
+        }
+    }
+    return $bad
+}
+function Why-Run {
+    param([string]$Line, [string]$Known = '')
+    Say ''
+    Say ('== The command:   ' + $Line)
+    $bad = Why-Look $Line
+    if ($Known) {
+        Say ''
+        Say ('  What it said when it failed: ' + $Known)
+        Say '== What that means'
+        Decode-Error $Known
+        return
+    }
+    if ($bad) {
+        Say ''
+        Say '  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).'
+        if (-not (Ask-Yes '  Run it anyway, as it is, to see what it says?')) { return }
+    } else {
+        Say '  The line reads fine: the quotes and brackets are in pairs, PowerShell can read it, and the command and its options exist.'
+        if (-not (Ask-Yes '  Run it now to see what it answers? It REALLY runs, with this window''s power.')) { return }
+    }
+    Say '  ---------------- what it says ----------------'
+    $msgs = @()
+    $global:LASTEXITCODE = 0
+    $oldEA = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        Invoke-Expression $Line 2>&1 | ForEach-Object {
+            if ($_ -is [System.Management.Automation.ErrorRecord]) { $msgs += [string]$_.Exception.Message; Write-Host (Clean ([string]$_.Exception.Message)) -ForegroundColor Red }
+            else { $_ | Out-Host }
+        }
+    } catch { $msgs += [string]$_.Exception.Message; Write-Host (Clean ([string]$_.Exception.Message)) -ForegroundColor Red }
+    $ErrorActionPreference = $oldEA
+    Say '  ----------------------------------------------'
+    $code = 0
+    try { $code = [int]$global:LASTEXITCODE } catch {}
+    if ($msgs.Count -eq 0 -and $code -eq 0) { Say '  Result: it ran, and nothing in its answer is an error.'; return }
+    if ($code -ne 0) { Say ('  Result: the program ended with exit code ' + $code + '. Anything but 0 means it reports a failure.') }
+    else { Say '  Result: PowerShell reports an error.' }
+    if ($msgs.Count -gt 0) {
+        Say '== What that means'
+        Decode-Error ((@($msgs | Select-Object -First 3)) -join ' ')
+    }
+}
+function Why-Menu {
+    $ff = Join-Path $Vault 'shell_fails.txt'
+    while ($true) {
+        Say ''
+        Say '== Something did not work: find out why'
+        Say '   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says'
+        $hasF = (Test-Path $ff) -and ((Get-Item $ff).Length -gt 0)
+        if ($hasF) { Say '   2  Commands that failed in this script''s shell (menu T, the cheat sheet), newest first, with what each said' }
+        Say '   3  You can read the error message: type its words (one line is enough)'
+        Say '   4  Let the script find the newest errors in the Windows logs and explain them'
+        Say '   Enter  back'
+        $c = ([string](Read-Host 'Choice')).Trim()
+        if (-not $c) { return }
+        if ($c -eq '1') {
+            $l = ([string](Read-Host 'The command, the way you typed it (Enter cancels)')).Trim()
+            if ($l) { Why-Run $l }
+        } elseif ($c -eq '2' -and $hasF) {
+            $rows = @(Get-Content $ff -Tail 14 -ErrorAction SilentlyContinue | Where-Object { $_ })
+            [array]::Reverse($rows)
+            $items = @(); $seen = @{}
+            foreach ($r in $rows) { $q = $r -split "`t", 2; if ($seen[$q[0]]) { continue }; $seen[$q[0]] = 1; $m = ''; if ($q.Count -gt 1) { $m = $q[1] }; if ($m.Length -gt 90) { $m = $m.Substring(0, 90) }; $items += ($q[0] + "`t" + $m) }
+            $pick = Pick-One 'Which command?' $items ''
+            if ($pick) {
+                $known = ''
+                foreach ($r in $rows) { $q = $r -split "`t", 2; if ($q[0] -eq $pick -and $q.Count -gt 1) { $known = $q[1]; break } }
+                if ($known -match '^exit code \d+$') { $known = '' }
+                Why-Run $pick $known
+            }
+        } elseif ($c -eq '3') {
+            $l = ([string](Read-Host 'The error message (Enter cancels)')).Trim()
+            if ($l) { Head 'what this error means'; Decode-Error $l; Say '  Tip: the exact words matter. "timed out" and "refused" point to different fixes.' }
+        } elseif ($c -eq '4') { Run-WhyAuto }
+        else { Say '  Pick one of the numbers.'; continue }
+        Read-Host 'Press Enter for the choices again' | Out-Null
+    }
+}
 function Run-Why {
     $t = $Text
     if ($t -eq 'last' -or $t -eq 'auto') { Run-WhyAuto; return }
     if (-not $t) {
-        Say ''
-        Say 'Type or paste the exact error message. It can be several lines: finish with an EMPTY line.'
-        Say 'No way to copy it? Just press Enter, and the script looks up the newest errors on this box itself.'
-        $parts = @()
-        while ($true) { $l = Read-Host; if (-not $l) { break }; $parts += $l }
-        if ($parts.Count -eq 0) { Run-WhyAuto; return }
-        $t = $parts -join ' '
+        if ([Environment]::UserInteractive) { Why-Menu; return }
+        Run-WhyAuto; return
     }
     Head 'what this error means'
     Say ('  You saw: ' + $t.Substring(0, [math]::Min(300, $t.Length)))
@@ -5457,7 +5697,7 @@ function Run-WhyAuto {
         $unknown | ForEach-Object { Say ('    ' + $_) }
     }
     Say ''
-    Nxt 'one service is down: SOS (menu S). An error from your own screen: menu E, then type it (several lines are fine).'
+    Nxt 'one service is down: SOS (menu S). A command that will not work: menu E, choice 1.'
 }
 
 # ---- user: look at one account, disable it, clean it, or remove it ----

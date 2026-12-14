@@ -1,5 +1,6 @@
 #!/bin/sh
 # first30.sh - the Linux "first 30 minutes" kit for CCDC.
+# Written and maintained by CryptographicChaos.
 #
 # NEW PLAYER? Run it with no mode and pick from the menu:
 #     sudo sh first30.sh
@@ -2905,7 +2906,7 @@ status=1/failure|code=exited, status=1/@@The program started and quit with an er
 is masked|unit .* is masked@@The service was masked: systemd refuses to start it at all.@@systemctl unmask <service>, then systemctl start <service>.
 failed to connect to bus|system has not been booted with systemd@@This box (or container) does not use systemd.@@use service <name> start, /etc/init.d/<name> start, rc-service <name> start (Alpine) or /etc/rc.d/rc.<name> start (Slackware).
 text file busy@@That program file is running right now, so it cannot be replaced.@@stop the program first, then replace the file.
-command not found@@The program is gone, or PATH was changed.@@ls -l /usr/bin/<name> /bin/<name>, echo $PATH. Reinstall its package if it was deleted.
+command not found|: not found$|: not found |no such command@@There is no command with that name on this box: a typing slip, a command from another kind of system, or the program was deleted (or PATH was changed).@@menu E, choice 1 names the closest command this box has. Deleted? ls -l /usr/bin/<name> /bin/<name>, echo $PATH, then reinstall its package.
 killed$|out of memory|oom-killer@@The kernel killed a program for using too much memory.@@dmesg | grep -i oom, then find the memory hog (ps aux --sort=-rss | head).
 segmentation fault@@The program crashed. A swapped binary or a planted library (LD_PRELOAD) can cause it.@@run the hunt: the package and preload checks show swapped files.
 could not get lock|unable to acquire the dpkg frontend lock|is another process using it@@Another apt or dpkg holds the package lock (red team does this to stop repairs).@@fuser -v /var/lib/dpkg/lock-frontend shows who. If it is not a real update: evidence, kill it, dpkg --configure -a.
@@ -2957,23 +2958,211 @@ password authentication failed for user|no pg_hba.conf entry@@PostgreSQL: wrong 
 (^| )500( |$)|internal server error@@HTTP 500: the app or its config failed.@@read the web server's error log (/var/log/apache2/error.log, /var/log/nginx/error.log).
 (^| )502( |$)|bad gateway|(^| )504( |$)|gateway time@@HTTP 502/504: the web server is up but the app behind it (php-fpm, a container, an app server) is down or slow.@@check that service (systemctl status php*-fpm, docker ps) and the proxy settings.
 (^| )503( |$)|service unavailable@@HTTP 503: the app is stopped or overloaded.@@check the app service and its log. On IIS: the application pool is stopped.
+# ---- the command line itself (kept last, so a more exact entry above is listed first)
+syntax error|unexpected token|unexpected end of file|unexpected eof|unterminated quoted string|unexpected .\(|parse error near|unmatched@@The shell could not read the line: a quote, a bracket or a word is missing or extra. Nothing was run.@@count the quotes and brackets: each one needs its partner. A part like <name> copied from a cheat sheet must be replaced, brackets too. Menu E, choice 1 points at the spot.
+event not found@@bash read the ! in the line as "repeat an old command". That happens inside double quotes.@@put that part in 'single quotes', or type a backslash in front of the !
+ambiguous redirect|cannot open .*no such file|cannot create@@A < or > in the line sent input or output to a file. A placeholder like <name> does exactly that.@@replace every <placeholder>, brackets too. To really write to a file, check that its folder exists.
+invalid option|unrecognized option|illegal option|unknown option|bad option|unknown argument|unrecognized argument|unknown switch|unknown command|unrecognized command@@The program exists, but it does not know that option or word on THIS box. Options differ between systems (GNU, BusyBox, BSD).@@see what it accepts here: <command> --help 2>&1 | head -n 20
+usage:|try .* for more information|missing operand|missing argument|requires an argument|option requires|too few arguments|extra operand|too many arguments|missing file operand|missing destination@@The program was given too few or too many words. Nothing was done.@@read the usage line it printed: it shows the order it wants. <command> --help 2>&1 | head -n 20
+permission denied$|: permission denied|operation not permitted|must be root|are you root|only root|requires root|must be superuser|need to be root|superuser privileges@@You are not allowed (when it names a file or a command): you are not root, the file gives you no permission, or the file is locked.@@id (is uid 0?). ls -l <file> (who may do what). lsattr <file> (an i means locked: chattr -i <file>). A script that will not run: sh <file>
+is a directory@@The name is a folder, and the command wanted a file.@@ls -la <that folder> and use the file inside it. To act on a whole folder most commands need -r.
+not a directory@@Part of the path is a file, not a folder: a slip in the path.@@ls -ld each part of the path, from the left, until one is wrong.
+read-only file system@@The disk is mounted so that nothing can write to it: on purpose, or the system did it after a disk error.@@mount | grep ' / '   then   mount -o remount,rw /   . If it turns read-only again the disk is failing: tell your lead.
+no space left on device|disk quota exceeded@@The disk (or its count of files) is full. Services stop when they cannot write.@@df -h and df -i. Find what filled it: du -xh / 2>/dev/null | sort -h | tail -n 15
+cannot execute binary file|exec format error@@The file is not a program for this kind of computer, or it is a script with a broken first line.@@file <file> says what it really is. uname -m says what this box is.
+text file busy|device or resource busy@@Something is using it right now, so it cannot be replaced or removed.@@find who: lsof <file> (or fuser <file>). Stop that program first.
+bad substitution|unbound variable|integer expression expected|unary operator expected|not a valid identifier|bad variable name@@A script was run by a shell that does not understand it, or a variable in it is empty.@@run it with the shell named in its first line (head -n 1 <file>): bash <file> for a bash script.
+no such user|unknown user|user .* does not exist|invalid user|no such group|group .* does not exist|unknown group@@There is no account or group with that name on this box (check the spelling; domain accounts need the domain to answer).@@getent passwd <name>   and   getent group <name>
+already exists@@It is already there, so it was not made again.@@look at the one that exists before you replace it.
+no such process@@The program with that number already ended.@@ps -ef | grep <name> shows what runs now.
 F30EOF
 }
 
+# ---- menu E: a command did not work. The script reads the line, runs it, and explains what comes back.
+why_near() {   # why_near WORD : commands on this box whose name is close to WORD (a typo)
+    for wn_d in $(printf '%s' "$PATH" | tr ':' ' '); do ls "$wn_d" 2>/dev/null; done | sort -u | awk -v w="$1" '
+        function min3(a, b, c) { return a < b ? (a < c ? a : c) : (b < c ? b : c) }
+        function dist(s, t,    i, j, m, n, d, c) {
+            m = length(s); n = length(t)
+            for (i = 0; i <= m; i++) d[i, 0] = i
+            for (j = 0; j <= n; j++) d[0, j] = j
+            for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
+                c = (substr(s, i, 1) == substr(t, j, 1)) ? 0 : 1
+                d[i, j] = min3(d[i - 1, j] + 1, d[i, j - 1] + 1, d[i - 1, j - 1] + c)
+                if (i > 1 && j > 1 && substr(s, i, 1) == substr(t, j - 1, 1) && substr(s, i - 1, 1) == substr(t, j, 1) && d[i - 2, j - 2] + 1 < d[i, j]) d[i, j] = d[i - 2, j - 2] + 1
+            }
+            return d[m, n]
+        }
+        { l = length($0) - length(w); if (l < -2 || l > 2 || $0 == w) next; k = dist(w, $0); lim = (length(w) <= 4) ? 1 : 2; if (k <= lim) print k, $0 }' | sort -n | head -4 | cut -d' ' -f2 | tr '\n' ' '
+}
+why_other() {   # why_other WORD : how THIS box does the job of a command that belongs to another kind of system
+    case "$1" in
+        systemctl)
+            have rc-service && say "rc-service <service> restart     and     rc-status          (this box starts services with OpenRC)"
+            [ -f /etc/slackware-version ] && say "sh /etc/rc.d/rc.<service> restart          (this box uses Slackware start scripts)"
+            ! have rc-service && [ ! -f /etc/slackware-version ] && have service && say "service <service> restart" ;;
+        service|rc-service|rc-status|rc-update)
+            systemd_up && say "systemctl status <service>     and     systemctl restart <service>          (this box starts services with systemd)"
+            have rc-service && say "rc-service <service> restart     and     rc-status" ;;
+        apt|apt-get|dpkg|yum|dnf|rpm|pacman|apk|zypper|slackpkg|emerge|brew|pkg)
+            for wo_p in apt-get dnf yum zypper pacman apk slackpkg xbps-install; do have "$wo_p" && { say "$wo_p          (this box installs packages with $wo_p: cheat sheet topic 10 has the exact lines)"; break; }; done ;;
+        ifconfig|ipconfig) have ip && say "ip -br a          (this box's addresses)" ;;
+        netstat) have ss && say "ss -tulpn          (open ports)" ;;
+        ss) have netstat && say "netstat -tulpn          (open ports)" ;;
+        route) have ip && say "ip route" ;;
+        arp) have ip && say "ip neigh" ;;
+        sudo) have doas && say "doas <command>"
+              have run0 && say "run0 <command>"
+              say "su -          (become root with ROOT's password: this box has no sudo)" ;;
+        doas|run0) have sudo && say "sudo <command>"; say "su -          (become root with ROOT's password)" ;;
+        useradd|usermod|userdel|groupadd|gpasswd|chage)
+            have adduser && say "adduser <name>     deluser <name>     passwd -l <name>     addgroup <name> <group>          (this box has the small BusyBox account tools)" ;;
+        adduser|deluser|addgroup|delgroup) have useradd && say "useradd -m <name>     userdel -r <name>     usermod -aG <group> <name>" ;;
+        vim|nano|pico|emacs|edit|notepad)
+            have nano && say "nano <file>          (Ctrl+O then Enter saves, Ctrl+X quits)"
+            have vi && say "vi <file>          (i = start typing, Esc = stop typing, :wq = save and quit, :q! = quit and save nothing)" ;;
+        journalctl) have logread && say "logread | tail -n 50"
+                    say "tail -n 50 /var/log/messages          (this box has no journal: its logs are files in /var/log)" ;;
+        wget) have curl && say "curl -fsSLO <address>"; have fetch && say "fetch <address>" ;;
+        curl) have wget && say "wget <address>"; have fetch && say "fetch <address>" ;;
+        ll|dir) say "ls -la" ;;
+        cls) say "clear" ;;
+        type|more) have less && say "less <file>"; say "cat <file>" ;;
+        which|whereis) say "command -v <name>" ;;
+        killall) have pkill && say "pkill <name>" ;;
+        python|python2) have python3 && say "python3" ;;
+        nslookup|dig|host) for wo_p in nslookup dig host getent; do have "$wo_p" && { [ "$wo_p" = getent ] && say "getent hosts <name>" || say "$wo_p <name>"; break; }; done ;;
+        iptables) have nft && say "nft list ruleset          (this box's firewall is nftables: cheat sheet topic 5)" ;;
+        ufw|firewall-cmd) have iptables && say "iptables -S          (cheat sheet topic 5 has the lines for this box's firewall)"; have nft && say "nft list ruleset" ;;
+        tracert) have traceroute && say "traceroute <address>" ;;
+        lsof) have fuser && say "fuser <file>" ;;
+        top) have htop && say htop ;;
+    esac
+}
+# why_look "COMMAND LINE" : what is wrong with the line itself, before anything runs. Returns 0 when nothing was found.
+why_look() {
+    wl_bad=0
+    wl_p=$(printf '%s\n' "$1" | grep -oE '<[A-Za-z][A-Za-z0-9 ._/-]*>' | head -3 | tr '\n' ' ')
+    if [ -n "$wl_p" ]; then
+        say "  [!] The line still has a placeholder in it: $wl_p"
+        say "      Put the real name, address or number there, and take the < and > away too."
+        say "      To the shell, < and > mean \"read from a file\" and \"write to a file\". That is the error you get."
+        wl_bad=1
+    fi
+    wl_q=$(printf '%s' "$1" | tr -cd "'" | wc -c | tr -d ' ')
+    wl_d=$(printf '%s' "$1" | tr -cd '"' | wc -c | tr -d ' ')
+    [ $((wl_q % 2)) = 1 ] && { say "  [!] The line has $wl_q single quote(s) ('). Quotes come in pairs: one is missing, or one is extra."; wl_bad=1; }
+    [ $((wl_d % 2)) = 1 ] && { say "  [!] The line has $wl_d double quote(s) (\"). Quotes come in pairs: one is missing, or one is extra."; wl_bad=1; }
+    for wl_b in '( )' '{ }' '[ ]'; do
+        wl_o=$(printf '%s' "$1" | tr -cd "${wl_b% *}" | wc -c | tr -d ' ')
+        wl_c=$(printf '%s' "$1" | tr -cd "${wl_b#* }" | wc -c | tr -d ' ')
+        [ "$wl_o" != "$wl_c" ] && { say "  [!] The line has $wl_o \"${wl_b% *}\" but $wl_c \"${wl_b#* }\". Every one that opens needs one that closes."; wl_bad=1; }
+    done
+    wl_e=$(${RLBASH:-sh} -n -c "$1" 2>&1 | head -n 1 | sed 's/^[^:]*: *//; s/^-c: *//; s/^line [0-9]*: *//; s/^[0-9]*: *//')
+    if [ -n "$wl_e" ]; then
+        say "  [!] The shell cannot read the line. It says: $wl_e"
+        [ "$wl_bad" = 0 ] && say "      A word, a quote or a bracket is missing or extra near the place it names. Nothing would run."
+        wl_bad=1
+    fi
+    wl_r=$(printf '%s' "$1" | sed 's/^[[:space:]]*//')
+    wl_s=''
+    case "$wl_r" in sudo\ *) wl_s=1; wl_r=${wl_r#sudo }; wl_r=$(printf '%s' "$wl_r" | sed 's/^[[:space:]]*//') ;; esac
+    if [ -n "$wl_s" ] && ! have sudo; then
+        say "  [!] The line starts with sudo, and this box has no sudo."
+        why_other sudo | sed 's/^/        /'
+        say "      You are already root inside this script, so the line works without the word sudo."
+        wl_bad=1
+    fi
+    wl_w=$(printf '%s' "$wl_r" | awk '{for (i = 1; i <= NF; i++) if ($i !~ /^[A-Za-z_][A-Za-z0-9_]*=/) {print $i; exit}}')
+    case "$wl_w" in
+        '') ;;
+        */*) if [ ! -e "$wl_w" ]; then say "  [!] There is no file $wl_w. Check each part of the path:  ls -ld ${wl_w%/*}"; wl_bad=1
+             elif [ ! -x "$wl_w" ] && [ ! -d "$wl_w" ]; then say "  [!] $wl_w is a file, but it is not marked as a program. Run it with:  sh $wl_w     (or mark it: chmod +x $wl_w)"; wl_bad=1; fi ;;
+        *) if ! command -v "$wl_w" >/dev/null 2>&1; then
+               say "  [!] There is no command called \"$wl_w\" on this box."
+               wl_x=$(why_other "$wl_w")
+               [ -n "$wl_x" ] && { say "      On THIS box that job is done with:"; printf '%s\n' "$wl_x" | sed 's/^/        /'; }
+               wl_n=$(why_near "$wl_w")
+               [ -n "$wl_n" ] && say "      Names this box does have that are close (a typing slip?):  $wl_n"
+               [ -z "$wl_x$wl_n" ] && say "      It is not installed here, or it belongs to another kind of system. The cheat sheet (menu 36) lists what this box has."
+               wl_bad=1
+           fi ;;
+    esac
+    WHY_WORD=$wl_w
+    return "$wl_bad"
+}
+why_code() {   # what an exit code means
+    case "$1" in
+        0) say "it ended with code 0: the command itself reports that it worked" ;;
+        1) say "it ended with code 1: it ran, and reports that it failed or found nothing (grep that finds nothing also ends with 1)" ;;
+        2) say "it ended with code 2: it was used the wrong way (a wrong option, a missing word), or the shell could not read the line" ;;
+        126) say "it ended with code 126: the file was found but cannot be run (no permission to run it, or it is not a program)" ;;
+        127) say "it ended with code 127: there is no command with that name" ;;
+        130) say "it ended with code 130: it was stopped with Ctrl+C" ;;
+        137) say "it ended with code 137: it was killed (kill -9, or the box ran out of memory)" ;;
+        124) say "it ended with code 124: it ran out of time" ;;
+        *) say "it ended with code $1: it failed. That number is the program's own; its message says more than the number" ;;
+    esac
+}
+why_run() {   # why_run "COMMAND LINE"
+    say ""
+    say "== The command:   $1"
+    why_look "$1"; wr_b=$?
+    if [ "$wr_b" != 0 ]; then
+        say ""
+        say "  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back)."
+        yes_ask "  Run it anyway, as it is, to see what it says?" || return 0
+    else
+        say "  The line reads fine: the quotes and brackets are in pairs, the shell can read it, and the command exists."
+        yes_ask "  Run it now to see what it answers? It REALLY runs, with root's power." || return 0
+    fi
+    wr_o="$VAULT/.whyout.$$"; wr_c="$VAULT/.whyrc.$$"
+    say "  ---------------- what it says ----------------"
+    { ${RLBASH:-sh} -c "$1" 2>&1; echo "$?" > "$wr_c"; } | tee "$wr_o"
+    say "  ----------------------------------------------"
+    wr_r=$(cat "$wr_c" 2>/dev/null); wr_r=${wr_r:-0}
+    say "  Result: $(why_code "$wr_r")."
+    wr_t=$(grep -iE 'error|fail|denied|not found|no such|invalid|unknown|cannot|can.t|unable|refused|timed out|usage|unexpected|not permitted|illegal|unrecognized|missing|requires|read-only|no space|busy' "$wr_o" | head -4)
+    [ -z "$wr_t" ] && [ "$wr_r" != 0 ] && wr_t=$(tail -n 2 "$wr_o")
+    if [ -n "$wr_t" ]; then
+        say "== What that means"
+        decode_error "$(printf '%s' "$wr_t" | tr '\n' ' ')"
+        [ -n "$WHY_WORD" ] && printf '%s' "$wr_t" | grep -qiE 'option|usage|missing|requires|too few|too many|operand|argument' &&
+            say "  How $WHY_WORD wants to be used:   $WHY_WORD --help 2>&1 | head -n 20"
+    elif [ "$wr_r" = 0 ]; then say "  Nothing in its answer looks like an error."; fi
+    rm -f "$wr_o" "$wr_c"
+}
+do_why_menu() {
+    wm_f="$VAULT/shell_fails.txt"
+    while :; do
+        say ""
+        say "== Something did not work: find out why"
+        say "   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says"
+        [ -s "$wm_f" ] && say "   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first: pick one"
+        say "   3  You can read the error message: type its words (one line is enough)"
+        say "   4  Let the script find the newest errors in this box's logs and explain them"
+        say "   Enter  back"
+        ask "Choice:"
+        case "$ANS" in
+            '') return 0 ;;
+            1) ask "The command, the way you typed it (Enter cancels):"; [ -n "$ANS" ] && why_run "$ANS" ;;
+            2) [ -s "$wm_f" ] || { say "  Nothing failed in the script's shell yet."; continue; }
+               tail -n 14 "$wm_f" | awk -F'\t' '{a[NR] = $0} END {for (i = NR; i >= 1; i--) {split(a[i], p, "\t"); if (!(p[2] in seen)) {seen[p[2]] = 1; print p[2] "\t(ended with code " p[1] ")"}}}' > "$VAULT/.pick.$$"
+               pick "Which command?" "$VAULT/.pick.$$"; rm -f "$VAULT/.pick.$$"
+               [ -n "$PICK" ] && why_run "$PICK" ;;
+            3) ask "The error message (Enter cancels):"
+               [ -n "$ANS" ] && { say "== What this error means"; decode_error "$ANS"; say "  Tip: the exact words matter. \"timed out\" and \"refused\" point to different fixes."; } ;;
+            4) do_why_auto ;;
+            *) say "  Pick one of the numbers."; continue ;;
+        esac
+        ask "Press Enter for the choices again:"
+    done
+}
 do_why() {
     case "$1" in last|auto) do_why_auto; return 0 ;; esac
     if [ -z "$*" ]; then
         if [ -t 0 ]; then
-            say ""
-            say "Type or paste the exact error message. It can be several lines: finish with an EMPTY line."
-            say "No way to copy it? Just press Enter, and the script looks up the newest errors on this box itself."
-            dw=''
-            while IFS= read -r dw_l; do
-                [ -z "$dw_l" ] && break
-                dw="$dw $dw_l"
-            done
-            if [ -z "$dw" ]; then do_why_auto; return 0; fi
-            set -- "$dw"
+            do_why_menu; return 0
         else
             say "Usage: sh first30.sh why \"the exact error message\"     or: sh first30.sh why last"; return 1
         fi
@@ -6515,7 +6704,7 @@ menu_header() {
     say " 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)"
     say " 37  Logs: the important ones, most important first, each one named   (read only)"
     say "  S  SOS: something is wrong RIGHT NOW (start here when unsure)"
-    say "  E  Explain an error message (type it, or let the script find the newest errors itself)"
+    say "  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says"
     say "  V  Read the last result again, one screen at a time"
     say "  R  Reminders: PCRs to file, reports to write, what you were doing"
     say "  P  Protect addresses that must never be blocked (scoring engine, Black Team box)"
@@ -7490,126 +7679,173 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch - "sh first30.sh domain" "this script: checks the join, the clock and the tickets" ;;
     esac
 }
-cheat_wrong() {   # topic 19: steps to read. The commands are the ones for this box.
-    cw_r='service <service> restart'; cw_s='service <service> status'
-    if systemd_up; then cw_r='systemctl restart <service>'; cw_s='systemctl status <service>   and   journalctl -u <service> -n 30 --no-pager'
-    elif have rc-service; then cw_r='rc-service <service> restart'; cw_s='rc-service <service> status   and   tail -n 30 /var/log/messages'
-    elif [ -f /etc/slackware-version ]; then cw_r='sh /etc/rc.d/rc.<service> restart'; cw_s='tail -n 30 /var/log/messages'; fi
-    cw_p='reinstall the package that owns it'; cw_o='(this box has no package tool that can say)'
-    if have apt-get; then cw_p='apt-get install --reinstall <package>'; cw_o='dpkg -S <file>'
-    elif have dnf; then cw_p='dnf reinstall <package>'; cw_o='rpm -qf <file>'
-    elif have yum; then cw_p='yum reinstall <package>'; cw_o='rpm -qf <file>'
-    elif have zypper; then cw_p='zypper in -f <package>'; cw_o='rpm -qf <file>'
-    elif have pacman; then cw_p='pacman -U /var/cache/pacman/pkg/<its file>   (cheat sheet topic 10 has the other ways)'; cw_o='pacman -Qo <file>'
-    elif have apk; then cw_p='apk fix -r <package>'; cw_o='apk info -W <file>'
-    elif have slackpkg; then cw_p='slackpkg reinstall <package>'; cw_o='grep -l -x <file without the first slash> /var/log/packages/*'
-    elif have xbps-install; then cw_p='xbps-install -f <package>'; cw_o='xbps-query -o <file>'; fi
-    cw_n='ss -tulpn'; have ss || cw_n='netstat -tulpn'
-    cw_q="$VAULT/quarantine"
-    cat <<F30EOF
-== SOMETHING IS WRONG: find the line that matches, then do the steps in order
-Four rules for every one of them: write down the time. Save evidence before you
-change anything. Move things aside, never delete them. Tell your lead before you
-restart or stop a scored service.
-
- 1. AN ACCOUNT NOBODY KNOWS
-      look   sh first30.sh user <name>          who it is, when it was made, what it runs
-      do     in that screen: 1 locks it and ends its sessions
-      then   remove it (choice 4) only when your lead says go
-
- 2. AN SSH KEY YOU DID NOT ADD
-      look   find / -xdev -name 'authorized_keys*'
-             The name written at the end of a key proves nothing. Anyone can type any name.
-      do     sh first30.sh user <name>          3 moves its keys to the vault
-      then   find what put the key there (a share anyone can write, a timed job), or it comes back
-
- 3. A PROGRAM THAT RUNS AS ROOT FOR ANYONE (SUID) AND NO PACKAGE OWNS IT
-      look   find / -xdev -perm -4000 -type f     then for each:   $cw_o
-      do     sh first30.sh evidence <file>      then   chmod u-s <file>
-
- 4. A SUDO RULE NOBODY WROTE
-      look   ls -la /etc/sudoers.d   and   grep -rn NOPASSWD /etc/sudoers /etc/sudoers.d
-      do     mv /etc/sudoers.d/<file> $cw_q/
-      then   visudo -c                           must say the rules parse OK
-
- 5. ANY PASSWORD LOGS IN, OR NO PASSWORD IS ASKED
-      look   grep -rn -E 'pam_permit|pam_exec' /etc/pam.d
-             awk -F: '\$2 == "" {print \$1}' /etc/shadow
-      do     sh first30.sh restore /etc/pam.d/<file>      puts back the start-of-game copy
-             passwd <name>                                 for an account with no password
-
- 6. A TIMED JOB NOBODY WROTE
-      look   crontab -l   and   ls -la /etc/cron.d /etc/cron.hourly /etc/cron.daily
-      do     crontab -e and delete ONLY that line. Never crontab -r: it wipes every job.
-             For a file:   mv /etc/cron.d/<file> $cw_q/
-
- 7. A SERVICE WILL NOT START
-      do     sh first30.sh services             pick it. It shows the reason and offers the fix.
-      by hand  $cw_s
-             test its config first if it has a test (nginx -t, sshd -t, apachectl -t, named-checkconf)
-             sh first30.sh restore <its config file>
-             $cw_r
-
- 8. A SERVICE'S PROGRAM IS GONE ("not found", or systemd says 203/EXEC)
-      look   $cw_o
-      do     $cw_p
-      then   $cw_r
-
- 9. A STRANGE FILE IN THE WEB FOLDER (web shell)
-      look   find /var/www /srv -type f -mmin -240     and     find /var/www /srv -name '.*'
-      do     sh first30.sh evidence <file>      then   mv <file> $cw_q/
-             Never delete every .php file. The real pages die with it and so does the evidence.
-
-10. THE CPU IS PINNED, OR A PROGRAM YOU DO NOT KNOW IS RUNNING
-      look   top   then   ls -l /proc/<pid>/exe     (the real file behind it)
-      do     sh first30.sh evidence /proc/<pid>/exe
-             kill -STOP <pid>                    freezes it. Tell your lead. Then kill -9 <pid>
-
-11. AN OPEN PORT YOU DO NOT KNOW
-      look   $cw_n                    the last column names the program and its pid
-      do     the same as 10 for that program.   sh first30.sh block <address>   for the far end
-
-12. IT KEEPS COMING BACK
-      Something starts it again: a timed job, a service, a login script, a second copy
-      still running, or a key or password that lets them back in.
-      look   sh first30.sh hunt        and   ls -l /proc/*/exe 2>/dev/null | grep deleted
-
-13. "OPERATION NOT PERMITTED" AS ROOT WHEN YOU MOVE OR CHANGE A FILE
-      look   lsattr <file>             an i in the list means it is locked
-      do     chattr -i <file>          then move it aside as usual
-
-14. MESSAGES FLOOD YOUR SCREEN
-      do     chmod 600 \$(tty) ; mesg n
-             chmod 000 /usr/bin/wall /usr/bin/write ; pkill -9 wall
-
-15. A LOG IS EMPTY OR POINTS TO /dev/null
-      look   ls -la /var/log
-      do     write down the time: a wiped log is evidence by itself.
-             rm /var/log/<name> ; touch /var/log/<name>     only when it is a link to /dev/null
-             then restart the log service (rsyslog or syslog):   $cw_r
-
-16. THE PACKAGE TOOL SAYS IT IS LOCKED
-      look   ps -ef | grep -E '[a]pt|[d]pkg|[d]nf|[y]um|[p]acman'     is one still running? Wait for it.
-      do     nothing running, Debian or Ubuntu:   dpkg --configure -a
-             nothing running, Arch:               rm /var/lib/pacman/db.lck
-
-17. FTP LETS ANYONE IN
-      look   grep -n -i anonymous_enable /etc/vsftpd.conf /etc/vsftpd/vsftpd.conf
-      do     check the packet first: if anonymous FTP is scored, leave it.
-             Otherwise set it to NO in that file, then restart vsftpd:   $cw_r
-
-18. YOU LOCKED YOURSELF OUT (SSH or the firewall), BUT THE CONSOLE STILL WORKS
-      do     sh first30.sh undo-ssh             puts the SSH settings back
-             sh first30.sh fw-restore           puts the firewall back as it was at the start
-
-19. DOMAIN LOGINS FAIL ON EVERY BOX AT ONCE
-      The clock is the first suspect: more than 5 minutes off and Kerberos refuses everyone.
-      do     sh first30.sh clock
-
-20. THE BOX IS BEYOND SAVING
-      Ask your lead about a reset. A reset costs points once. A scored service that stays
-      down costs points at every check.
-F30EOF
+# topic 19: pick what you see, then pick a step. Each step is put on the Up arrow of a shell, like the other topics.
+cheat_wrong_titles() {
+    say "   1  An account nobody knows                  11  An open port you do not know"
+    say "   2  An SSH key you did not add               12  It keeps coming back"
+    say "   3  A program that runs as root for anyone   13  \"Operation not permitted\" even as root"
+    say "   4  A sudo rule nobody wrote                 14  Messages flood your screen"
+    say "   5  Any password logs in, or none is asked   15  A log is empty or points to /dev/null"
+    say "   6  A timed job nobody wrote                 16  The package tool says it is locked"
+    say "   7  A service will not start                 17  FTP lets anyone in"
+    say "   8  A service's program is gone              18  You locked yourself out (SSH or firewall)"
+    say "   9  A strange file in the web folder         19  Domain logins fail on every box at once"
+    say "  10  CPU pinned, or a program you do not know 20  The box is beyond saving"
+}
+cw_owner() {
+    ch dpkg "dpkg -S <file>" "LOOK: which package installed it. No package = nobody we trust put it there"
+    ch rpm "rpm -qf <file>" "LOOK: which package installed it. No package = nobody we trust put it there"
+    ch pacman "pacman -Qo <file>" "LOOK: which package installed it. No package = nobody we trust put it there"
+    ch apk "apk info -W <file>" "LOOK: which package installed it. No package = nobody we trust put it there"
+}
+cw_restart() {
+    ch systemd "systemctl restart <service>" "$1"
+    ch openrc "rc-service <service> restart" "$1"
+    ch slack "sh /etc/rc.d/rc.<service> restart" "$1"
+    ch sysv "service <service> restart" "$1"
+    ch runit "sv restart <service>" "$1"
+}
+cheat_wrong_fill() {   # cheat_wrong_fill NUMBER : sets $CW_T (title) and $CW_SAY (one line of advice), fills $CH_F with the steps
+    : > "$CH_F"; CW_T=''; CW_SAY=''
+    case "$1" in
+    1)  CW_T="An account nobody knows"; CW_SAY="  Lock first: a locked account can be unlocked. Remove it only when your lead says go."
+        ch - "sh first30.sh user <name>" "LOOK and DO: who it is, when it was made. In that screen 1 locks it, 4 removes it"
+        ch - "awk -F: '\$3 == 0 || \$3 >= 1000' /etc/passwd" "LOOK: every root-power account and every person's account"
+        ch last "last -n 20 <name>" "LOOK: when it logged in, and from where"
+        ch - "ps -u <name>" "LOOK: what it is running right now" ;;
+    2)  CW_T="An SSH key you did not add"; CW_SAY="  The name written at the end of a key proves nothing. Anyone can type any name there."
+        ch - "find / -xdev -name 'authorized_keys*' 2>/dev/null" "LOOK: every key file on the box"
+        ch - "cat /root/.ssh/authorized_keys" "LOOK: the keys that log in as root"
+        ch - "sh first30.sh user <name>" "DO: choice 3 moves that account's keys into the vault"
+        ch - "sh first30.sh hunt" "THEN: find what put the key there (a share anyone can write, a timed job), or it comes back" ;;
+    3)  CW_T="A program that runs as root for anyone (SUID)"; CW_SAY="  The ones a package installed are normal. One that no package owns is a back door."
+        ch - "find / -xdev -perm -4000 -type f 2>/dev/null" "LOOK: every such program"
+        cw_owner
+        ch - "sh first30.sh evidence <file>" "DO first: save a copy as evidence"
+        ch - "chmod u-s <file>" "DO: take the root power off it" ;;
+    4)  CW_T="A sudo rule nobody wrote"
+        ch - "ls -la /etc/sudoers.d" "LOOK: the newest file is the suspect"
+        ch - "grep -rn NOPASSWD /etc/sudoers /etc/sudoers.d" "LOOK: rules that give root with no password"
+        ch f:/etc/doas.conf "cat /etc/doas.conf" "LOOK: the same on a box that uses doas"
+        ch - "mv /etc/sudoers.d/<file> $VAULT/quarantine/" "DO: move the rule aside (it is kept as evidence)"
+        ch visudo "visudo -c" "THEN: must say the rules parse OK" ;;
+    5)  CW_T="Any password logs in, or no password is asked"
+        ch - "grep -rn -E 'pam_permit|pam_exec' /etc/pam.d" "LOOK: pam_permit on a 'sufficient' line lets ANY password in"
+        ch - "awk -F: '\$2 == \"\" {print \$1}' /etc/shadow" "LOOK: accounts with NO password at all"
+        ch - "sh first30.sh restore /etc/pam.d/<file>" "DO: put the start-of-game copy of that file back"
+        ch - "passwd <name>" "DO: give an account with no password one" ;;
+    6)  CW_T="A timed job nobody wrote"; CW_SAY="  Never crontab -r: it wipes every job, also the ones a scored service needs."
+        ch crontab "crontab -l" "LOOK: root's timed jobs"
+        ch - "ls -la /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/crontabs 2>/dev/null" "LOOK: the system's timed jobs, newest = suspect"
+        ch systemd "systemctl list-timers --all" "LOOK: systemd timers"
+        ch crontab "crontab -e" "DO: delete ONLY the bad line, then save"
+        ch - "mv /etc/cron.d/<file> $VAULT/quarantine/" "DO: move a bad job file aside" ;;
+    7)  CW_T="A service will not start"; CW_SAY="  Tell your lead before you restart a scored service."
+        ch - "sh first30.sh services" "DO: pick the service. It shows the reason and offers the fix"
+        ch systemd "systemctl status <service>" "LOOK: its state and its last lines"
+        ch systemd "journalctl -u <service> -n 30 --no-pager" "LOOK: the reason it failed is in these lines"
+        ch openrc "rc-service <service> status" "LOOK: its state"
+        ch openrc "tail -n 30 /var/log/messages" "LOOK: the reason it failed is in these lines"
+        ch nginx "nginx -t" "LOOK: test the nginx config"
+        ch apache2ctl "apache2ctl -t" "LOOK: test the Apache config"
+        ch apachectl "apachectl -t" "LOOK: test the Apache config"
+        ch sshd "sshd -t" "LOOK: test the SSH config"
+        ch named-checkconf "named-checkconf" "LOOK: test the DNS config"
+        ch - "sh first30.sh restore <its config file>" "DO: put the start-of-game copy of its config back"
+        cw_restart "THEN: start it again" ;;
+    8)  CW_T="A service's program is gone (\"not found\", or systemd says 203/EXEC)"
+        cw_owner
+        ch apt-get "apt-get install --reinstall <package>" "DO: put the package's files back"
+        ch dnf "dnf reinstall <package>" "DO: put the package's files back"
+        ch yum "yum reinstall <package>" "DO: put the package's files back"
+        ch zypper "zypper in -f <package>" "DO: put the package's files back"
+        ch pacman "ls /var/cache/pacman/pkg | grep <package>" "LOOK: the box's own saved copy of the package"
+        ch pacman "pacman -U /var/cache/pacman/pkg/<its file>" "DO: reinstall from that saved copy (cheat sheet topic 10 has the other way)"
+        ch apk "apk fix -r <package>" "DO: put the package's files back"
+        ch slackpkg "slackpkg reinstall <package>" "DO: put the package's files back"
+        cw_restart "THEN: start the service again" ;;
+    9)  CW_T="A strange file in the web folder (web shell)"; CW_SAY="  Never delete every .php file: the real pages die with it, and so does the evidence."
+        ch - "find /var/www /srv -type f -mmin -240 2>/dev/null" "LOOK: web files changed in the last 4 hours"
+        ch - "find /var/www /srv -name '.*' 2>/dev/null" "LOOK: hidden files and folders"
+        ch - "sh first30.sh evidence <file>" "DO first: save a copy as evidence"
+        ch - "mv <file> $VAULT/quarantine/" "DO: move it out of the web folder" ;;
+    10) CW_T="The CPU is pinned, or a program you do not know is running"
+        ch - "top -b -n 1 | head -n 15" "LOOK: what uses the CPU. The first column is the pid"
+        ch - "ls -l /proc/<pid>/exe" "LOOK: the real file behind it"
+        ch - "tr '\\0' ' ' < /proc/<pid>/cmdline ; echo" "LOOK: its full command line"
+        ch - "sh first30.sh evidence /proc/<pid>/exe" "DO first: save a copy of the program"
+        ch - "kill -STOP <pid>" "DO: freeze it (it stays as evidence). Tell your lead"
+        ch - "kill -9 <pid>" "THEN: end it" ;;
+    11) CW_T="An open port you do not know"
+        ch ss "ss -tulpn" "LOOK: the last column names the program and its pid"
+        ch !ss "netstat -tulpn" "LOOK: the last column names the program and its pid"
+        ch - "ls -l /proc/<pid>/exe" "LOOK: the real file behind that program"
+        ch - "sh first30.sh evidence /proc/<pid>/exe" "DO first: save a copy of the program"
+        ch - "kill -9 <pid>" "DO: end it"
+        ch - "sh first30.sh block <address>" "THEN: block the address at the far end" ;;
+    12) CW_T="It keeps coming back"; CW_SAY="  Something starts it again: a timed job, a service, a login script, a second copy still running, or a key or password that lets them back in."
+        ch - "sh first30.sh hunt" "LOOK: everything that changed since the start"
+        ch - "ls -l /proc/*/exe 2>/dev/null | grep deleted" "LOOK: programs still running from a file that was deleted"
+        ch crontab "crontab -l" "LOOK: root's timed jobs"
+        ch systemd "systemctl list-timers --all" "LOOK: systemd timers"
+        ch systemd "ls -lat /etc/systemd/system | head -n 15" "LOOK: service files, newest first"
+        ch - "ls -la /etc/profile.d ; tail -n 5 /root/.bashrc /root/.profile 2>/dev/null" "LOOK: commands that run at every login" ;;
+    13) CW_T="\"Operation not permitted\" as root when you move or change a file"
+        ch lsattr "lsattr <file>" "LOOK: an i in the list means the file is locked"
+        ch chattr "chattr -i <file>" "DO: unlock it. Then move it aside as usual" ;;
+    14) CW_T="Messages flood your screen"
+        ch - "chmod 600 \$(tty) ; mesg n" "DO: stop other accounts writing on your screen"
+        ch f:/usr/bin/wall "chmod 000 /usr/bin/wall /usr/bin/write ; pkill -9 wall" "DO: stop it for every screen (undo: chmod 2755)"
+        ch - "w" "THEN: see who is logged in and doing it" ;;
+    15) CW_T="A log is empty or points to /dev/null"; CW_SAY="  Write down the time. A wiped log is evidence by itself."
+        ch - "ls -la /var/log | head -n 40" "LOOK: a log of 0 bytes, or one with an arrow to /dev/null"
+        ch - "rm /var/log/<name> ; touch /var/log/<name>" "DO: only when it is a link to /dev/null"
+        cw_restart "THEN: restart the log service (its name is rsyslog or syslog)" ;;
+    16) CW_T="The package tool says it is locked"
+        ch - "ps -ef | grep -E '[a]pt|[d]pkg|[d]nf|[y]um|[p]acman|[a]pk '" "LOOK: is an install still running? Then wait for it"
+        ch dpkg "dpkg --configure -a" "DO: nothing is running: finish the install that was cut off"
+        ch pacman "rm /var/lib/pacman/db.lck" "DO: nothing is running: remove the leftover lock" ;;
+    17) CW_T="FTP lets anyone in"; CW_SAY="  Check the packet first. If anonymous FTP is scored, leave it."
+        ch f:/etc/vsftpd.conf "grep -n -i anonymous_enable /etc/vsftpd.conf" "LOOK: YES = anyone gets in with no password"
+        ch f:/etc/vsftpd/vsftpd.conf "grep -n -i anonymous_enable /etc/vsftpd/vsftpd.conf" "LOOK: YES = anyone gets in with no password"
+        ch f:/etc/vsftpd.conf "sed -i 's/^anonymous_enable=.*/anonymous_enable=NO/' /etc/vsftpd.conf" "DO: switch it off"
+        ch f:/etc/vsftpd/vsftpd.conf "sed -i 's/^anonymous_enable=.*/anonymous_enable=NO/' /etc/vsftpd/vsftpd.conf" "DO: switch it off"
+        cw_restart "THEN: restart vsftpd" ;;
+    18) CW_T="You locked yourself out (SSH or the firewall), but the console still works"
+        ch - "sh first30.sh undo-ssh" "DO: put the SSH settings back as they were"
+        ch - "sh first30.sh fw-restore" "DO: put the firewall back as it was at the start"
+        ch iptables "iptables -P INPUT ACCEPT ; iptables -P OUTPUT ACCEPT ; iptables -F" "LAST RESORT: allow all, then remove every rule" ;;
+    19) CW_T="Domain logins fail on every box at once"; CW_SAY="  The clock is the first suspect: more than 5 minutes off and Kerberos refuses everyone."
+        ch - "sh first30.sh clock" "DO: check the clock and sync it"
+        ch - "sh first30.sh domain" "THEN: check the join, the name servers and the tickets"
+        ch - "cat /etc/resolv.conf" "LOOK: the box must ask the domain controller for names" ;;
+    20) CW_T="The box is beyond saving"
+        CW_SAY="  Ask your lead about a reset. A reset costs points once. A scored service that stays down costs points at every check." ;;
+    esac
+}
+cheat_wrong_menu() {
+    while :; do
+        say ""
+        say "== SOMETHING IS WRONG: pick what you see. Every time: note the time, save evidence first, move aside instead of deleting."
+        cheat_wrong_titles
+        ask "Number (Enter goes back):"
+        case "$ANS" in '') return 0 ;; *[!0-9]*) say "  Type one of the numbers."; continue ;; esac
+        cw_n=$ANS
+        while :; do
+            cheat_wrong_fill "$cw_n"
+            [ -n "$CW_T" ] || { say "  Pick a number from 1 to 20."; break; }
+            say ""
+            say "== $CW_T"
+            [ -n "$CW_SAY" ] && say "$CW_SAY"
+            if [ ! -s "$CH_F" ]; then ask "Press Enter to go back:"; break; fi
+            pick "The steps, in order. Pick one: it is put on the Up arrow of a shell, ready to change and run. Then you come back here for the next." "$CH_F"
+            [ -n "$PICK" ] || break
+            say ""
+            say "  This step: $(awk -F'\t' -v c="$PICK" '$1 == c { print $2; exit }' "$CH_F")"
+            case "$PICK" in *'<'*'>'*) say "  The parts in <angle brackets> are placeholders. Replace each one, brackets too, with the real name, address or number." ;; esac
+            do_shell "$PICK"
+        done
+    done
 }
 cheat_ref() {   # topic 20: numbers to look up
     cat <<'F30EOF'
@@ -7720,7 +7956,7 @@ do_cheat() {
         case "$dc_t" in
             '') break ;;
             14) cheat_lockout > "$CH_F"; page "$CH_F"; continue ;;
-            19) cheat_wrong > "$CH_F"; page "$CH_F"; continue ;;
+            19) cheat_wrong_menu; continue ;;
             20) cheat_ref > "$CH_F"; page "$CH_F"; continue ;;
             [1-9]|1[0-35-8]) ;;
             *) say "  Pick a number from 1 to 20."; continue ;;
@@ -8547,6 +8783,10 @@ do_shell() {   # do_shell [COMMAND] : with COMMAND, it is put on the Up arrow, r
             [ -n "$ds_c" ] && say "history -s -- \"\$(cat '$ds_h')\""
         } > "$ds_rc"
         chmod 600 "$ds_rc"
+        cat >> "$ds_rc" <<F30RC
+f30_note() { f30_r=\$?; f30_c=\$(HISTTIMEFORMAT= history 1 | sed 's/^ *[0-9]* *//'); if [ "\$f30_r" != 0 ] && [ "\$f30_r" != 130 ] && [ -n "\$f30_c" ] && [ "\$f30_c" != "\$f30_p" ]; then printf '%s\t%s\n' "\$f30_r" "\$f30_c" >> '$VAULT/shell_fails.txt'; case "\$f30_r" in 2|126|127) echo "  (that did not work. Type exit, then E in the menu: the script explains why.)" ;; esac; fi; f30_p=\$f30_c; }
+PROMPT_COMMAND=f30_note
+F30RC
         [ -r /usr/share/bash-completion/bash_completion ] || [ -r /etc/bash_completion ] ||
             say "  Note: this box has no bash-completion package, so Tab completes commands and file names only."
         "$ds_sh" --noprofile --rcfile "$ds_rc" -i < /dev/tty > /dev/tty 2>&1
@@ -8917,7 +9157,7 @@ do_why_auto() {
         say "  Errors with no entry in the list. Read each slowly: the LAST words usually name the cause.$wa_un"
     fi
     say ""
-    nxt "one service is down: sh first30.sh sos   An error from your own screen: menu E, then type it (several lines are fine)."
+    nxt "one service is down: sh first30.sh sos   A command that will not work: menu E, choice 1."
 }
 
 main() {
