@@ -3187,32 +3187,48 @@ function Decode-Error {
     }
 }
 # ---- menu E: a command did not work. The script reads the line, runs it, and explains what comes back.
+function Get-EditDistance {   # how many single-letter slips turn one word into the other
+    param([string]$A, [string]$B)
+    $d = New-Object 'int[,]' ($A.Length + 1), ($B.Length + 1)
+    for ($i = 0; $i -le $A.Length; $i++) { $d[$i, 0] = $i }
+    for ($j = 0; $j -le $B.Length; $j++) { $d[0, $j] = $j }
+    for ($i = 1; $i -le $A.Length; $i++) {
+        for ($j = 1; $j -le $B.Length; $j++) {
+            $c = 1; if ($A[$i - 1] -eq $B[$j - 1]) { $c = 0 }
+            $im = $i - 1; $jm = $j - 1
+            $m = $d[$im, $j] + 1
+            $v = $d[$i, $jm] + 1; if ($v -lt $m) { $m = $v }
+            $v = $d[$im, $jm] + $c; if ($v -lt $m) { $m = $v }
+            $d[$i, $j] = $m
+        }
+    }
+    return $d[$A.Length, $B.Length]
+}
 function Get-NearCommands {
     param([string]$W)
     $W = ([string]$W).ToLower()
     if ($W.Length -lt 2) { return @() }
     $names = @(Get-Command -Name ($W.Substring(0, 1) + '*') -ErrorAction SilentlyContinue | ForEach-Object { $_.Name -replace '\.(exe|cmd|bat|com|ps1|msc)$', '' } | Sort-Object -Unique)
+    $lim = 2; if ($W.Length -le 4) { $lim = 1 }
     $hits = @()
     foreach ($n in $names) {
         $t = $n.ToLower()
         if ([Math]::Abs($t.Length - $W.Length) -gt 2 -or $t -eq $W) { continue }
-        $d = New-Object 'int[,]' ($W.Length + 1), ($t.Length + 1)
-        for ($i = 0; $i -le $W.Length; $i++) { $d[$i, 0] = $i }
-        for ($j = 0; $j -le $t.Length; $j++) { $d[0, $j] = $j }
-        for ($i = 1; $i -le $W.Length; $i++) {
-            for ($j = 1; $j -le $t.Length; $j++) {
-                $c = 1; if ($W[$i - 1] -eq $t[$j - 1]) { $c = 0 }
-                $im = $i - 1; $jm = $j - 1
-                $m = $d[$im, $j] + 1
-                $v = $d[$i, $jm] + 1; if ($v -lt $m) { $m = $v }
-                $v = $d[$im, $jm] + $c; if ($v -lt $m) { $m = $v }
-                $d[$i, $j] = $m
-            }
-        }
-        $lim = 2; if ($W.Length -le 4) { $lim = 1 }
-        if ($d[$W.Length, $t.Length] -le $lim) { $hits += New-Object PSObject -Property @{ N = $n; K = $d[$W.Length, $t.Length] } }
+        $k = Get-EditDistance $W $t
+        if ($k -le $lim) { $hits += New-Object PSObject -Property @{ N = $n; K = $k } }
     }
     return @($hits | Sort-Object K, N | Select-Object -First 4 | ForEach-Object { $_.N })
+}
+function Get-OtherWay {   # the Windows way to do the job of a command from Linux, also when that command was mistyped
+    param([string]$W)
+    $W = ([string]$W).ToLower()
+    if ($script:OtherWay.ContainsKey($W)) { return @($W, $script:OtherWay[$W]) }
+    if ($W.Length -lt 4) { return @() }
+    foreach ($k in $script:OtherWay.Keys) {
+        if ([Math]::Abs($k.Length - $W.Length) -gt 1 -or $k.Length -lt 4) { continue }
+        if ((Get-EditDistance $W $k) -le 1) { return @($k, $script:OtherWay[$k]) }
+    }
+    return @()
 }
 $script:OtherWay = @{
     'ifconfig' = 'ipconfig /all'; 'ip' = 'ipconfig /all   (addresses)      route print   (routes)'
@@ -3277,8 +3293,13 @@ function Why-Look {   # what is wrong with the line itself, before anything runs
         $info = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $info) {
             Warn ('There is no command called "' + $name + '" on this box.')
-            $o = $script:OtherWay[$name.ToLower()]
-            if ($o) { Say '      On Windows that job is done with:'; Say ('        ' + $o) }
+            $ow = @(Get-OtherWay $name)
+            $o = ''
+            if ($ow.Count -eq 2) {
+                $o = $ow[1]
+                if ($ow[0] -ne $name.ToLower()) { Say ('      It looks like the Linux command "' + $ow[0] + '". On Windows that job is done with:') } else { Say '      That is a Linux command. On Windows that job is done with:' }
+                Say ('        ' + $o)
+            }
             $near = @(Get-NearCommands $name)
             if ($near.Count -gt 0) { Say ('      Names this box does have that are close (a typing slip?):  ' + ($near -join '   ')) }
             if (-not $o -and $near.Count -eq 0) { Say '      It is not installed here, or it belongs to another kind of system. The cheat sheet (menu 36) lists what this box has.' }
