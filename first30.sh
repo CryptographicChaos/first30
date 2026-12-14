@@ -7226,6 +7226,7 @@ fl_add() {
     eval "$3" > "$VAULT/.fl.$$.$FL_N" 2>/dev/null
     if [ -s "$VAULT/.fl.$$.$FL_N" ]; then printf '%s\t%s\t%s\n' "$FL_N" "$1" "$2" >> "$VAULT/.fl.$$.idx"; else rm -f "$VAULT/.fl.$$.$FL_N"; fi
 }
+line_n() { case "$1" in ''|*[!0-9]*) return 1 ;; *[!0]*) sed -n "${1}p" ;; *) return 1 ;; esac; }   # line_n N < FILE : line N of it. Nothing for 0: some sed programs take 0 as every line
 do_logs() {
     need_root
     FL_N=0; : > "$VAULT/.fl.$$.idx"
@@ -7234,7 +7235,7 @@ do_logs() {
         "fl_auth | grep -E 'sshd|login\\[|su\\[|su:|sudo|Accepted|Failed|authentication failure|session opened' | tail -n 60"
     fl_add "WHO TRIED THE MOST: failed logins counted by address" "one address with a big number is guessing passwords: trace it, then block it" \
         "fl_auth | grep -E 'Failed|Invalid user|authentication failure' | grep -oE '([0-9]{1,3}\\.){3}[0-9]{1,3}' | sort | uniq -c | sort -rn | head -n 15"
-    fl_add "ACCOUNT CHANGES: accounts made or removed, passwords and groups changed" "an account or a password change nobody on the team made" \
+    fl_add "ACCOUNT CHANGES: accounts, passwords and groups changed" "an account or a password change nobody on the team made" \
         "fl_auth | grep -E 'useradd|userdel|usermod|groupadd|groupdel|gpasswd|chpasswd|chage|passwd\\[|password changed|new user|new group|delete user|to group|adduser|deluser' | tail -n 40"
     fl_add "ROOT POWER: every command run with sudo, su or doas" "what was done as root, and by which account" \
         "fl_auth | grep -E 'sudo:.*COMMAND|su\\[|su:|doas' | tail -n 40"
@@ -7264,8 +7265,10 @@ do_logs() {
     if [ ! -s "$VAULT/.fl.$$.idx" ]; then say "No log with anything in it was found on this box."; rm -f "$VAULT"/.fl.$$.*; return 0; fi
     while :; do
         say ""
-        fl_i=0
-        while IFS='	' read -r fl_n fl_l fl_w; do fl_i=$((fl_i + 1)); say "  $fl_i  $fl_l   ($(wc -l < "$VAULT/.fl.$$.$fl_n" | tr -d ' ') lines)"; say "       $fl_w"; done < "$VAULT/.fl.$$.idx"
+        fl_i=0; fl_two=1; term_size
+        [ $(( $(grep -c . "$VAULT/.fl.$$.idx") * 2 + 5 )) -gt "$T_ROWS" ] && fl_two=''
+        while IFS='	' read -r fl_n fl_l fl_w; do fl_i=$((fl_i + 1)); say "  $fl_i  $fl_l   ($(wc -l < "$VAULT/.fl.$$.$fl_n" | tr -d ' ') lines)"; [ -n "$fl_two" ] && say "       $fl_w"; done < "$VAULT/.fl.$$.idx" | cut -c1-$((T_COLS - 1))
+        [ -n "$fl_two" ] || say "  (a long list: what each log tells you is shown when you open it)"
         if [ ! -t 0 ]; then fl_c=A; else ask "Number to read one, A for all of them in this order, Enter to go back:"; fl_c=$ANS; fi
         case "$fl_c" in
             '') break ;;
@@ -7273,8 +7276,8 @@ do_logs() {
                  while IFS='	' read -r fl_n fl_l fl_w; do { say "=================== $fl_l"; say "   $fl_w"; cat "$VAULT/.fl.$$.$fl_n"; say ""; } >> "$VAULT/.fl.$$.all"; done < "$VAULT/.fl.$$.idx"
                  page "$VAULT/.fl.$$.all"; [ -t 0 ] || break ;;
             *[!0-9]*) say "  Type one of the numbers." ;;
-            *) fl_r=$(sed -n "${fl_c}p" "$VAULT/.fl.$$.idx" 2>/dev/null); fl_n=$(printf '%s' "$fl_r" | cut -f1)
-               if [ -n "$fl_n" ] && [ -f "$VAULT/.fl.$$.$fl_n" ]; then { say "=================== $(printf '%s' "$fl_r" | cut -f2)"; cat "$VAULT/.fl.$$.$fl_n"; } > "$VAULT/.fl.$$.one"; page "$VAULT/.fl.$$.one"; else say "  There is no number $fl_c."; fi ;;
+            *) fl_r=$(line_n "$fl_c" < "$VAULT/.fl.$$.idx" 2>/dev/null); fl_n=$(printf '%s' "$fl_r" | cut -f1)
+               if [ -n "$fl_n" ] && [ -f "$VAULT/.fl.$$.$fl_n" ]; then { say "=================== $(printf '%s' "$fl_r" | cut -f2)"; say "   $(printf '%s' "$fl_r" | cut -f3)"; cat "$VAULT/.fl.$$.$fl_n"; } > "$VAULT/.fl.$$.one"; page "$VAULT/.fl.$$.one"; else say "  There is no number $fl_c."; fi ;;
         esac
     done
     rm -f "$VAULT"/.fl.$$.*

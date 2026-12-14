@@ -83,6 +83,8 @@ ctest() {
     check "$tag: its home folder is gone" "$(X 'test -d /home/f30t' && echo 0 || echo 1)"
     R ${tag}_cheat "1||" $D cheat
     R ${tag}_menu "q" docker exec -it "$tag" sh /w/first30.sh
+    R ${tag}_logs0 "0||" $D logs
+    check "$tag: 0 in the logs list is refused (or this box has no logs to list)" "$(awk '/\([0-9]+ lines\)/ { lg = 1 } /There is no number 0/ { z = 1 } /^sed: / { b = 1 } END { print (!b && (!lg || z)) ? 1 : 0 }' "$out/${tag}_logs0.txt")"
     check "$tag: the short menu lists 37 (logs) and every line fits 80 columns" "$(awk '/^ *[0-9]+ [A-Z]/ || /^\* = CHANGES/ { if (length($0) > 79) b = 1 } / 37 Logs/ { m = 1 } END { print (m && !b) ? 1 : 0 }' "$out/${tag}_menu.txt")"
     PTY_IDLE=8 R ${tag}_why "1|sysemctl restart ssh|no||1|ls -z /tmp|yes|||" $D why
     check "$tag: E names a mistyped command" "$(grep -q 'no command called "sysemctl"' "$out/${tag}_why.txt" && echo 1 || echo 0)"

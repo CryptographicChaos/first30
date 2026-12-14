@@ -40,6 +40,9 @@ rt() {
     check "$tag: hunt sees the planted account" "$(has 'Accounts and passwords: CHANGED' "$out/${tag}_hunt1.txt")"
     check "$tag: hunt sees the planted SSH key" "$(has 'SSH keys.*CHANGED' "$out/${tag}_hunt1.txt")"
     check "$tag: hunt sees the planted port forward" "$(has '(Port forwards and address rewrites|Firewall rules): CHANGED' "$out/${tag}_hunt1.txt")"
+    R ${tag}_unblock0 "0|" $E unblock
+    X "$5" > "$out/${tag}_fw_after0.txt" 2>&1
+    check "$tag: typing 0 at the unblock list unblocks nothing" "$([ "$(has 'There is no number 0' "$out/${tag}_unblock0.txt")" = 1 ] && [ "$(has '203\.0\.113\.77' "$out/${tag}_fw_after0.txt")" = 1 ] && echo 1 || echo 0)"
     R ${tag}_unblock "" $E unblock 203.0.113.77
     X "$5" > "$out/${tag}_fw_unblocked.txt" 2>&1
     check "$tag: unblock took the address out again" "$(hasnt '203\.0\.113\.77' "$out/${tag}_fw_unblocked.txt")"
@@ -49,7 +52,7 @@ rt() {
     R ${tag}_pager "||||||||" docker exec -it "$tag" sh /w/t/pg.sh /w/edge30.sh
     check "$tag: the screen-at-a-time reader never shows more than a screen, and loses nothing" "$(awk '/^-- line [0-9]+ of/ { if (rows > worst) worst = rows; rows = 0; s++; next } /^-- end --/ { if (rows > worst) worst = rows; next } /^RC=0 left=0/ { rc = 1; next } { rows++; if (length($0) > 79) wide = 1; if ($0 ~ /^line [0-9]+ /) n++ } END { print (s >= 4 && worst <= 22 && !wide && rc && n == 60) ? 1 : 0 }' "$out/${tag}_pager.txt")"
     R ${tag}_menu "10|0||q" docker exec -it "$tag" sh /w/edge30.sh
-    check "$tag: the menu fits 80 columns, and a wrong number gets no raw error" "$(awk '/^ {1,2}[0-9]{1,2}  [A-Z]/ || /^  N  Write/ { if (length($0) > 79) b = 1 } /^sed: |^awk: / { b = 1 } /^ 14  Fresh copy/ { m = 1 } END { print (m && !b) ? 1 : 0 }' "$out/${tag}_menu.txt")"
+    check "$tag: the menu fits 80 columns, and 0 in the logs list is refused" "$(awk '/^Type a choice and press Enter:/ { past = 1 } !past && (/^ {1,2}[0-9]{1,2}  [A-Z]/ || /^  N  Write/) { if (length($0) > 79) b = 1 } /^sed: |^awk: / { b = 1 } /^ 14  Fresh copy/ { m = 1 } /\([0-9]+ lines\)/ { lg = 1 } /There is no number 0/ { z = 1 } END { print (m && !b && (!lg || z)) ? 1 : 0 }' "$out/${tag}_menu.txt")"
     R ${tag}_paged "5||||||||||q" docker exec -it "$tag" sh /w/edge30.sh
     pgr=$(awk '/^Type a choice and press Enter:/ { if (!fin) { rows = 0; on = 1 } next } /^-- line [0-9]+ of [0-9]+/ { if (rows > worst) worst = rows; rows = 0; seen = 1; next } /^-- end --/ { if (rows > worst) worst = rows; on = 0; fin = 1; next } on { rows++; if (seen && length($0) > 79) wide = 1 } END { print (!seen) ? "not needed" : ((worst <= 22 && !wide) ? "ok" : "BAD rows=" worst " wide=" wide) }' "$out/${tag}_paged.txt")
     check "$tag: long output is shown one full screen at a time, wide lines counted ($pgr)" "$([ "$pgr" = ok ] || [ "$pgr" = "not needed" ] && echo 1 || echo 0)"

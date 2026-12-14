@@ -25,6 +25,7 @@ HOST=$(hostname 2>/dev/null | cut -d. -f1)
 VAULT=''
 
 say() { printf '%s\n' "$*"; }
+line_n() { case "$1" in ''|*[!0-9]*) return 1 ;; *[!0]*) sed -n "${1}p" ;; *) return 1 ;; esac; }   # line_n N < FILE : line N of it. Nothing for 0: some sed programs take 0 as every line
 have() { command -v "$1" >/dev/null 2>&1; }
 strip() { tr -d '\000-\010\013-\037\177'; }
 now_utc() { date -u '+%Y-%m-%d %H:%M:%SZ'; }
@@ -709,7 +710,7 @@ do_unblock() {
         [ -s "$BLOCKS" ] || { say "This script has not blocked anything on $HOST."; return 0; }
         say "== Blocked by this script:"; awk '{print "   " NR "  " $0}' "$BLOCKS"
         ask "Number or address to unblock (Enter cancels):"
-        case "$ANS" in '') return 0 ;; *[!0-9]*) du_l=$ANS ;; *) du_l=$(sed -n "${ANS}p" "$BLOCKS" 2>/dev/null) ;; esac
+        case "$ANS" in '') return 0 ;; *[!0-9]*) du_l=$ANS ;; *) du_l=$(line_n "$ANS" < "$BLOCKS" 2>/dev/null); [ -n "$du_l" ] || { say "  There is no number $ANS."; return 0; } ;; esac
     fi
     for du_a in $du_l; do
         valid_addr "$du_a" || { say "  \"$du_a\" is not an address."; continue; }
@@ -750,7 +751,7 @@ do_logs() {
     case "$PLAT" in
         vyos) lg "CONFIGURATION CHANGES: every commit, who made it and when" "a commit you did not make is someone else changing the router" "vop show system commit | head -n 40" ;;
         pfsense|opnsense)
-            lg "CONFIGURATION CHANGES: every save the web page made, newest first" "each file is one change. A time you do not know is someone else in the web page" "ls -lt /conf/backup 2>/dev/null | head -n 20"
+            lg "CONFIGURATION CHANGES: each save by the web page, newest first" "each file is one change. A time you do not know is someone else in the web page" "ls -lt /conf/backup 2>/dev/null | head -n 20"
             lg "ADMIN ACTIONS: the audit and system log" "logins to the web page and what was changed" "{ cat \"\$(newest '/var/log/audit/*.log')\" 2>/dev/null; grep -E 'config|webConfigurator|php-fpm|configd' /var/log/system.log \"\$(newest '/var/log/system/*.log')\" 2>/dev/null; } | tail -n 50" ;;
         openwrt) lg "SETTINGS FILES: last changed first" "OpenWrt keeps no change log, so the file times are the record" "ls -lt /etc/config | head -n 15" ;;
         *) lg "SETTINGS FILES in /etc: last changed first" "a file changed during the game that we did not touch" "ls -lt /etc | head -n 20" ;;
@@ -767,7 +768,7 @@ do_logs() {
        "{ logsrc | grep -iE 'dhcp|dnsmasq|named|unbound|kea'; cat /var/log/dhcpd.log /var/log/resolver.log 2>/dev/null; } | tail -n 40"
     lg "ADMIN WEB PAGE: requests and errors" "someone poking at the router's own web page" \
        "{ logsrc | grep -iE 'uhttpd|nginx|lighttpd|luci|httpd'; cat /var/log/nginx.log /var/log/nginx/error.log /var/log/lighttpd/error.log 2>/dev/null; } | tail -n 40"
-    lg "LINKS AND ROUTING: cables up and down, gateways, routing daemons" "explains an outage that is not an attack" \
+    lg "LINKS AND ROUTING: links up or down, gateways, daemons" "explains an outage that is not an attack" \
        "{ logsrc | grep -iE 'link is|carrier|netifd|link (up|down)|ospf|bgp|zebra|frr|gateway'; cat /var/log/gateways.log 2>/dev/null; } | tail -n 40"
     lg "SYSTEM: the newest lines of the main log" "everything else, newest last" "logsrc | tail -n 60"
     lg "KERNEL: the newest kernel messages" "hardware and driver trouble" "dmesg 2>/dev/null | tail -n 40"
@@ -775,8 +776,11 @@ do_logs() {
     if [ ! -s "$VAULT/.lg.$$.idx" ]; then say "No log with anything in it was found on this router."; rm -f "$VAULT"/.lg.$$.*; return 0; fi
     while :; do
         say ""
-        dl_i=0
-        while IFS='	' read -r dl_n dl_l dl_w; do dl_i=$((dl_i + 1)); say "  $dl_i  $dl_l   ($(wc -l < "$VAULT/.lg.$$.$dl_n" | tr -d ' ') lines)"; say "       $dl_w"; done < "$VAULT/.lg.$$.idx"
+        dl_i=0; dl_two=1; dl_rows=$(stty size 2>/dev/null < /dev/tty); dl_rows=${dl_rows%% *}
+        case "$dl_rows" in ''|*[!0-9]*|0) dl_rows=24 ;; esac
+        [ $(( $(grep -c . "$VAULT/.lg.$$.idx") * 2 + 5 )) -gt "$dl_rows" ] && dl_two=''
+        while IFS='	' read -r dl_n dl_l dl_w; do dl_i=$((dl_i + 1)); say "  $dl_i  $dl_l   ($(wc -l < "$VAULT/.lg.$$.$dl_n" | tr -d ' ') lines)"; [ -n "$dl_two" ] && say "       $dl_w"; done < "$VAULT/.lg.$$.idx"
+        [ -n "$dl_two" ] || say "  (a long list: what each log tells you is shown when you open it)"
         if [ ! -t 0 ]; then dl_c=A; else ask "Number to read one, A for all of them in this order, Enter to go back:"; dl_c=$ANS; fi
         case "$dl_c" in
             '') break ;;
@@ -784,8 +788,8 @@ do_logs() {
                  while IFS='	' read -r dl_n dl_l dl_w; do { say "=================== $dl_l"; say "   $dl_w"; cat "$VAULT/.lg.$$.$dl_n"; say ""; } >> "$VAULT/.lg.$$.all"; done < "$VAULT/.lg.$$.idx"
                  page "$VAULT/.lg.$$.all"; [ -t 0 ] || break ;;
             *[!0-9]*) say "  Type one of the numbers." ;;
-            *) dl_r=$(sed -n "${dl_c}p" "$VAULT/.lg.$$.idx" 2>/dev/null); dl_n=${dl_r%%	*}
-               if [ -n "$dl_n" ] && [ -f "$VAULT/.lg.$$.$dl_n" ]; then say "=================== $(printf '%s' "$dl_r" | cut -f2)"; page "$VAULT/.lg.$$.$dl_n"; else say "  There is no number $dl_c."; fi ;;
+            *) dl_r=$(line_n "$dl_c" < "$VAULT/.lg.$$.idx" 2>/dev/null); dl_n=${dl_r%%	*}
+               if [ -n "$dl_n" ] && [ -f "$VAULT/.lg.$$.$dl_n" ]; then say "=================== $(printf '%s' "$dl_r" | cut -f2)"; say "   $(printf '%s' "$dl_r" | cut -f3)"; page "$VAULT/.lg.$$.$dl_n"; else say "  There is no number $dl_c."; fi ;;
         esac
     done
     rm -f "$VAULT"/.lg.$$.*
@@ -800,7 +804,7 @@ do_restore() {
     printf '%s\n' "$dr_l" | awk '{print "   " NR "  " $0}'
     ask "Number of the copy to use (Enter cancels):"
     case "$ANS" in ''|*[!0-9]*) return 0 ;; esac
-    dr_s=$(printf '%s\n' "$dr_l" | sed -n "${ANS}p" 2>/dev/null); [ -d "$dr_s" ] || { say "  There is no number $ANS."; return 0; }
+    dr_s=$(printf '%s\n' "$dr_l" | line_n "$ANS" 2>/dev/null); [ -d "$dr_s" ] || { say "  There is no number $ANS."; return 0; }
     say "  In it: $(ls "$dr_s" | tr '\n' ' ')"
     say "  Before anything is put back, the router as it is NOW is saved too, so this can be undone."
     case "$PLAT:$FWK" in
@@ -1025,7 +1029,7 @@ do_cheat() {
             [ "$PLAT" = vyos ] && say "  (commands that start with show, set, delete, compare or commit are typed at the router's own prompt)"
             ask "Number of a command to get it ready in a shell (Enter goes back):"
             case "$ANS" in ''|*[!0-9]*) break ;; esac
-            dc_c=$(sed -n "${ANS}p" "$CL_F" 2>/dev/null | cut -f1)
+            dc_c=$(line_n "$ANS" < "$CL_F" 2>/dev/null | cut -f1)
             [ -n "$dc_c" ] || { say "  There is no number $ANS."; continue; }
             case "$dc_c" in *'<'*'>'*) say "  The parts in <angle brackets> are placeholders. Replace each one, brackets too." ;; esac
             do_shell "$dc_c"
@@ -1300,7 +1304,7 @@ r_pick() {
     if [ -n "$rp_l" ]; then
         say "  Routers set up before:"; printf '%s\n' "$rp_l" | awk '{print "   " NR "  " $0}'
         ask "Number to use one, or N for a new one (Enter cancels):"
-        case "$ANS" in '') return 1 ;; n|N) ;; *[!0-9]*) return 1 ;; *) rp_n=$(printf '%s\n' "$rp_l" | sed -n "${ANS}p" 2>/dev/null); [ -n "$rp_n" ] && R_DIR="$VAULT/remote/$rp_n" ;; esac
+        case "$ANS" in '') return 1 ;; n|N) ;; *[!0-9]*) return 1 ;; *) rp_n=$(printf '%s\n' "$rp_l" | line_n "$ANS" 2>/dev/null); [ -n "$rp_n" ] && R_DIR="$VAULT/remote/$rp_n" ;; esac
     fi
     if [ -z "$R_DIR" ]; then
         say "  What kind of router is it?"
@@ -1343,7 +1347,7 @@ r_show() {
             '') return 0 ;;
             a|A) page "$rs_f" ;;
             *[!0-9]*) ;;
-            *) rs_l=$(grep '^=====E30 ' "$rs_f" | sed 's/^=====E30 //' | sed -n "${ANS}p" 2>/dev/null)
+            *) rs_l=$(grep '^=====E30 ' "$rs_f" | sed 's/^=====E30 //' | line_n "$ANS" 2>/dev/null)
                [ -n "$rs_l" ] && { { say "=== $rs_l"; r_part "$rs_f" "$rs_l"; } > "$R_DIR/.part"; page "$R_DIR/.part"; } ;;
         esac
         [ -t 0 ] || return 0
