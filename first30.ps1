@@ -48,6 +48,10 @@
         where     this box's name, system, addresses, networks and who is logged in
         newadmin  make a new admin account for your team (asks for the name and password)
         update    install Windows updates in the background, or see how they are going (-Text again)
+        setpass   [-Text <name>]   set a new password for one account (asks for it twice, hidden)
+        services  what is down, what listens and what runs; pick one and fix it
+        clock     the clock and the time zone: check, sync once from a server, keep in sync, set the zone
+        refresh   [-Text <https address>]   destroy this script file and download a clean copy
         why       -Text last   find the newest errors Windows logged and explain them (no typing)
         report    one block for the packet and incident reports: every address, evidence with
                   fingerprints, blocked addresses, the latest findings with MITRE ATT&CK names
@@ -57,7 +61,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('menu','recon','backup','all','hunt','c2','trace','evidence','note','notes','nets','block','unblock','bait','quiet','undo-quiet','sos','why','harden','undo-harden','bugs','domain','ad','kick','restore','findpass','facts','trip','protect','unprotect','reminders','audit','advuln','plumbing','decoy','lock-svc','undo-lock-svc','scrub','report','user','where','newadmin','update')]
+    [ValidateSet('menu','recon','backup','all','hunt','c2','trace','evidence','note','notes','nets','block','unblock','bait','quiet','undo-quiet','sos','why','harden','undo-harden','bugs','domain','ad','kick','restore','findpass','facts','trip','protect','unprotect','reminders','audit','advuln','plumbing','decoy','lock-svc','undo-lock-svc','scrub','report','user','where','newadmin','update','setpass','services','clock','refresh','cheat','shell','view','logs')]
     [string]$Mode = 'menu',
 
     [string]$Vault = 'C:\ProgramData\bk',
@@ -2182,10 +2186,16 @@ function Show-MenuHeader {
     Say ' 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)'
     Say ' 27  Scrub a leaked password out of PowerShell history            CHANGES history files'
     Say ' 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)'
-    Say ' 29  One account: look at it, disable it, or remove it            CHANGES only if you say yes'
+    Say ' 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes'
     Say ' 30  Where am I: this box''s name, system, addresses, networks, who is logged in   (read only)'
     Say ' 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account'
     Say ' 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)'
+    Say ' 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)'
+    Say ' 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes'
+    Say ' 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file'
+    Say ' 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)'
+    Say ' 37  Logs: the important ones, most important first, each one named   (read only)'
+    Say '  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time'
     Say '  S  SOS: something is wrong RIGHT NOW (start here when unsure)'
     Say '  E  Explain an error message (type it, or let the script find the newest errors itself)'
     Say '  R  Reminders: PCRs to file, reports to write, what you were doing'
@@ -2196,66 +2206,670 @@ function Show-MenuHeader {
     Say '  Q  Quit'
 }
 
+# ---------------------------------------------------------------- read a result again, one screen at a time
+function Show-Paged {
+    param([string]$File, [string[]]$Lines)
+    $keep = New-Object System.Collections.Generic.List[string]
+    if ($Lines) { foreach ($l in $Lines) { $keep.Add([string]$l) } }
+    elseif ($File -and (Test-Path $File)) {
+        $hdr = $false
+        foreach ($l in @(Get-Content $File -ErrorAction SilentlyContinue)) {
+            if ($l -match '^\*{20,}\s*$') { $hdr = -not $hdr; continue }
+            if ($hdr) { continue }
+            if ($l -match '^Transcript started, output file is') { continue }
+            $keep.Add([string]$l)
+        }
+    }
+    if ($keep.Count -eq 0) { Say '  There is nothing to show yet. Run a menu choice first.'; return }
+    $h = 22
+    try { $w = [int]$Host.UI.RawUI.WindowSize.Height; if ($w -gt 11) { $h = $w - 3 } } catch {}
+    $i = 0
+    while ($i -lt $keep.Count) {
+        $end = [Math]::Min($keep.Count, $i + $h)
+        for ($j = $i; $j -lt $end; $j++) { Write-Host (Clean $keep[$j]) }
+        if ($end -ge $keep.Count) { break }
+        $a = ([string](Read-Host ('-- lines ' + ($i + 1) + ' to ' + $end + ' of ' + $keep.Count + '.  Enter = next screen   B = back one screen   Q = stop'))).Trim()
+        if ($a -match '^[qQ]') { return }
+        if ($a -match '^[bB]') { $i = [Math]::Max(0, $i - $h) } else { $i = $end }
+    }
+    Say '-- end --'
+}
+function Back-ToMenu {
+    if ($script:ScreenOn) { try { Stop-Transcript | Out-Null } catch {}; $script:ScreenOn = $false }
+    $a = ([string](Read-Host 'Press Enter to go back to the menu   (V then Enter = read that again, one screen at a time)')).Trim()
+    if ($a -match '^[vV]$') { Show-Paged $script:LastScreen; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+}
+function Run-View { Show-Paged (Join-Path $ReportDir 'last_screen.txt') }
+
+# ---------------------------------------------------------------- a plain PowerShell, and back
+function Run-Shell {
+    param([string]$Command)
+    Head ('A plain PowerShell on ' + $env:COMPUTERNAME)
+    Say '  You are leaving the menu for a moment. Type your commands as usual.'
+    Say '  To come BACK, type:  exit'
+    $exe = ''
+    try { $exe = (Get-Process -Id $PID -ErrorAction Stop).Path } catch {}
+    if (-not $exe) { $exe = 'powershell.exe' }
+    if ($Command) {
+        Say ''
+        Say ('  The command:   ' + $Command)
+        Say '  It is ready: press the UP ARROW and it appears. Change any <part>, then press Enter.'
+        Say '  (If the Up arrow does nothing on this box, type it as shown above.)'
+    }
+    $env:F30_CMD = $Command
+    $init = 'function prompt { ''[first30 shell: type exit for the menu] '' + (Get-Location).Path + ''> '' }; if ($env:F30_CMD) { try { if (-not (Get-Module PSReadLine)) { Import-Module PSReadLine -ErrorAction Stop }; [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory($env:F30_CMD) } catch {} }'
+    try { & $exe -NoLogo -NoProfile -NoExit -ExecutionPolicy Bypass -Command $init } catch { Warn ('Could not start a shell: ' + $_.Exception.Message) }
+    $env:F30_CMD = $null
+    Say '  Back in first30.'
+}
+
+# ---------------------------------------------------------------- logs: the important ones, most important first
+function Get-LogRows {
+    param([hashtable]$Filter, [int]$Max = 40, [string]$Match = '')
+    $rows = @()
+    $ev = @()
+    try { $ev = @(Get-WinEvent -FilterHashtable $Filter -MaxEvents $(if ($Match) { $Max * 10 } else { $Max }) -ErrorAction Stop) } catch { return @() }
+    foreach ($e in $ev) {
+        $full = [string]$e.Message
+        if ($Match -and $full -notmatch $Match) { continue }
+        $m = ($full -split "`r?`n")[0].Trim()
+        if ($m.Length -gt 150) { $m = $m.Substring(0, 150) }
+        $rows += ($e.TimeCreated.ToString('MM-dd HH:mm:ss') + '  ' + $e.Id + '  ' + $m)
+        if ($rows.Count -ge $Max) { break }
+    }
+    return $rows
+}
+function Get-LogonRows {
+    param([int]$Id, [int]$Max = 40)
+    $rows = @()
+    $ev = @()
+    try { $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = $Id } -MaxEvents 600 -ErrorAction Stop) } catch { return @() }
+    foreach ($e in $ev) {
+        $p = $e.Properties
+        if ($Id -eq 4625) { if ($p.Count -lt 20) { continue }; $u = [string]$p[5].Value; $d = [string]$p[6].Value; $t = [string]$p[10].Value; $ip = [string]$p[19].Value }
+        else { if ($p.Count -lt 19) { continue }; $u = [string]$p[5].Value; $d = [string]$p[6].Value; $t = [string]$p[8].Value; $ip = [string]$p[18].Value }
+        if ($Id -eq 4624) {
+            if ($t -notmatch '^(2|3|7|8|10|11)$') { continue }
+            if ($u -match '\$$' -or $u -match '^(SYSTEM|ANONYMOUS LOGON|LOCAL SERVICE|NETWORK SERVICE|DWM-\d+|UMFD-\d+)$') { continue }
+        }
+        $how = switch ($t) { '2' { 'at the console' } '3' { 'over the network' } '7' { 'unlock' } '8' { 'network, clear text' } '10' { 'Remote Desktop' } '11' { 'cached' } '4' { 'timed task' } '5' { 'service' } default { 'type ' + $t } }
+        if (-not $ip -or $ip -eq '-') { $ip = 'this box' }
+        $rows += ($e.TimeCreated.ToString('MM-dd HH:mm:ss') + '  ' + $d + '\' + $u + '   ' + $how + '   from ' + $ip)
+        if ($rows.Count -ge $Max) { break }
+    }
+    return $rows
+}
+function Run-Logs {
+    Head ('Logs on ' + $env:COMPUTERNAME + ': the important ones, most important first')
+    Say '  Reading them...'
+    $sec = 'Security'
+    $list = New-Object System.Collections.ArrayList
+    $add = {
+        param([string]$Label, [string]$Tells, $Rows)
+        $r = @($Rows | Where-Object { $_ })
+        if ($r.Count -gt 0) { [void]$list.Add(@{ Label = $Label; Tells = $Tells; Rows = $r }) }
+    }
+    & $add 'FAILED LOGONS: who failed to get in, and from where' 'many from one address is someone guessing passwords' (Get-LogonRows 4625)
+    $fl = @(Get-LogonRows 4625 400 | ForEach-Object { ($_ -split '   from ')[1] } | Group-Object | Sort-Object Count -Descending | Select-Object -First 12 | ForEach-Object { ('{0,6}  {1}' -f $_.Count, $_.Name) })
+    & $add 'WHO TRIED THE MOST: failed logons counted by address' 'one address with a big number: trace it (menu 4), then block it (menu 8)' $fl
+    & $add 'LOGONS THAT GOT IN: people, not services' 'a logon over the network or Remote Desktop from an address you do not know' (Get-LogonRows 4624)
+    & $add 'ACCOUNT AND GROUP CHANGES: made, removed, enabled, password reset, added to a group' 'an account or a group change nobody on the team made' (Get-LogRows @{ LogName = $sec; Id = 4720, 4722, 4723, 4724, 4725, 4726, 4728, 4729, 4732, 4733, 4738, 4740, 4756, 4757, 4767 })
+    & $add 'LOGS WIPED or auditing changed' 'someone hiding what they did. The time of the wipe is evidence' (@(Get-LogRows @{ LogName = $sec; Id = 1102, 4719 } 10) + @(Get-LogRows @{ LogName = 'System'; Id = 104 } 10))
+    & $add 'SERVICES INSTALLED' 'a new service is a favourite back door. Is its program somewhere odd?' (@(Get-LogRows @{ LogName = 'System'; Id = 7045 } 20) + @(Get-LogRows @{ LogName = $sec; Id = 4697 } 20))
+    & $add 'SERVICES THAT FAILED, crashed or would not start' 'the reason a scored service is down is usually here' (Get-LogRows @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Level = 1, 2, 3 } 30)
+    & $add 'TIMED TASKS made, changed or removed' 'a task nobody on the team made runs their program again and again' (@(Get-LogRows @{ LogName = $sec; Id = 4698, 4699, 4700, 4701, 4702 } 20) + @(Get-LogRows @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; Id = 106, 140, 141 } 20))
+    & $add 'POWERSHELL THAT RAN: the script text Windows recorded' 'downloads, encoded commands and tools run from memory show here' (Get-LogRows @{ LogName = 'Microsoft-Windows-PowerShell/Operational'; Id = 4104 } 30)
+    & $add 'REMOTE DESKTOP: who connected, and from where' 'a Remote Desktop session from an address you do not know' (@(Get-LogRows @{ LogName = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational'; Id = 1149 } 20) + @(Get-LogRows @{ LogName = 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'; Id = 21, 24, 25 } 20))
+    & $add 'PROGRAMS STARTED (only when that auditing is on)' 'what ran, in order' (Get-LogRows @{ LogName = $sec; Id = 4688 } 30)
+    & $add 'DEFENDER: what it caught, and when it was switched off or changed' 'protection turned off, or a folder told to be skipped, is someone making room' (Get-LogRows @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1006, 1007, 1116, 1117, 5001, 5007, 5010, 5012 } 30)
+    & $add 'FIREWALL: rules added, changed or removed' 'a new allow rule nobody on the team made' (Get-LogRows @{ LogName = 'Microsoft-Windows-Windows Firewall With Advanced Security/Firewall'; Id = 2004, 2005, 2006, 2009, 2033 } 30)
+    if ($MyRole -eq 'dc') {
+        & $add 'KERBEROS AND NTLM: failed tickets and logons (domain controller)' 'many failures for many names from one box is password spraying' (Get-LogRows @{ LogName = $sec; Id = 4768, 4769, 4771, 4776; Keywords = 4503599627370496 } 40)
+        & $add 'DIRECTORY CHANGES: objects changed, made or deleted in AD' 'changes to admin groups, policies and accounts in the directory itself' (Get-LogRows @{ LogName = $sec; Id = 5136, 5137, 5138, 5139, 5141 } 30)
+    }
+    & $add 'DNS SERVER: errors and warnings' 'a zone that will not load, or a transfer to a stranger' (Get-LogRows @{ LogName = 'DNS Server'; Level = 1, 2, 3 } 20)
+    $iis = @()
+    if (Test-Path 'C:\inetpub\logs\LogFiles') {
+        $nf = Get-ChildItem 'C:\inetpub\logs\LogFiles' -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+        if ($nf) { $iis = @(Get-Content $nf.FullName -Tail 40 -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^#' }) }
+    }
+    & $add 'WEB SERVER (IIS): the newest requests' 'who is using the site, and what the scoring engine asks for' $iis
+    & $add 'SYSTEM: errors' 'disks, drivers, time and network trouble' (Get-LogRows @{ LogName = 'System'; Level = 1, 2 } 30)
+    & $add 'APPLICATION: errors' 'programs that crashed' (Get-LogRows @{ LogName = 'Application'; Level = 1, 2 } 30)
+    if (Test-Path $NotesFile) { & $add 'OUR OWN NOTES: what the team changed and when' 'tells our changes apart from theirs' @(Get-Content $NotesFile -Tail 60) }
+    if ($list.Count -eq 0) { Warn 'No log with anything in it could be read. Run this as Administrator.'; return }
+    ByHand 'Get-WinEvent -FilterHashtable @{LogName="Security";Id=4625} -MaxEvents 20     (click: eventvwr.msc)'
+    while ($true) {
+        Say ''
+        for ($i = 0; $i -lt $list.Count; $i++) { Say (('{0,3}  {1}   ({2} lines)' -f ($i + 1), $list[$i].Label, $list[$i].Rows.Count)); Say ('       ' + $list[$i].Tells) }
+        $c = ([string](Read-Host 'Number to read one, A for all of them in this order, Enter to go back')).Trim()
+        if (-not $c) { return }
+        if ($c -match '^[aA]$') {
+            $all = @()
+            foreach ($l in $list) { $all += ('=================== ' + $l.Label); $all += ('   ' + $l.Tells); $all += $l.Rows; $all += '' }
+            Show-Paged -Lines $all
+            continue
+        }
+        if ($c -match '^\d+$' -and [int]$c -ge 1 -and [int]$c -le $list.Count) {
+            $l = $list[[int]$c - 1]
+            Show-Paged -Lines (@('=================== ' + $l.Label, '   ' + $l.Tells) + $l.Rows)
+        } else { Say '  Type one of the numbers.' }
+    }
+}
+
+# ---------------------------------------------------------------- cheat sheet: the commands for THIS box, by topic
+# Each line: TOPIC ## WHEN ## COMMAND ## NOTE. WHEN decides if the line is listed on this box:
+# -  always          dc / nodc  a domain controller or not      dom  joined to a domain
+# c:NAME  the command NAME exists     f:PATH  the path exists     s:NAME  the service NAME exists
+$script:ChData = @'
+1 ## nodc,c:Get-LocalUser ## Get-LocalUser | Select Name,Enabled,LastLogon,PasswordLastSet ## every local account
+1 ## nodc ## net user ## every local account (old way, works everywhere)
+1 ## nodc ## net user <name> ## one account: its groups, last logon, password age
+1 ## nodc ## net localgroup Administrators ## who is a local admin
+1 ## nodc ## net localgroup "Remote Desktop Users" ## who may log in by Remote Desktop
+1 ## nodc ## net user <name> * ## new password, typed hidden (scored account: file a PCR first)
+1 ## nodc ## net user <name> /active:no ## disable an account (undo: /active:yes)
+1 ## nodc ## net localgroup Administrators <name> /delete ## take an account out of the admins
+1 ## nodc ## net user <name> * /add ## new account, password typed hidden
+1 ## nodc ## net user <name> /delete ## REMOVE an account (last resort: disable it first)
+1 ## nodc ## net user Guest ## Guest must say: Account active No
+1 ## - ## net accounts ## password and lockout rules of this box
+1 ## - ## whoami /all ## who you are, your groups and your powers
+1 ## - ## {ME} user -Text <name> ## this script: look at one account, then disable, enable, new password or remove
+2 ## c:Get-ADUser ## Get-ADUser -Filter * -Properties whenCreated,LastLogonDate | Sort whenCreated | Select SamAccountName,Enabled,whenCreated,LastLogonDate ## every domain account, newest last
+2 ## c:Get-ADUser ## Get-ADGroupMember "Domain Admins" -Recursive | Select SamAccountName ## who is a Domain Admin
+2 ## c:Get-ADUser ## foreach ($g in "Enterprise Admins","Schema Admins","Administrators","Account Operators","Backup Operators","Server Operators","DnsAdmins","Group Policy Creator Owners") { $g; Get-ADGroupMember $g | ForEach-Object { "    " + $_.SamAccountName } } ## every other group that can become Domain Admin
+2 ## c:Get-ADUser ## Set-ADAccountPassword <name> -Reset ## new domain password, typed hidden (scored account: file a PCR first)
+2 ## c:Get-ADUser ## Disable-ADAccount <name> ## disable a domain account (undo: Enable-ADAccount)
+2 ## c:Get-ADUser ## Unlock-ADAccount <name> ## clear a lockout
+2 ## c:Get-ADUser ## Search-ADAccount -LockedOut | Select SamAccountName ## accounts that are locked out right now
+2 ## c:Get-ADUser ## Remove-ADGroupMember "Domain Admins" <name> ## take an account out of Domain Admins
+2 ## c:Get-ADUser ## Get-ADUser -Filter {AdminCount -eq 1} | Select SamAccountName,Enabled ## accounts that are, or once were, admins
+2 ## c:Get-ADUser ## Get-ADUser -Filter {ServicePrincipalName -like "*"} | Select SamAccountName ## accounts with a service name (Kerberoast targets: they need long passwords)
+2 ## c:Get-ADUser ## Get-ADUser -Filter {DoesNotRequirePreAuth -eq $true} | Select SamAccountName ## accounts that skip Kerberos pre-auth (AS-REP roast): there should be none
+2 ## c:Get-ADUser ## Get-ADUser -Filter {PasswordNotRequired -eq $true} | Select SamAccountName ## accounts allowed to have NO password: there should be none
+2 ## c:Get-ADUser ## Get-ADComputer -Filter * -Properties whenCreated | Sort whenCreated | Select Name,whenCreated ## every computer in the domain, newest last
+2 ## c:Get-ADUser ## Get-ADDefaultDomainPasswordPolicy ## the domain's password and lockout rules
+2 ## c:Get-ADUser ## Get-ADDomainController -Filter * | Select Name,Site,OperationMasterRoles ## every domain controller and its special roles
+2 ## c:repadmin ## repadmin /replsummary ## are the domain controllers in step with each other?
+2 ## c:dcdiag ## dcdiag /q ## domain controller health: prints only what fails
+2 ## dom ## nltest /sc_verify:<domain> ## is this box's trust with the domain alive?
+2 ## dom ## nltest /dsgetdc:<domain> ## which domain controller this box talks to
+2 ## dom,nodc ## Test-ComputerSecureChannel -Verbose ## True = the domain still trusts this box
+2 ## dom ## net group "Domain Admins" /domain ## who is a Domain Admin (works with no AD tools)
+2 ## dom ## net user <name> /domain ## one domain account (works with no AD tools)
+2 ## dc ## {ME} ad ## this script: restore, enable, unlock accounts, krbtgt
+3 ## c:quser ## quser ## who is logged on, with session numbers
+3 ## c:qwinsta ## qwinsta ## every session, also the disconnected ones
+3 ## c:logoff ## logoff <session number> ## log one session off
+3 ## - ## net session ## who is connected to this box's shares
+3 ## c:Get-SmbSession ## Get-SmbSession | Select ClientComputerName,ClientUserName,NumOpens ## the same, with how many files each has open
+3 ## c:Close-SmbSession ## Close-SmbSession -ClientComputerName <address> -Force ## drop one of them
+3 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4624} -MaxEvents 20 | ForEach-Object { $_.TimeCreated.ToString("HH:mm:ss") + "  " + $_.Properties[5].Value + "  type " + $_.Properties[8].Value + "  from " + $_.Properties[18].Value } ## the last 20 logons: who, how (2 console, 3 network, 10 Remote Desktop), from where
+3 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4625} -MaxEvents 20 | ForEach-Object { $_.TimeCreated.ToString("HH:mm:ss") + "  " + $_.Properties[5].Value + "  from " + $_.Properties[19].Value } ## the last 20 FAILED logons
+3 ## - ## {ME} kick ## this script: end a session AND block its address
+4 ## - ## Get-CimInstance Win32_Service | Where-Object { $_.StartMode -eq "Auto" -and $_.State -ne "Running" } | Select Name,State,ExitCode ## services that should run and do not
+4 ## - ## Get-Service <service> ## state of one service
+4 ## - ## sc.exe qc <service> ## its program, start type and the account it runs as
+4 ## - ## Restart-Service <service> -Force ## restart it
+4 ## - ## Start-Service <service> ## start it
+4 ## - ## Set-Service <service> -StartupType Automatic ## start it at every boot
+4 ## - ## Set-Service <service> -StartupType Disabled ## CAUTION: never start it again. Only a service you are SURE is not scored
+4 ## - ## Get-CimInstance Win32_Service | Where-Object { $_.PathName -and $_.PathName -notmatch "\\Windows\\|\\Program Files" } | Select Name,StartName,PathName ## services whose program is NOT under Windows or Program Files
+4 ## - ## Get-WinEvent -FilterHashtable @{LogName="System";ProviderName="Service Control Manager";Level=1,2,3} -MaxEvents 15 | Format-List TimeCreated,Message ## why services failed
+4 ## - ## Get-WinEvent -FilterHashtable @{LogName="System";Id=7045} -MaxEvents 15 | Format-List TimeCreated,Message ## services that were INSTALLED lately (a back door is often one)
+4 ## - ## tasklist /svc ## which services live inside each svchost
+4 ## - ## {ME} services ## this script: what is down, then fixes one with you
+5 ## - ## ipconfig /all ## this box's addresses, gateway and DNS servers
+5 ## c:Get-NetTCPConnection ## Get-NetTCPConnection -State Listen | Sort LocalPort | Select LocalAddress,LocalPort,@{n="Program";e={(Get-Process -Id $_.OwningProcess).ProcessName}} ## every open port and the program behind it
+5 ## - ## netstat -ano | findstr LISTENING ## every open port and the pid behind it (works everywhere)
+5 ## - ## netstat -ano | findstr ESTABLISHED ## connections open right now
+5 ## - ## tasklist /fi "PID eq <pid>" ## the program behind a pid
+5 ## - ## route print ## routes (0.0.0.0 is the way out)
+5 ## - ## arp -a ## machines seen on the local network
+5 ## - ## Get-Content C:\Windows\System32\drivers\etc\hosts ## names set by hand (a redirect can hide here)
+5 ## c:Test-NetConnection ## Test-NetConnection <address> -Port <port> ## is a port reachable from here?
+5 ## - ## nslookup <name> ## does a name resolve, and through which DNS server?
+5 ## - ## ipconfig /flushdns ## forget remembered names
+5 ## - ## netsh interface portproxy show all ## port forwards on this box (should be empty)
+5 ## - ## netsh winhttp show proxy ## is traffic sent through a proxy? (should say Direct access)
+6 ## c:Get-NetFirewallProfile ## Get-NetFirewallProfile | Select Name,Enabled,DefaultInboundAction,DefaultOutboundAction ## is the firewall on, and what it does by default
+6 ## - ## netsh advfirewall show allprofiles state ## is the firewall on (works everywhere)
+6 ## - ## netsh advfirewall export C:\fw-before.wfw ## save a copy BEFORE changing anything
+6 ## - ## netsh advfirewall import C:\fw-before.wfw ## put the saved firewall back
+6 ## c:New-NetFirewallRule ## New-NetFirewallRule -DisplayName "allow scoring" -Direction Inbound -RemoteAddress <scoring address> -Action Allow ## allow the scoring engine FIRST
+6 ## c:New-NetFirewallRule ## New-NetFirewallRule -DisplayName "open <port>" -Direction Inbound -Protocol TCP -LocalPort <port> -Action Allow ## open a scored port
+6 ## c:New-NetFirewallRule ## New-NetFirewallRule -DisplayName "block in <bad address>" -Direction Inbound -RemoteAddress <bad address> -Action Block ## block one address coming in
+6 ## c:New-NetFirewallRule ## New-NetFirewallRule -DisplayName "block out <bad address>" -Direction Outbound -RemoteAddress <bad address> -Action Block ## stop this box calling out to one address
+6 ## c:Get-NetFirewallRule ## Get-NetFirewallRule -Enabled True -Direction Inbound -Action Allow | Sort DisplayName | Select DisplayName,Profile ## everything that is allowed in
+6 ## c:Get-NetFirewallRule ## Get-NetFirewallRule -DisplayName "<rule name>" | Get-NetFirewallAddressFilter ## which addresses one rule covers
+6 ## c:Remove-NetFirewallRule ## Remove-NetFirewallRule -DisplayName "<rule name>" ## delete one rule
+6 ## c:Set-NetFirewallProfile ## Set-NetFirewallProfile -All -Enabled True ## turn the firewall ON (open the scored ports first)
+6 ## - ## netsh advfirewall firewall add rule name="block <bad address>" dir=in action=block remoteip=<bad address> ## block one address (old way, works everywhere)
+6 ## - ## {ME} block -Ip <bad address> ## this script: block in and out, never a protected address
+7 ## - ## Get-Process | Sort CPU -Descending | Select -First 15 Name,Id,CPU,Path ## what uses the CPU
+7 ## - ## Get-CimInstance Win32_Process | Sort ProcessId | Format-Table ProcessId,ParentProcessId,Name,CommandLine -Wrap ## every program with its full command line and who started it
+7 ## - ## Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Format-List Name,ExecutablePath,CommandLine,ParentProcessId,CreationDate ## everything about one program
+7 ## - ## Get-Process | Where-Object { $_.Path -and $_.Path -notmatch "\\Windows\\|\\Program Files" } | Select Name,Id,Path ## programs running from OUTSIDE Windows and Program Files
+7 ## - ## Get-AuthenticodeSignature <file> ## is a program signed, and by whom
+7 ## - ## Get-FileHash <file> ## a file's fingerprint
+7 ## - ## taskkill /PID <pid> /T /F ## end a program and everything it started
+7 ## - ## {ME} evidence -Path <file> ## this script: save a copy of the program first
+8 ## c:Get-SmbShare ## Get-SmbShare ## every shared folder (names ending in $ are hidden ones Windows makes)
+8 ## - ## net share ## every shared folder (old way, works everywhere)
+8 ## c:Get-SmbShareAccess ## Get-SmbShareAccess <share> ## who may read and write one share
+8 ## - ## icacls <file or folder> ## who may do what with a file or folder
+8 ## - ## Get-ChildItem C:\Users\Public,C:\Windows\Temp,C:\ProgramData -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-2) } | Select FullName,LastWriteTime ## files changed in the last 2 hours where dropped files land
+8 ## - ## Get-ChildItem <folder> -Recurse -Force -File | Sort LastWriteTime -Descending | Select -First 20 FullName,LastWriteTime ## the 20 newest files in a folder, hidden ones too
+8 ## f:C:\inetpub ## Get-ChildItem C:\inetpub -Recurse -Include *.aspx,*.asp,*.ashx,*.php | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-4) } | Select FullName,LastWriteTime ## web pages changed in the last 4 hours (web shells)
+8 ## - ## Get-Item <file> -Stream * ## hidden data streams on a file (more than :$DATA is odd)
+8 ## - ## Get-PSDrive -PSProvider FileSystem ## how full each disk is (a full disk stops services)
+8 ## - ## net share <share> /delete ## CAUTION: stop sharing a folder. Not a scored share, not SYSVOL or NETLOGON
+9 ## - ## Get-WinEvent -FilterHashtable @{LogName="System";Level=1,2} -MaxEvents 20 | Format-List TimeCreated,Id,Message ## the last 20 system errors
+9 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4720,4722,4724,4725,4726,4728,4732,4756} -MaxEvents 20 | ForEach-Object { $_.TimeCreated.ToString("HH:mm:ss") + "  " + $_.Id + "  " + ($_.Message -split "\r?\n")[0] } ## account and group changes
+9 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=<event id>} -MaxEvents 20 | Format-List TimeCreated,Message ## one kind of event (topic 20 lists the numbers)
+9 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=1102} -MaxEvents 5 | Format-List TimeCreated,Message ## was the Security log wiped?
+9 ## - ## Get-WinEvent -FilterHashtable @{LogName="Security";Id=4740} -MaxEvents 20 | Format-List TimeCreated,Message ## account lockouts and the machine they came from
+9 ## - ## Get-WinEvent -LogName "Microsoft-Windows-PowerShell/Operational" -MaxEvents 20 | Format-List TimeCreated,Id,Message ## PowerShell that ran on this box
+9 ## - ## Get-WinEvent -LogName "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational" -MaxEvents 20 | Format-List TimeCreated,Message ## Remote Desktop connections and where they came from
+9 ## - ## auditpol /get /category:* ## what this box writes to the Security log
+9 ## - ## wevtutil gl Security ## the Security log's size limit (too small and it forgets fast)
+9 ## - ## {ME} logs ## this script: the important logs, most important first, each one named (menu 37)
+9 ## - ## {ME} trace -Ip <address> ## this script: everywhere an address shows up, first and last time
+10 ## c:Get-ScheduledTask ## Get-ScheduledTask | Where-Object { $_.TaskPath -notlike "\Microsoft\*" } | Select TaskName,State,@{n="Runs";e={$_.Actions.Execute + " " + $_.Actions.Arguments}},@{n="As";e={$_.Principal.UserId}} | Format-List ## timed tasks that are not Microsoft's
+10 ## - ## schtasks /query /fo LIST /v /tn "<task>" ## everything about one task
+10 ## c:Disable-ScheduledTask ## Disable-ScheduledTask -TaskName "<task>" ## switch a task off (can be undone)
+10 ## c:Export-ScheduledTask ## Export-ScheduledTask -TaskName "<task>" | Out-File C:\task-saved.xml ## save a task as evidence before you remove it
+10 ## - ## Get-CimInstance Win32_StartupCommand | Format-List Name,Command,Location,User ## programs that start at logon
+10 ## - ## Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Run,HKLM:\Software\Microsoft\Windows\CurrentVersion\RunOnce,HKCU:\Software\Microsoft\Windows\CurrentVersion\Run ## the registry's start-at-logon lists
+10 ## - ## Get-ItemProperty "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" | Select Userinit,Shell ## must be userinit.exe, and explorer.exe. Anything more is a back door
+10 ## - ## Get-ItemProperty "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\*" | Where-Object Debugger | Select PSChildName,Debugger ## a Debugger here hijacks a program (on sethc or utilman it is a back door at the logon screen)
+10 ## - ## Get-FileHash C:\Windows\System32\sethc.exe,C:\Windows\System32\utilman.exe,C:\Windows\System32\cmd.exe | Select Hash,Path ## sethc or utilman with the SAME fingerprint as cmd.exe is a back door
+10 ## - ## Get-CimInstance -Namespace root\subscription -ClassName __EventConsumer ## WMI triggers that run a program (normally one harmless entry, or none)
+10 ## - ## Get-CimInstance -Namespace root\subscription -ClassName __FilterToConsumerBinding ## which WMI trigger fires which program
+10 ## - ## Get-ChildItem "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup","C:\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup" -Force -ErrorAction SilentlyContinue ## the Startup folders
+10 ## - ## Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Lsa | Select "Security Packages","Notification Packages","Authentication Packages" ## add-ons loaded into the logon system (an unknown name steals passwords)
+10 ## - ## {ME} hunt ## this script: checks all of these, and what changed since the start
+11 ## - ## Get-CimInstance Win32_OperatingSystem | Select Caption,Version,BuildNumber,LastBootUpTime ## the exact Windows version and when it last started
+11 ## - ## Get-HotFix | Sort InstalledOn -Descending | Select -First 10 HotFixID,InstalledOn ## the 10 newest updates installed
+11 ## - ## Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*,HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName | Sort DisplayName | Select DisplayName,DisplayVersion,InstallDate ## every installed program
+11 ## c:Get-WindowsFeature ## Get-WindowsFeature | Where-Object Installed | Select Name ## the roles and features on this server
+11 ## c:Get-WindowsOptionalFeature ## Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Select State ## is the old SMB1 file sharing still there?
+11 ## - ## sfc /scannow ## check Windows' own files and repair them (takes many minutes)
+11 ## - ## {ME} update ## this script: install Windows updates in the background (ask your lead)
+12 ## - ## (Get-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server").fDenyTSConnections ## 0 = Remote Desktop is on, 1 = off
+12 ## - ## (Get-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp").UserAuthentication ## 1 = Remote Desktop asks for the password BEFORE showing a screen (good)
+12 ## - ## Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" UserAuthentication 1 ## turn that on
+12 ## - ## Get-Service WinRM,TermService,sshd -ErrorAction SilentlyContinue ## the three ways in from far away, and whether each runs
+12 ## - ## winrm enumerate winrm/config/listener ## is PowerShell remoting listening, and on what
+12 ## - ## Get-PSSessionConfiguration | Select Name,Permission ## who may use PowerShell remoting
+12 ## f:C:\ProgramData\ssh\sshd_config ## Get-Content C:\ProgramData\ssh\sshd_config | Where-Object { $_ -notmatch "^\s*(#|$)" } ## the SSH server's settings, without comments
+12 ## f:C:\ProgramData\ssh\administrators_authorized_keys ## Get-Content C:\ProgramData\ssh\administrators_authorized_keys ## keys that log in as an ADMIN with no password
+12 ## s:sshd ## Get-ChildItem C:\Users\*\.ssh\authorized_keys -Force -ErrorAction SilentlyContinue ## key files of every user
+12 ## s:sshd ## Restart-Service sshd ## restart the SSH server
+13 ## - ## Get-Date ; (Get-Date).ToUniversalTime() ## local time, then UTC: compare with your phone
+13 ## - ## w32tm /query /status ## where the clock comes from and when it last synced
+13 ## - ## w32tm /stripchart /computer:<DC address> /samples:3 /dataonly ## how far this clock is from the DC's (over 5 minutes breaks domain logins)
+13 ## - ## w32tm /resync /force ## sync now
+13 ## dom ## w32tm /config /syncfromflags:domhier /update ## follow the domain's clock (the right setting for a domain member)
+13 ## - ## w32tm /config /manualpeerlist:<time server> /syncfromflags:manual /update ## follow one named time server
+13 ## - ## tzutil /g ## the time zone now
+13 ## - ## tzutil /s "Pacific Standard Time" ## set the time zone
+13 ## - ## {ME} clock ## this script: all of the above, step by step (menu 34)
+14 ## - ## Copy-Item <file> <file>.bak ## copy a file before you edit it
+14 ## - ## Compare-Object (Get-Content <file>.bak) (Get-Content <file>) ## what changed since the copy
+14 ## - ## Copy-Item <file>.bak <file> -Force ## put the copy back
+14 ## - ## Compress-Archive <folder> C:\saved-<name>.zip ## one archive of a whole folder
+14 ## - ## Expand-Archive C:\saved-<name>.zip C:\restored-<name> ## unpack it NEXT TO the original, then copy back what you need
+14 ## - ## robocopy <folder> <backup folder> /E /COPYALL /R:1 /W:1 ## copy a folder with its permissions
+14 ## - ## reg export "HKLM\<key>" C:\saved-key.reg ## save a registry key before you change it (reg import puts it back)
+14 ## c:Backup-GPO ## New-Item C:\gpo-saved -ItemType Directory -Force ; Backup-GPO -All -Path C:\gpo-saved ## save every Group Policy
+14 ## c:Export-DnsServerZone ## Export-DnsServerZone <zone> <zone>.saved ## save one DNS zone (lands in C:\Windows\System32\dns)
+14 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe add backup first30 ## save the web server's whole configuration
+14 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe restore backup first30 ## put it back
+14 ## - ## {ME} restore ## this script: put settings or web files back from the start-of-game copies
+16 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe list site ## web sites, their ports and whether each is started
+16 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe list apppool ## application pools and whether each is started
+16 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe start apppool /apppool.name:"<pool>" ## start a stopped pool (a stopped pool = error 503)
+16 ## f:%windir%\System32\inetsrv\appcmd.exe ## & $env:windir\System32\inetsrv\appcmd.exe start site /site.name:"<site>" ## start a stopped site
+16 ## f:C:\inetpub\logs\LogFiles ## Get-ChildItem C:\inetpub\logs\LogFiles -Recurse -File | Sort LastWriteTime | Select -Last 1 | Get-Content -Tail 20 ## the web server's last 20 requests
+16 ## s:W3SVC ## iisreset ## CAUTION: restarts the whole web server. Tell your lead first
+16 ## c:Get-DnsServerZone ## Get-DnsServerZone | Select ZoneName,ZoneType,DynamicUpdate,SecureSecondaries ## DNS zones. DynamicUpdate should be Secure; transfers should not go to anyone
+16 ## c:Get-DnsServerResourceRecord ## Get-DnsServerResourceRecord -ZoneName <zone> | Select HostName,RecordType,Timestamp,@{n="Data";e={$_.RecordData.IPv4Address}} ## every record in a zone (a changed address redirects a scored name)
+16 ## c:Get-DnsServerForwarder ## Get-DnsServerForwarder ## where this DNS server sends what it cannot answer
+16 ## c:Resolve-DnsName ## Resolve-DnsName <name> -Server 127.0.0.1 ## does THIS box's DNS server answer?
+16 ## c:Get-DhcpServerv4Scope ## Get-DhcpServerv4Scope ## DHCP ranges handed out by this box
+16 ## c:Get-DhcpServerv4Lease ## Get-DhcpServerv4Lease -ScopeId <scope> ## who got an address from it
+16 ## c:sqlcmd ## sqlcmd -E -Q "select name,is_disabled,create_date from sys.sql_logins" ## SQL Server logins (an extra one is a back door)
+16 ## c:sqlcmd ## sqlcmd -E -Q "select name from sys.databases" ## the databases
+16 ## c:sqlcmd ## sqlcmd -E -Q "select name,value_in_use from sys.configurations where name like 'xp_cmd%'" ## 1 = SQL may run Windows commands: should be 0
+17 ## c:Get-MpComputerStatus ## Get-MpComputerStatus | Select AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated ## is Defender on?
+17 ## c:Get-MpPreference ## Get-MpPreference | Select -ExpandProperty ExclusionPath ## folders Defender skips (an attacker adds their own folder here)
+17 ## c:Remove-MpPreference ## Remove-MpPreference -ExclusionPath "<folder>" ## take one folder off that list
+17 ## c:Set-MpPreference ## Set-MpPreference -DisableRealtimeMonitoring $false ## turn live protection back on
+17 ## c:Start-MpScan ## Start-MpScan -ScanType QuickScan ## quick virus scan
+17 ## c:Start-MpScan ## Start-MpScan -ScanPath <folder> ## scan one folder
+17 ## c:Get-MpThreatDetection ## Get-MpThreatDetection | Select -First 10 InitialDetectionTime,ProcessName,Resources ## what Defender caught lately
+17 ## c:Get-SmbServerConfiguration ## Get-SmbServerConfiguration | Select EnableSMB1Protocol,RequireSecuritySignature,EncryptData ## file sharing: SMB1 should be False, signing True
+17 ## - ## Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Lsa | Select LmCompatibilityLevel,RestrictAnonymous,RunAsPPL,NoLMHash ## logon hardening: 5, 1, 1, 1 are the strong values
+17 ## - ## (Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest).UseLogonCredential ## 1 = passwords sit in memory in plain text. Must be 0 or blank
+17 ## - ## (Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA ## 1 = the "run as admin" prompt (UAC) is on
+17 ## - ## secedit /export /cfg C:\secpol-now.txt ## the whole local security policy as a text file
+17 ## dc,s:Spooler ## Get-Service Spooler ## a domain controller should not run the print spooler (unless printing is scored)
+17 ## - ## {ME} harden ## this script: the hardening steps, each one asked and undoable
+18 ## c:Get-GPO ## Get-GPO -All | Sort ModificationTime -Descending | Select DisplayName,ModificationTime ## every Group Policy, last changed first
+18 ## c:Get-GPOReport ## Get-GPOReport -All -ReportType Html -Path C:\gpo-report.html ## everything every policy sets, as one page to open
+18 ## c:Restore-GPO ## Restore-GPO -Name "<policy>" -Path C:\gpo-saved ## put one policy back from the saved copy (topic 14 saves them)
+18 ## - ## gpresult /r ## which policies apply to this box and to you
+18 ## - ## gpresult /h C:\gpresult.html ## the same, with every setting, as a page to open
+18 ## - ## gpupdate /force ## apply policy now
+18 ## dom ## Get-ChildItem \\<domain>\SYSVOL\<domain>\scripts ## logon scripts that run on every box
+18 ## dom ## Get-ChildItem \\<domain>\SYSVOL -Recurse -Include *.xml -ErrorAction SilentlyContinue | Select-String cpassword ## passwords left behind in policy files (any hit must be changed)
+'@
+$script:ChLock = @'
+== LOCKED OUT: get back in with no password, then set a new one
+Every way below needs the console (Proxmox, the keyboard). Tell your lead first.
+
+A. Still have another way in? Try these first (no reboot):
+     another admin account on this box     log in as it, then:  net user <name> *
+     a domain box                          log in as a Domain Admin, then:  net user <name> *
+     another box of ours                   Computer Management there > Connect to another computer
+                                           > Local Users and Groups > right-click the account > Set Password
+
+B. A domain account on a domain controller:
+     from any other DC, or any box with the AD tools:   Set-ADAccountPassword <name> -Reset
+     If it is locked, not forgotten:                    Unlock-ADAccount <name>
+
+C. A local account, no other admin left: boot from a Windows Server install disc (ISO)
+     1. Attach the Windows Server ISO in the hypervisor and boot the box from it.
+     2. At the first setup screen press  Shift+F10 . A command window opens.
+     3. Find the Windows drive. Try  dir C:\Windows  then D: and E: until it lists.
+        The steps below say C: . Use the letter you found.
+     4. Save the Ease of Access program, then put the command window in its place:
+          copy C:\Windows\System32\utilman.exe C:\Windows\System32\utilman.exe.saved
+          copy /y C:\Windows\System32\cmd.exe C:\Windows\System32\utilman.exe
+     5. Close the windows, remove the ISO, boot normally.
+     6. At the logon screen click the Ease of Access icon (bottom right). A command window opens as SYSTEM.
+          net user <name> *                 type the new password twice
+          net user <name> /active:yes       when the account was disabled
+     7. Log in. Then PUT IT BACK, or the logon screen stays a back door for anyone:
+          copy /y C:\Windows\System32\utilman.exe.saved C:\Windows\System32\utilman.exe
+     If Defender undoes step 4 or the icon does nothing, use sethc.exe the same way
+     (it opens when you press Shift five times), or ask for a reset.
+
+D. A domain controller that will not let anyone in: Directory Services Restore Mode
+     1. Restart. Press F8 as Windows starts (or from a command window on the ISO:
+          bcdedit /set {default} safeboot dsrepair      then restart).
+     2. Log in as  .\Administrator  with the DSRM password (set when the domain was made).
+     3. Fix what is broken. Then:   bcdedit /deletevalue {default} safeboot    and restart.
+
+Red team uses C on boxes they can reach. Topic 10 has the command that compares
+sethc and utilman with cmd.exe: the same fingerprint means the door is open.
+In the real world this is why servers get an encrypted disk (BitLocker) and a locked console.
+'@
+$script:ChWrong = @'
+== SOMETHING IS WRONG: find the line that matches, then do the steps in order
+Four rules for every one of them: write down the time. Save evidence before you
+change anything. Disable, never delete. Tell your lead before you restart or stop
+a scored service.
+
+ 1. AN ACCOUNT NOBODY KNOWS
+      look   {ME} user -Text <name>          who it is, when it was made, its groups
+      do     in that screen: 1 disables it and logs it off
+      then   remove it (choice 3) only when your lead says go
+
+ 2. A NAME YOU DO NOT KNOW IN AN ADMIN GROUP
+      look   net localgroup Administrators      on a DC:   Get-ADGroupMember "Domain Admins" -Recursive
+      do     {ME} user -Text <name>          2 takes it out of the admin groups
+
+ 3. EVERYONE IS LOCKED OUT, OR PASSWORDS STOPPED WORKING
+      look   Search-ADAccount -LockedOut        and the clock:   {ME} clock
+      do     {ME} ad                         unlock, enable, restore accounts
+
+ 4. A SERVICE WILL NOT START
+      do     {ME} services                   pick it. It shows what Windows logged and offers the fix.
+      by hand  sc.exe qc <service>              is its program file still there?
+             Get-WinEvent -FilterHashtable @{LogName="System";ProviderName="Service Control Manager";Level=1,2,3} -MaxEvents 10 | Format-List TimeCreated,Message
+             Set-Service <service> -StartupType Automatic ; Start-Service <service>
+
+ 5. THE WEB SITE SHOWS AN ERROR
+      503    the application pool is stopped:  topic 16 has the start command
+      500    a config file was changed:        {ME} restore
+      401 or 403   permissions or the login setting were changed:  icacls C:\inetpub\wwwroot
+
+ 6. A STRANGE FILE IN THE WEB FOLDER (web shell)
+      look   topic 8: web pages changed in the last 4 hours
+      do     {ME} evidence -Path <file>      it saves a copy. Then move the file out of the web folder.
+             Never delete every .aspx or .php file. The real pages die with it.
+
+ 7. A PROGRAM YOU DO NOT KNOW IS RUNNING, OR THE CPU IS PINNED
+      look   Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Format-List Name,ExecutablePath,CommandLine,ParentProcessId
+             Get-AuthenticodeSignature <file>
+      do     {ME} evidence -Path <file>      then   taskkill /PID <pid> /T /F
+
+ 8. AN OPEN PORT YOU DO NOT KNOW
+      look   netstat -ano | findstr LISTENING       then   tasklist /fi "PID eq <pid>"
+      do     the same as 7 for that program.  {ME} block -Ip <address>  for the far end
+
+ 9. IT KEEPS COMING BACK
+      Something starts it again: a timed task, a service, a Run key, a WMI trigger,
+      a Group Policy, or an account that lets them back in.
+      look   {ME} hunt                       and cheat sheet topic 10
+
+10. A TIMED TASK NOBODY WROTE
+      look   schtasks /query /fo LIST /v /tn "<task>"
+      do     Export-ScheduledTask -TaskName "<task>" | Out-File C:\task-saved.xml
+             Disable-ScheduledTask -TaskName "<task>"
+
+11. A SETTING KEEPS CHANGING BACK
+      A Group Policy sets it again every 90 minutes.
+      look   gpresult /h C:\gpresult.html       then   Get-GPO -All | Sort ModificationTime -Descending
+      do     fix the policy, not the box. Restore-GPO puts a saved policy back.
+
+12. DEFENDER IS OFF OR FINDS NOTHING
+      look   Get-MpComputerStatus               and   Get-MpPreference | Select -ExpandProperty ExclusionPath
+      do     Set-MpPreference -DisableRealtimeMonitoring $false
+             Remove-MpPreference -ExclusionPath "<folder>"
+             If it will not turn on, a Group Policy or a registry key holds it off: see 11.
+
+13. THE SECURITY LOG IS EMPTY
+      look   Get-WinEvent -FilterHashtable @{LogName="Security";Id=1102} -MaxEvents 5
+      do     write down the time. A wiped log is evidence by itself.
+
+14. A SHARE NOBODY MADE, OR A SHARE EVERYONE CAN WRITE
+      look   net share                          and   Get-SmbShareAccess <share>
+      do     check the packet. Not scored and not SYSVOL or NETLOGON:   net share <share> /delete
+
+15. DOMAIN LOGINS FAIL ON EVERY BOX AT ONCE
+      The clock is the first suspect: more than 5 minutes off and Kerberos refuses everyone.
+      Then DNS: every box must ask the domain controller for names.
+      do     {ME} clock      and      {ME} domain
+
+16. YOU BLOCKED YOURSELF WITH THE FIREWALL, BUT THE CONSOLE STILL WORKS
+      do     netsh advfirewall import C:\fw-before.wfw       when you saved a copy first
+             {ME} unblock -Ip <address>                  for one address this script blocked
+
+17. THE BOX IS BEYOND SAVING
+      Ask your lead about a reset. A reset costs points once. A scored service that stays
+      down costs points at every check.
+'@
+$script:ChRef = @'
+== PORT NUMBERS
+  20,21 FTP        22 SSH          23 Telnet       25 SMTP (mail in)   53 DNS
+  67,68 DHCP       80 HTTP         88 Kerberos     110 POP3            123 NTP (time)
+  135 RPC          137-139 NetBIOS 143 IMAP        161,162 SNMP        389 LDAP
+  443 HTTPS        445 SMB shares  464 Kerberos password change        587 mail submit
+  636 LDAPS        993 IMAPS       995 POP3S       1433 MS SQL         3268,3269 Global Catalog
+  3306 MySQL       3389 Remote Desktop             5432 PostgreSQL     5900+ VNC
+  5985,5986 WinRM (PowerShell remoting)            9389 AD Web Services
+  49152 and up     Windows picks these itself for RPC. A domain controller needs them.
+
+  A listener on one of these is almost never ours:
+  1337   4444 (Metasploit's default)   4899   5554   6666-6669 (IRC)   9999   12345   31337
+
+== SECURITY LOG EVENT NUMBERS
+  4624 logon           4625 FAILED logon      4634 logoff            4648 logon with typed-in credentials
+  4672 admin logon     4720 account made      4722 account enabled   4723,4724 password changed, reset
+  4725 account disabled  4726 account deleted  4738 account changed  4740 account locked out
+  4728,4732,4756 added to a group             4729,4733,4757 taken out of a group
+  4768,4769 Kerberos ticket asked             4771 Kerberos pre-auth FAILED    4776 NTLM logon checked
+  4688 program started (when that auditing is on)   4698 timed task made      4702 timed task changed
+  4719 audit policy changed                   1102 THE SECURITY LOG WAS WIPED
+  System log:  7045 service installed   7036 service started or stopped   7034 service crashed   104 a log was wiped
+
+== LOGON TYPES (in events 4624 and 4625)
+  2 at the keyboard or console    3 over the network (shares, remoting)   4 timed task
+  5 a service                     7 unlock                                8 network, password sent in the clear
+  9 runas /netonly                10 Remote Desktop                       11 cached (the DC was not reachable)
+'@
+function Ch-Ok {
+    param([string]$If)
+    foreach ($c in ($If -split ',')) {
+        $c = $c.Trim()
+        if ($c -eq '-' -or -not $c) { continue }
+        if ($c -eq 'dc')   { if ($MyRole -ne 'dc') { return $false }; continue }
+        if ($c -eq 'nodc') { if ($MyRole -eq 'dc') { return $false }; continue }
+        if ($c -eq 'dom')  { if (-not $script:ChDom) { return $false }; continue }
+        if ($c.Length -lt 3) { continue }
+        $v = $c.Substring(2)
+        if ($c -like 'c:*') { if (-not (Get-Command $v -ErrorAction SilentlyContinue)) { return $false } }
+        elseif ($c -like 'f:*') { if (-not (Test-Path ([Environment]::ExpandEnvironmentVariables($v)))) { return $false } }
+        elseif ($c -like 's:*') { if (-not (Get-Service $v -ErrorAction SilentlyContinue)) { return $false } }
+    }
+    return $true
+}
+function Get-CheatMe {
+    $p = $PSCommandPath
+    if (-not $p) { return '.\first30.ps1' }
+    if ($p -match '\s') { return ('& "' + $p + '"') }
+    return $p
+}
+function Get-CheatLines {
+    param([int]$Topic)
+    $me = Get-CheatMe
+    $out = @()
+    foreach ($l in ($script:ChData -split "`r?`n")) {
+        $p = $l -split ' ## ', 4
+        if ($p.Count -lt 4) { continue }
+        if ($p[0].Trim() -ne ([string]$Topic)) { continue }
+        if (-not (Ch-Ok $p[1])) { continue }
+        $out += (($p[2].Trim() -replace '\{ME\}', $me) + "`t" + $p[3].Trim())
+    }
+    return $out
+}
+function Run-Cheat {
+    if (-not [Environment]::UserInteractive) { Say 'The cheat sheet needs a keyboard: first30.ps1 cheat'; return }
+    $script:ChDom = $false
+    try { $script:ChDom = [bool](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).PartOfDomain } catch {}
+    $os = ''
+    try { $os = [string](Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).Caption } catch {}
+    $kind = 'a server or desktop that is not in a domain'
+    if ($MyRole -eq 'dc') { $kind = 'a domain controller' } elseif ($script:ChDom) { $kind = 'a member of a domain' }
+    $me = Get-CheatMe
+    while ($true) {
+        Head ('Cheat sheet for ' + $env:COMPUTERNAME + ': ' + $os)
+        Say ('  This box is ' + $kind + '. Only commands that work HERE are listed.')
+        Say '   1  Local accounts and passwords       11  Windows version, updates, installed programs'
+        Say '   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH'
+        Say '   3  Who is on this box; log them off   13  Clock and time zone'
+        Say '   4  Services                           14  Back up and put back'
+        Say '   5  Network and open ports             15  LOCKED OUT: get back in and reset a password'
+        Say '   6  Firewall                           16  Web server, DNS, DHCP, SQL'
+        Say '   7  Programs (processes)               17  Defender and security settings'
+        Say '   8  Files and shared folders           18  Group Policy'
+        Say '   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom'
+        Say '  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types'
+        $t = ([string](Read-Host 'Topic number (Enter goes back to the menu)')).Trim()
+        if (-not $t) { return }
+        if ($t -eq '15') { Show-Paged -Lines ($script:ChLock -split "`r?`n"); continue }
+        if ($t -eq '19') { Show-Paged -Lines (($script:ChWrong -replace '\{ME\}', $me) -split "`r?`n"); continue }
+        if ($t -eq '20') { Show-Paged -Lines ($script:ChRef -split "`r?`n"); continue }
+        if ($t -notmatch '^([1-9]|1[0-8])$') { Say '  Pick a number from 1 to 20.'; continue }
+        if ($t -eq '6') { Say '  Always: allow the scoring engine FIRST and save a copy before any change. In Windows a Block rule beats an Allow rule.' }
+        while ($true) {
+            $items = @(Get-CheatLines ([int]$t))
+            if ($items.Count -eq 0) { Say '  Nothing for that topic on this box.'; break }
+            $pick = Pick-One 'Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:' $items ''
+            if (-not $pick) { break }
+            $note = ''
+            foreach ($it in $items) { $q = $it -split "`t", 2; if ($q[0] -eq $pick) { $note = $q[1]; break } }
+            Say ''
+            Say ('  What it does: ' + $note)
+            if ($pick -match '<[^>]+>') { Say '  The parts in <angle brackets> are placeholders. Replace each one, brackets too, with the real name, address or number.' }
+            Run-Shell $pick
+        }
+    }
+}
+
 function Run-Menu {
     if (-not $script:LearnSet) { $script:LearnOn = $true }
     while ($true) {
         Show-MenuHeader
         $c = Read-Host 'Type a choice and press Enter'
+        if ($c -and $c -notmatch '^[qQlLvVtT]$' -and $c -ne '36' -and $c -ne '37') { $script:LastScreen = Join-Path $ReportDir 'last_screen.txt'; try { Start-Transcript -Path $script:LastScreen -Force | Out-Null; $script:ScreenOn = $true } catch {} }
         switch -Regex ($c) {
-            '^1$'  { Invoke-Action 'all' { Run-All }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^2$'  { Invoke-Action 'hunt' { Run-Hunt }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^3$'  { Invoke-Action 'c2' { Run-C2 }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^4$'  { $script:Ip = @(Pick-One 'Addresses this box has seen. Which one do you want to trace?' (Get-SeenAddrs) 'an address yourself'); if ($script:Ip[0]) { Invoke-Action 'trace' { Run-Trace } }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^5$'  { $script:Path = Read-Host 'Full path of the file (like C:\Users\Public\x.exe)'; Invoke-Action 'evidence' { Run-Evidence }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^6$'  { $script:Text = Read-Host 'Type the note (example: changed the Administrator password; removed task Updater)'; if ($script:Text) { Run-Note }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^7$'  { Run-Notes; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^1$'  { Invoke-Action 'all' { Run-All }; Back-ToMenu }
+            '^2$'  { Invoke-Action 'hunt' { Run-Hunt }; Back-ToMenu }
+            '^3$'  { Invoke-Action 'c2' { Run-C2 }; Back-ToMenu }
+            '^4$'  { $script:Ip = @(Pick-One 'Addresses this box has seen. Which one do you want to trace?' (Get-SeenAddrs) 'an address yourself'); if ($script:Ip[0]) { Invoke-Action 'trace' { Run-Trace } }; Back-ToMenu }
+            '^5$'  { $script:Path = Read-Host 'Full path of the file (like C:\Users\Public\x.exe)'; Invoke-Action 'evidence' { Run-Evidence }; Back-ToMenu }
+            '^6$'  { $script:Text = Read-Host 'Type the note (example: changed the Administrator password; removed task Updater)'; if ($script:Text) { Run-Note }; Back-ToMenu }
+            '^7$'  { Run-Notes; Back-ToMenu }
             '^8$'  {
                 $a = Pick-One 'Addresses this box has seen. Which one do you want to BLOCK? Never the scoring engine.' (Get-SeenAddrs) 'an address yourself (like 203.0.113.50)'
                 if ($a -and (Read-Host ('Block ' + $a + ' in and out of ' + $env:COMPUTERNAME + '? Type yes to go ahead')) -eq 'yes') { $script:Ip = @($a); Invoke-Action 'block' { Run-Block } }
-                Read-Host 'Press Enter to go back to the menu' | Out-Null
+                Back-ToMenu
             }
             '^9$'  {
                 $bl = @(); if (Test-Path $BlockFile) { $bl = @(Get-Content $BlockFile | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ } | Sort-Object -Unique) }
                 $a = Pick-One 'Blocked addresses. Which one do you want to unblock?' $bl 'an address'
                 if ($a -and (Read-Host ('Unblock ' + $a + '? Type yes to go ahead')) -eq 'yes') { $script:Ip = @($a); Run-Unblock }
-                Read-Host 'Press Enter to go back to the menu' | Out-Null
+                Back-ToMenu
             }
-            '^10$' { $script:Path = Read-Host 'Where should the bait go? A believable name only your team knows, like C:\Users\Public\Documents\old_sql_login.txt'; if ($script:Path) { Run-Bait }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^10$' { $script:Path = Read-Host 'Where should the bait go? A believable name only your team knows, like C:\Users\Public\Documents\old_sql_login.txt'; if ($script:Path) { Run-Bait }; Back-ToMenu }
             '^11$' {
                 Say 'This sets AllowRemoteRPC = 0 and RDP Shadow = 0, and stops running msg.exe.'
                 if ((Read-Host 'Type yes to go ahead') -eq 'yes') { Run-Quiet }
-                Read-Host 'Press Enter to go back to the menu' | Out-Null
+                Back-ToMenu
             }
-            '^12$' { Invoke-Action 'audit' { Run-Audit }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^14$' { Invoke-Action 'harden' { Run-Harden }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^15$' { Invoke-Action 'bugs' { Run-Bugs }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^16$' { Invoke-Action 'domain' { $script:Found.Clear(); Check-Domain }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^17$' { Run-AD; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^18$' { $script:Ip = @(); $script:Text = ''; Run-Kick; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^19$' { Run-Restore; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^20$' { Run-FindPass; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^21$' { $script:Ip = @(); $script:Text = ''; $script:Path = ''; Run-Facts; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^22$' { $script:Text = Read-Host 'Type on to start logging scanners, off to stop, or Enter to see who scanned'; Run-Trip; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^23$' { Invoke-Action 'plumbing' { Check-Plumbing }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^24$' { Invoke-Action 'advuln' { if ($MyRole -eq 'dc') { Check-ADVuln } else { Say 'Run this on a domain controller.' } }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^25$' { $script:Path = Read-Host 'Full path for the decoy (like C:\Users\Public\Documents\old_backup_login.txt), or Enter to list them'; $script:Text = ''; if ($script:Path) { if ((Read-Host 'Kind: type login or admin') -eq 'admin') { $script:Text = 'admin' } }; Run-Decoy; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^26$' { $script:Text = Read-Host 'Service name to fence in (Enter for help)'; Run-LockSvc; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^27$' { Run-Scrub; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^28$' { Run-Report; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^29$' { $script:Text = Pick-One 'Accounts. Which one do you want to look at?' (Get-AccountChoices) 'an account name'; if ($script:Text) { Run-User }; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^30$' { Run-Where; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^31$' { Run-NewAdmin; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^32$' { $script:Text = ''; Run-Update; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^[sS]$' { Run-SOS; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^[eE]$' { $script:Text = ''; Run-Why; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^[rR]$' { Run-Reminders; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^[pP]$' { $script:Ip = @((Read-Host 'Addresses to protect, separated by commas (Enter to list)') -split '[ ,]+' | Where-Object { $_ }); Run-Protect; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^[uU]$' { Run-UndoHarden; Read-Host 'Press Enter to go back to the menu' | Out-Null }
-            '^[nN]$' { $script:OurNets = @(Read-Host 'Your team''s networks from the packet, separated by commas (like 10.1.1.0/24,192.168.1.0/24)'); Run-Nets; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^12$' { Invoke-Action 'audit' { Run-Audit }; Back-ToMenu }
+            '^14$' { Invoke-Action 'harden' { Run-Harden }; Back-ToMenu }
+            '^15$' { Invoke-Action 'bugs' { Run-Bugs }; Back-ToMenu }
+            '^16$' { Invoke-Action 'domain' { $script:Found.Clear(); Check-Domain }; Back-ToMenu }
+            '^17$' { Run-AD; Back-ToMenu }
+            '^18$' { $script:Ip = @(); $script:Text = ''; Run-Kick; Back-ToMenu }
+            '^19$' { Run-Restore; Back-ToMenu }
+            '^20$' { Run-FindPass; Back-ToMenu }
+            '^21$' { $script:Ip = @(); $script:Text = ''; $script:Path = ''; Run-Facts; Back-ToMenu }
+            '^22$' { $script:Text = Read-Host 'Type on to start logging scanners, off to stop, or Enter to see who scanned'; Run-Trip; Back-ToMenu }
+            '^23$' { Invoke-Action 'plumbing' { Check-Plumbing }; Back-ToMenu }
+            '^24$' { Invoke-Action 'advuln' { if ($MyRole -eq 'dc') { Check-ADVuln } else { Say 'Run this on a domain controller.' } }; Back-ToMenu }
+            '^25$' { $script:Path = Read-Host 'Full path for the decoy (like C:\Users\Public\Documents\old_backup_login.txt), or Enter to list them'; $script:Text = ''; if ($script:Path) { if ((Read-Host 'Kind: type login or admin') -eq 'admin') { $script:Text = 'admin' } }; Run-Decoy; Back-ToMenu }
+            '^26$' { $script:Text = Read-Host 'Service name to fence in (Enter for help)'; Run-LockSvc; Back-ToMenu }
+            '^27$' { Run-Scrub; Back-ToMenu }
+            '^28$' { Run-Report; Back-ToMenu }
+            '^29$' { $script:Text = Pick-One 'Accounts. Which one do you want to look at?' (Get-AccountChoices) 'an account name'; if ($script:Text) { Run-User }; Back-ToMenu }
+            '^30$' { Run-Where; Back-ToMenu }
+            '^31$' { Run-NewAdmin; Back-ToMenu }
+            '^32$' { $script:Text = ''; Run-Update; Back-ToMenu }
+            '^33$' { Run-Services; Back-ToMenu }
+            '^34$' { Run-Clock; Back-ToMenu }
+            '^35$' { $script:Text = ''; Run-Refresh; Back-ToMenu }
+            '^36$' { Run-Cheat }
+            '^37$' { Run-Logs }
+            '^[tT]$' { Run-Shell '' }
+            '^[vV]$' { if (-not $script:LastScreen) { $script:LastScreen = Join-Path $ReportDir 'last_screen.txt' }; Show-Paged $script:LastScreen; Read-Host 'Press Enter to go back to the menu' | Out-Null }
+            '^[sS]$' { Run-SOS; Back-ToMenu }
+            '^[eE]$' { $script:Text = ''; Run-Why; Back-ToMenu }
+            '^[rR]$' { Run-Reminders; Back-ToMenu }
+            '^[pP]$' { $script:Ip = @((Read-Host 'Addresses to protect, separated by commas (Enter to list)') -split '[ ,]+' | Where-Object { $_ }); Run-Protect; Back-ToMenu }
+            '^[uU]$' { Run-UndoHarden; Back-ToMenu }
+            '^[nN]$' { $script:OurNets = @(Read-Host 'Your team''s networks from the packet, separated by commas (like 10.1.1.0/24,192.168.1.0/24)'); Run-Nets; Back-ToMenu }
             '^[lL]$' { $script:LearnOn = -not $script:LearnOn }
             '^[qQ]$' { return }
             default  { if ($c) { Say 'Pick one of the choices in the list.' } }
         }
+        if ($script:ScreenOn) { try { Stop-Transcript | Out-Null } catch {}; $script:ScreenOn = $false }
     }
 }
 
@@ -2326,30 +2940,36 @@ if (-not (Get-Command Compress-Archive -ErrorAction SilentlyContinue)) {
 }
 # Get-ChildItem -Recurse -Depth N, also on PowerShell 3 and 4 (where -Depth does not exist)
 function Get-FilesDepth {
-    param([string[]]$Path, [int]$Depth, [string[]]$Include = @())
+    # Walks folders with .NET, level by level. Get-ChildItem -Recurse -Include is many times slower
+    # on Windows PowerShell 5.1 and can hold a check up for minutes on a box with large user folders.
+    param([string[]]$Path, [int]$Depth, [string[]]$Include = @(), [int]$MaxSeconds = 25)
     $Path = @($Path | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
     if ($Path.Count -eq 0) { return @() }
-    if ($PSVersionTable.PSVersion.Major -ge 5) {
-        if ($Include.Count -gt 0) { return @(Get-ChildItem -Path $Path -Recurse -Depth $Depth -File -Force -Include $Include) }
-        return @(Get-ChildItem -Path $Path -Recurse -Depth $Depth -File -Force)
-    }
-    $out = @()
-    $level = @(foreach ($p in $Path) { Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue })
-    for ($d = 0; $d -le $Depth -and $level.Count -gt 0; $d++) {
-        $next = @()
-        foreach ($dir in $level) {
-            foreach ($c in @(Get-ChildItem -LiteralPath $dir.FullName -Force -ErrorAction SilentlyContinue)) {
-                if ($c.PSIsContainer) { $next += $c; continue }
-                if ($Include.Count -eq 0) { $out += $c; continue }
-                foreach ($pat in $Include) { if ($c.Name -like $pat) { $out += $c; break } }
-            }
+    $out = New-Object System.Collections.Generic.List[System.IO.FileInfo]
+    $todo = New-Object System.Collections.Generic.Queue[object]
+    foreach ($p in $Path) { $todo.Enqueue(@([string]$p, 0)) }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $cut = $false
+    while ($todo.Count -gt 0) {
+        if ($sw.Elapsed.TotalSeconds -gt $MaxSeconds) { $cut = $true; break }
+        $it = $todo.Dequeue()
+        $lvl = [int]$it[1]
+        $di = $null
+        try { $di = New-Object System.IO.DirectoryInfo([string]$it[0]) } catch { continue }
+        $files = @()
+        try { $files = @($di.GetFiles()) } catch { $files = @() }
+        foreach ($f in $files) {
+            if ($Include.Count -eq 0) { $out.Add($f); continue }
+            foreach ($pat in $Include) { if ($f.Name -like $pat) { $out.Add($f); break } }
         }
-        $level = $next
+        if ($lvl -ge $Depth) { continue }
+        $subs = @()
+        try { $subs = @($di.GetDirectories()) } catch { $subs = @() }
+        foreach ($sd in $subs) { if (($sd.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) { $todo.Enqueue(@($sd.FullName, ($lvl + 1))) } }
     }
-    return $out
+    if ($cut) { Write-Host ('  (stopped looking under ' + ($Path -join ', ') + ' after ' + $MaxSeconds + ' seconds: very large folders. What was found so far is shown.)') }
+    return $out.ToArray()
 }
-
-# ---- helpers ----
 function Why    { param($m) Write-Host ('  Why: ' + (Clean $m)) -ForegroundColor DarkCyan }
 function ByHand { param($m) Write-Host ('  By hand: ' + (Clean $m)) -ForegroundColor DarkCyan }
 function Ask-Yes {
@@ -3089,7 +3709,12 @@ function Run-AD {
             '^8$' {
                 if ($rb) { Say '  Already on.'; break }
                 Why 'with the Recycle Bin on, a deleted user comes back WITH its password and groups. Without it, you rebuild each one by hand.'
-                if ($del.Count -gt 0) { Warn ('There are ' + $del.Count + ' deleted users right now. Turning the Recycle Bin on makes them unrecoverable. Restore them FIRST (choice 2).'); break }
+                if ($del.Count -gt 0) {
+                    Warn ('There are ' + $del.Count + ' deleted users right now. Turning the Recycle Bin on makes them unrecoverable.')
+                    Say ('  Still deleted: ' + ((@($del | Select-Object -First 15 | ForEach-Object { (([string]$_.Name) -split "`n")[0] })) -join ', '))
+                    Say '  Restore the ones you need FIRST (choice 2). One that will not come back (its name is in use again, or its folder is gone) can be left behind.'
+                    if (-not (Ask-Yes '  Turn the Recycle Bin on anyway, and give up the users that are still deleted?')) { break }
+                }
                 Say '  Careful: this cannot be turned off again. That is normal; most companies have it on.'
                 if (Ask-Yes '  Turn on the AD Recycle Bin for the whole forest?') {
                     try { Enable-ADOptionalFeature 'Recycle Bin Feature' -Scope ForestOrConfigurationSet -Target (Get-ADForest).Name -Confirm:$false -ErrorAction Stop; Say '    Recycle Bin is on'; Auto-Note 'AD: Recycle Bin turned on' }
@@ -3229,7 +3854,7 @@ function Run-FindPass {
     $roots = @('C:\inetpub', 'C:\ProgramData', 'C:\Users', 'C:\scripts', 'C:\Windows\SYSVOL', 'C:\Windows\Panther', 'C:\xampp', 'C:\Program Files\Microsoft SQL Server') | Where-Object { Test-Path $_ }
     $n = 0
     foreach ($r in $roots) {
-        $files = @(Get-ChildItem -Path $r -Recurse -File -Force -ErrorAction SilentlyContinue -Include *.config, *.xml, *.ini, *.txt, *.ps1, *.bat, *.cmd, *.vbs, *.json, *.yml, *.yaml, *.php, *.env, *.inf, *.conf, *.properties, *.sql |
+        $files = @(Get-FilesDepth -Path $r -Depth 14 -MaxSeconds 60 -Include '*.config', '*.xml', '*.ini', '*.txt', '*.ps1', '*.bat', '*.cmd', '*.vbs', '*.json', '*.yml', '*.yaml', '*.php', '*.env', '*.inf', '*.conf', '*.properties', '*.sql' |
             Where-Object { $_.Length -lt 2MB -and $_.FullName -notlike ($Vault + '*') -and $_.FullName -ne $script:BaitPath })
         foreach ($f in $files) {
             if (Select-String -LiteralPath $f.FullName -SimpleMatch -Pattern $p -Quiet -ErrorAction SilentlyContinue) { Say ('    ' + $f.FullName); $n++ }
@@ -4440,6 +5065,291 @@ function Run-NewAdmin {
     Nxt 'tell your lead the account name. Then use this account for your own work, and leave the built-in Administrator alone.'
 }
 
+# ---- services: what is down, what listens, what runs ----
+function Get-ServiceRows {
+    $rows = @()
+    $all = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue)
+    # services Windows starts and stops by itself: stopped is their normal state
+    $selfStop = '^(sppsvc|RemoteRegistry|gupdate|gupdatem|edgeupdate|edgeupdatem|MapsBroker|WbioSrvc|CDPSvc|tiledatamodelsvc|ShellHWDetection|stisvc|BITS|wuauserv|DoSvc|TrustedInstaller|clr_optimization.*|GoogleUpdater.*|MSExchange.*Diag.*|WaaSMedicSvc|UsoSvc|InstallService|BthAvctpSvc|NgcSvc|NgcCtnrSvc|OneSyncSvc.*|CDPUserSvc.*|TabletInputService|gpsvc|dmwappushservice|wlidsvc|WpnService|IaasVmProvider|WMPNetworkSvc)$'
+    # services the scoreboard usually checks: disabled is never normal for these
+    $scored = '^(W3SVC|WAS|DNS|NTDS|Netlogon|Kdc|ADWS|DFSR|LanmanServer|LanmanWorkstation|TermService|WinRM|sshd|DHCPServer|FTPSVC|SMTPSVC|IISADMIN|MSSQLSERVER|MSSQL\$.*|SQLBrowser|MySQL.*|MariaDB.*|postgresql.*|Apache.*|nginx|hMailServer|MSExchange.*|POP3Svc|IMAP4Svc|Spooler|W32Time|RpcSs|Dnscache)$'
+    foreach ($s in $all) {
+        $p = ([string]$s.PathName).Trim()
+        $exe = ''
+        if ($p -match '^"([^"]+)"') { $exe = $Matches[1] } elseif ($p -match '^(\S+\.exe)') { $exe = $Matches[1] } else { $exe = ($p -split ' ')[0] }
+        $odd = $false
+        if ($exe -and $exe -notmatch '(?i)^[a-z]:\\(windows|program files|program files \(x86\)|programdata\\microsoft\\windows defender)\\') { $odd = $true }
+        if ($exe -match '(?i)\\(temp|tmp|users|public|perflogs|recycle)\\') { $odd = $true }
+        $rank = 7; $what = 'running'
+        if ($s.State -eq 'Running') {
+            if ($odd) { $rank = 4; $what = 'CHECK FIRST (running): its program is in an unusual place (' + $exe + ')' }
+        } elseif ($s.StartMode -eq 'Auto') {
+            if ($s.Name -match $selfStop) { $rank = 8; $what = 'not running: Windows starts it only when it is needed (normal)' }
+            elseif ($s.ExitCode -ne 0 -and $s.ExitCode -ne 1077) { $rank = 1; $what = 'FAILED: it stopped with error ' + $s.ExitCode }
+            else { $rank = 3; $what = 'STOPPED: it is set to start at boot, but it is not running' }
+        } elseif ($s.StartMode -eq 'Disabled' -and $s.Name -match $scored) {
+            $rank = 2; $what = 'DISABLED: Windows is told never to start it. Red team does this to scored services'
+        } else { $rank = 8; $what = 'not running (' + ([string]$s.StartMode).ToLower() + ' start)' }
+        $rows += New-Object psobject -Property @{ Rank = $rank; Name = $s.Name; Display = $s.DisplayName; What = $what; Exe = $exe; Account = $s.StartName; StartMode = $s.StartMode; State = $s.State }
+    }
+    return @($rows | Sort-Object Rank, Name)
+}
+function Run-Services {
+    Head ('Services on ' + $env:COMPUTERNAME + ': what is down, what to check, what runs')
+    Why 'the scoreboard checks a port from outside, so a stopped service or a closed port scores red. A service whose program sits in an odd folder is where red team hides.'
+    $rows = @(Get-ServiceRows)
+    if ($rows.Count -eq 0) { Warn 'Could not read the service list. Run this as Administrator.'; return }
+    $bad = @($rows | Where-Object { $_.Rank -le 4 })
+    if ($bad.Count -eq 0) { Good 'nothing failed, nothing is stopped that should run, no scored service is disabled, and no service runs from an odd folder' }
+    else { foreach ($r in $bad) { Say ('  ' + $r.Name + '  (' + $r.Display + ')'); Say ('      ' + $r.What) } }
+    Say ('  Running normally: ' + @($rows | Where-Object { $_.Rank -eq 7 }).Count + ' services')
+    $listen = @()
+    if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
+        $listen = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalAddress -notmatch '^(127\.|::1)' } | Sort-Object LocalPort -Unique |
+            ForEach-Object { $pn = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName; ([string]$_.LocalPort) + '=' + $pn })
+    }
+    if ($listen.Count -gt 0) { Say ('  Listening (port=program): ' + ($listen -join '  ')) }
+    ByHand 'Get-Service | Where-Object Status -ne Running     Get-CimInstance Win32_Service | Select Name,State,StartMode,PathName     (click: services.msc)'
+    if (-not [Environment]::UserInteractive -or $bad.Count -eq 0) { if ($bad.Count -eq 0) { Nxt 'all looks up from here. If the scoreboard still shows red: the firewall, the password the check logs in with, or the page itself.' }; return }
+    $pick = Pick-One 'Which one do you want to look at and fix?' (@($bad | ForEach-Object { $_.Name + "`t" + $_.What })) 'a service name'
+    if (-not $pick) { return }
+    $svc = Get-CimInstance Win32_Service -Filter ("Name='" + ($pick -replace "'", '') + "'") -ErrorAction SilentlyContinue
+    if (-not $svc) { Warn ('There is no service called ' + $pick + '.'); return }
+    Head ('service ' + $svc.Name)
+    Say ('  name:     ' + $svc.DisplayName)
+    Say ('  state:    ' + $svc.State + '   at boot: ' + $svc.StartMode + '   last exit code: ' + $svc.ExitCode)
+    Say ('  program:  ' + $svc.PathName)
+    Say ('  runs as:  ' + $svc.StartName)
+    $exe = ''
+    $pp = ([string]$svc.PathName).Trim()
+    if ($pp -match '^"([^"]+)"') { $exe = $Matches[1] } elseif ($pp -match '^(\S+\.exe)') { $exe = $Matches[1] }
+    if ($exe -and -not (Test-Path $exe)) { Warn ('Its program file is MISSING: ' + $exe + '. It cannot start until the file is back (menu 19 restores from the start-of-game copies).') }
+    $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Level = 1, 2, 3; StartTime = (Get-Date).AddHours(-12) } -MaxEvents 400 -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match [regex]::Escape($svc.DisplayName) -or $_.Message -match [regex]::Escape($svc.Name) } | Select-Object -First 4)
+    if ($ev.Count -gt 0) {
+        Say '  What Windows logged about it (newest first):'
+        foreach ($e in $ev) { $em = (([string]$e.Message) -replace '\s+', ' ').Trim(); if ($em.Length -gt 220) { $em = $em.Substring(0, 220) }; Say ('    ' + $e.TimeCreated.ToString('HH:mm:ss') + '  ' + $em) }
+        Decode-Error (($ev | ForEach-Object { $_.Message }) -join "`n")
+    }
+    if ($svc.StartMode -eq 'Disabled') {
+        if (Ask-Yes ('  Set ' + $svc.Name + ' to start at boot again (Automatic)?')) {
+            try { Set-Service -Name $svc.Name -StartupType Automatic -ErrorAction Stop; Say '    set to Automatic'; Auto-Note ('service ' + $svc.Name + ' set from Disabled to Automatic') }
+            catch { Warn $_.Exception.Message; return }
+        } else { return }
+    }
+    if ($svc.State -ne 'Running') {
+        if (Ask-Yes ('  Start ' + $svc.Name + ' now?')) {
+            try { Start-Service -Name $svc.Name -ErrorAction Stop; Start-Sleep -Seconds 2 } catch { Warn ('It did not start: ' + $_.Exception.Message); Decode-Error $_.Exception.Message }
+            $now = (Get-Service -Name $svc.Name -ErrorAction SilentlyContinue).Status
+            Say ('    now: ' + $now)
+            Auto-Note ('SOS: started service ' + $svc.Name + ' (now: ' + $now + ')')
+        }
+    } elseif (Ask-Yes ('  Restart ' + $svc.Name + ' now?')) {
+        try { Restart-Service -Name $svc.Name -Force -ErrorAction Stop; Start-Sleep -Seconds 2 } catch { Warn ('The restart did not work: ' + $_.Exception.Message) }
+        $now = (Get-Service -Name $svc.Name -ErrorAction SilentlyContinue).Status
+        Say ('    now: ' + $now)
+        Auto-Note ('SOS: restarted service ' + $svc.Name + ' (now: ' + $now + ')')
+    }
+    Say '  Check the scoreboard in 1-2 minutes.'
+}
+
+# ---- clock: check it, sync it, set the time zone ----
+function Get-ClockOffset {   # seconds this clock is off from a server ($null = the server did not answer)
+    param([string]$Server)
+    $o = @(w32tm /stripchart /computer:$Server /samples:1 /dataonly 2>$null)
+    foreach ($l in $o) { if ($l -match ',\s*([+-]\d+(\.\d+)?)s') { return [double]$Matches[1] } }
+    return $null
+}
+function Show-Clock {
+    Say ('  UTC now:   ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + '    <- compare with your phone. It must match within 1 minute.')
+    $tz = ''; try { $tz = (tzutil /g 2>$null) } catch {}
+    Say ('  local now: ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '    time zone: ' + $tz)
+    $src = @(w32tm /query /source 2>$null) -join ' '
+    Say ('  time source: ' + $src.Trim())
+    if ($src -match '(?i)Local CMOS Clock|Free-running') { Warn 'This box is NOT syncing with anything: its clock drifts on its own.' }
+    $st = @(w32tm /query /status 2>$null | Where-Object { $_ -match '(?i)^(Last Successful Sync Time|Stratum|Source)' })
+    foreach ($l in $st) { Say ('    ' + $l.Trim()) }
+}
+function Run-Clock {
+    Head 'the clock: Kerberos and AD logins break when it is more than 5 minutes off'
+    Show-Clock
+    Say '  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on.'
+    ByHand 'w32tm /query /status     w32tm /query /source     tzutil /g     (click: the clock in the taskbar, Adjust date and time)'
+    if (-not [Environment]::UserInteractive) { return }
+    $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+    $inDom = [bool]$cs.PartOfDomain
+    Say ''
+    Say '   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)'
+    Say '   2  Keep the clock in sync from now on, also after a reboot'
+    Say '   3  Set the time zone'
+    Say '   4  Set the clock by hand (type the time from your phone)'
+    $c = Read-Host '  Choice (Enter for nothing)'
+    switch ($c) {
+        '1' {
+            $srv = ([string](Read-Host '  Address or name of the time server (on a domain: the DC''s address). Enter cancels')).Trim()
+            if (-not $srv) { Say '  Nothing changed.'; return }
+            if ($srv -notmatch '^[A-Za-z0-9.:-]+$') { Warn 'That is not an address or a name. Nothing changed.'; return }
+            $off = Get-ClockOffset $srv
+            if ($null -eq $off) { Warn ($srv + ' did not answer as a time server. Nothing changed.'); Say '  The usual causes: it is not a time server, a firewall blocks UDP port 123, or the address is wrong.'; return }
+            Say ('  This clock is ' + [math]::Round([math]::Abs($off), 1) + ' seconds ' + $(if ($off -gt 0) { 'BEHIND' } else { 'AHEAD OF' }) + ' ' + $srv + '.  (Kerberos fails past 300.)')
+            if (-not (Ask-Yes ('  Set this box''s clock from ' + $srv + ' now?'))) { Say '  Nothing changed.'; return }
+            $before = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
+            try { Set-Date -Date (Get-Date).AddSeconds($off) -ErrorAction Stop | Out-Null } catch { Warn ('The clock could not be set: ' + $_.Exception.Message); return }
+            Say ('  Clock set. UTC was ' + $before + ', and is now ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + '.')
+            Auto-Note ('clock set once from ' + $srv + ' (it was ' + [math]::Round($off, 1) + ' seconds off)')
+            Nxt 'compare with your phone. Choice 2 keeps it right from now on.'
+        }
+        '2' {
+            $pdc = $false
+            if ($MyRole -eq 'dc' -and (Get-Command Get-ADDomain -ErrorAction SilentlyContinue)) { try { $pdc = ((Get-ADDomain).PDCEmulator -like ($env:COMPUTERNAME + '.*')) } catch {} }
+            $cfg = Join-Path $Vault ('clock_w32tm_' + (Get-Date -Format 'MMdd-HHmmss') + '.txt')
+            w32tm /query /configuration 2>$null | Out-File $cfg
+            if ($inDom -and -not $pdc) {
+                Say '  This box is in a domain, so the right source is the domain itself (it follows the DC).'
+                if (-not (Ask-Yes '  Make this box follow the domain''s clock?')) { Say '  Nothing changed.'; return }
+                w32tm /config /syncfromflags:domhier /update | Out-Null
+                $how = 'follows the domain (w32tm /config /syncfromflags:domhier /update)'
+            } else {
+                if ($pdc) { Say '  This DC is the clock for the whole domain (the PDC emulator). It needs an outside time server.' }
+                $srv = ([string](Read-Host '  Which time server should it follow? (Enter cancels)')).Trim()
+                if (-not $srv) { Say '  Nothing changed.'; return }
+                if ($srv -notmatch '^[A-Za-z0-9.:-]+$') { Warn 'That is not an address or a name. Nothing changed.'; return }
+                if (-not (Ask-Yes ('  Make this box follow ' + $srv + '?'))) { Say '  Nothing changed.'; return }
+                if ($pdc) { w32tm /config /manualpeerlist:"$srv,0x8" /syncfromflags:manual /reliable:yes /update | Out-Null }
+                else { w32tm /config /manualpeerlist:"$srv,0x8" /syncfromflags:manual /update | Out-Null }
+                $how = 'follows ' + $srv + ' (w32tm /config /manualpeerlist)'
+            }
+            try { Set-Service -Name w32time -StartupType Automatic -ErrorAction Stop } catch {}
+            try { Restart-Service -Name w32time -Force -ErrorAction Stop } catch { Warn ('The Windows Time service did not restart: ' + $_.Exception.Message) }
+            w32tm /resync /rediscover 2>$null | Out-Null
+            Start-Sleep -Seconds 3
+            Say ('  Done: this box now ' + $how + '. The settings from before are saved in ' + $cfg)
+            Auto-Note ('time sync: ' + $how)
+            Show-Clock
+        }
+        '3' {
+            Say '   1  Pacific    Pacific Standard Time'
+            Say '   2  Mountain   Mountain Standard Time'
+            Say '   3  Central    Central Standard Time'
+            Say '   4  Eastern    Eastern Standard Time'
+            Say '   5  UTC'
+            $z = ([string](Read-Host '  Type a number, or a zone name as tzutil /l shows it. Enter cancels')).Trim()
+            switch ($z) { '' { Say '  Nothing changed.'; return } '1' { $z = 'Pacific Standard Time' } '2' { $z = 'Mountain Standard Time' } '3' { $z = 'Central Standard Time' } '4' { $z = 'Eastern Standard Time' } '5' { $z = 'UTC' } }
+            if ($z -notmatch '^[A-Za-z0-9 .()+_-]+$') { Warn 'That is not a time zone name. Nothing changed.'; return }
+            if (-not (Ask-Yes ('  Set the time zone to "' + $z + '"?'))) { Say '  Nothing changed.'; return }
+            $old = ''; try { $old = (tzutil /g 2>$null) } catch {}
+            tzutil /s "$z" 2>$null | Out-Null
+            $now = ''; try { $now = (tzutil /g 2>$null) } catch {}
+            if ($now -eq $z) { Say ('  Time zone is now ' + $z + '. Local time: ' + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')); Say ('  It was: ' + $old + '.   Undo: tzutil /s "' + $old + '"'); Auto-Note ('time zone set to ' + $z + ' (was ' + $old + ')') }
+            else { Warn ('The time zone was NOT set. Windows does not know "' + $z + '". See the names: tzutil /l') }
+        }
+        '4' {
+            Say '  Type the LOCAL time exactly like this:  2026-03-27 14:05:00'
+            $t = ([string](Read-Host '  Local time now (Enter cancels)')).Trim()
+            if (-not $t) { Say '  Nothing changed.'; return }
+            if ($t -notmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$') { Warn 'That is not in the form 2026-03-27 14:05:00. Nothing changed.'; return }
+            if (-not (Ask-Yes ('  Set the clock to ' + $t + '?'))) { Say '  Nothing changed.'; return }
+            $before = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+            try { Set-Date -Date ([datetime]::ParseExact($t, 'yyyy-MM-dd HH:mm:ss', $null)) -ErrorAction Stop | Out-Null; Say ('  Clock set. It was ' + $before + '.'); Auto-Note ('clock set by hand to ' + $t + ' (was ' + $before + ')') }
+            catch { Warn ('The clock could not be set: ' + $_.Exception.Message) }
+        }
+        default { Say '  Nothing changed.' }
+    }
+}
+
+# ---- refresh: destroy this file and download a clean copy ----
+$script:F30Src = 'https://raw.githubusercontent.com/CryptographicChaos/first30/main/first30.ps1'
+function Run-Refresh {
+    Head 'a fresh copy of this script'
+    Why 'if anyone could have changed this file, do not trust it. This destroys the copy on disk and downloads a clean one.'
+    $url = ([string]$Text).Trim(); if (-not $url) { $url = $script:F30Src }
+    if ($url -notmatch '^https://') { Warn 'The address must start with https://. Nothing changed.'; return }
+    $dst = $PSCommandPath
+    if (-not $dst) { $dst = Join-Path (Get-Location).Path 'first30.ps1'; Say ('  This script is not running from a file, so the new copy goes to ' + $dst) }
+    $new = Join-Path (Split-Path -Parent $dst) ('first30.new.' + $PID + '.ps1')
+    $oldHash = ''; if (Test-Path $dst) { $oldHash = (Get-FileHash -Path $dst -Algorithm SHA256).Hash.ToLower() }
+    Say ('  from: ' + $url)
+    Say ('  to:   ' + $dst)
+    if ($oldHash) { Say ('  fingerprint of the copy on disk now: ' + $oldHash) }
+    if ([Environment]::UserInteractive -and -not (Ask-Yes '  Download a clean copy?')) { Say '  Nothing changed.'; return }
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
+    Remove-Item -Path $new -Force -ErrorAction SilentlyContinue
+    try { (New-Object Net.WebClient).DownloadFile($url, $new) }
+    catch {
+        $m = $_.Exception.Message; if ($_.Exception.InnerException) { $m = $_.Exception.InnerException.Message }
+        Warn ('The download failed: ' + $m)
+        Remove-Item -Path $new -Force -ErrorAction SilentlyContinue
+        Say '  Nothing changed. The copy on disk is the one that was there before.'
+        ByHand ('copy first30.ps1 from a box that has a good one (a share, or RDP clipboard) to ' + $dst)
+        return
+    }
+    $ok = (Test-Path $new) -and ((Get-Item $new).Length -gt 100000)
+    if ($ok) { $perr = $null; $ptok = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($new, [ref]$ptok, [ref]$perr); if (@($perr).Count -gt 0) { $ok = $false } }
+    if ($ok -and -not (Select-String -Path $new -SimpleMatch 'first30.ps1 - the Windows' -Quiet)) { $ok = $false }
+    if (-not $ok) {
+        Remove-Item -Path $new -Force -ErrorAction SilentlyContinue
+        Warn 'What arrived is NOT this script (a web page, or a download that was cut off). It was thrown away. Nothing changed.'
+        return
+    }
+    $newHash = (Get-FileHash -Path $new -Algorithm SHA256).Hash.ToLower()
+    Say ('  fingerprint of the NEW copy:         ' + $newHash)
+    if ($newHash -eq $oldHash) { Say '  They are the same: the copy on disk was not changed. It is replaced anyway.' }
+    elseif ($oldHash) { Say '  They are DIFFERENT. Either the script was updated since you downloaded it, or the copy on disk was changed here.' }
+    Say '  Compare the new fingerprint with the one your lead has. The first 8 and the last 8 characters are enough.'
+    if ([Environment]::UserInteractive -and -not (Ask-Yes '  Does it match? Destroy the old copy and put the new one in its place?')) { Remove-Item -Path $new -Force -ErrorAction SilentlyContinue; Say '  Nothing changed. The download was thrown away.'; return }
+    try {
+        if (Test-Path $dst) {
+            $len = (Get-Item $dst).Length
+            $buf = New-Object byte[] $len; (New-Object Random).NextBytes($buf)
+            [IO.File]::WriteAllBytes($dst, $buf)
+            Remove-Item -Path $dst -Force -ErrorAction Stop
+        }
+        Move-Item -Path $new -Destination $dst -Force -ErrorAction Stop
+    } catch { Warn ('The new copy could not be put in place: ' + $_.Exception.Message + '. It is here: ' + $new); return }
+    Auto-Note ('replaced this script with a fresh download (fingerprint ' + $newHash + ')')
+    Good 'the old copy is destroyed and the clean one is in its place'
+    Nxt ('close this window and start the clean copy:  powershell -ExecutionPolicy Bypass -File "' + $dst + '"')
+}
+
+# ---- one account, one new password ----
+function Run-SetPass {
+    Head 'a new password for one account'
+    Why 'one account at a time, so you always know which change broke a login.'
+    $n = ([string]$Text).Trim()
+    if (-not $n) { $n = (Read-Host '  Account name (Enter cancels)').Trim() }
+    if (-not $n) { Say '  Cancelled.'; return }
+    $n = ($n -split '\\')[-1]
+    $dc = ($MyRole -eq 'dc') -and (Get-Command Set-ADAccountPassword -ErrorAction SilentlyContinue)
+    if ($dc) { $exists = [bool](Get-ADUser -Filter ("SamAccountName -eq '" + $n + "'") -ErrorAction SilentlyContinue); $kind = 'DOMAIN account' }
+    else { $exists = [bool](Get-LocalUser -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $n }); $kind = 'local account on this box' }
+    if (-not $exists) {
+        Warn ('There is no ' + $kind + ' called ' + $n + '.')
+        if (-not $dc) { Say '  Domain accounts are changed on the domain controller: run this same choice there.' }
+        return
+    }
+    Say ('  ' + $n + ' is a ' + $kind + '.')
+    Say '  STOP if the scoring engine or a service logs in as this account: file a PCR FIRST, or the check fails.'
+    Say '  Not sure what uses it? Menu 23 (shared plumbing) shows what breaks.'
+    if (-not (Ask-Yes ('  Set a new password for ' + $n + ' now?'))) { Say '  Nothing changed.'; return }
+    $pw = Read-NewPassword $n
+    if (-not $pw) { return }
+    try {
+        if ($dc) { Set-ADAccountPassword -Identity $n -Reset -NewPassword $pw -ErrorAction Stop }
+        elseif (Get-Command Set-LocalUser -CommandType Cmdlet -ErrorAction SilentlyContinue) { Set-LocalUser -Name $n -Password $pw -ErrorAction Stop }
+        else { $u = [ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + $n + ',user'); $u.SetPassword((SecureToPlain $pw)); $u.SetInfo() }
+    } catch {
+        Warn ('The password was NOT changed: ' + $_.Exception.Message)
+        Say '  The usual cause is the password policy: use 14+ characters with upper, lower, a number and a symbol, and not the account name.'
+        return
+    }
+    Good ('new password set for ' + $n)
+    Fact ('set a new password for ' + $n)
+    Auto-Note ('new password for ' + $kind + ' ' + $n)
+    Add-Remind ('PCR: password changed for ' + $n + ' on ' + $env:COMPUTERNAME + ' (if the scoring engine uses it)')
+    Say '  Write it on paper. Pass it by voice only.'
+    Nxt ('test it before you rely on it: open a second window with   runas /user:' + $(if ($dc) { $env:USERDOMAIN } else { $env:COMPUTERNAME }) + '\' + $n + ' cmd')
+}
+
 # ---- Windows updates, in the background ----
 function Run-Update {
     Head 'install Windows updates in the background'
@@ -4594,6 +5504,8 @@ function Run-User {
     Say '   1  Disable it and log it off          (can be undone)'
     Say '   2  Take it out of the admin groups    (can be undone)'
     Say '   3  REMOVE the account                 (its details are saved in the vault first; hard to undo)'
+    Say '   4  Set a new password for it'
+    Say '   5  Enable it and clear a lockout      (undo of choice 1)'
     $c = Read-Host '  Choice (Enter for nothing)'
     $ev = Join-Path $Vault ('incidents\account_' + $n + '_' + (Get-Date -Format 'MMdd-HHmmss') + '.txt')
     New-Item -ItemType Directory -Force -Path (Join-Path $Vault 'incidents') | Out-Null
@@ -4616,6 +5528,15 @@ function Run-User {
             } else {
                 if (Ask-Yes ('  Take ' + $n + ' out of the local Administrators group?')) { net localgroup Administrators $n /delete | Out-Null; Say ('    removed. Undo: net localgroup Administrators ' + $n + ' /add'); Auto-Note ('removed ' + $n + ' from local Administrators') }
             }
+        }
+        '4' { $script:Text = $n; Run-SetPass }
+        '5' {
+            if (-not (Ask-Yes ('  Enable ' + $n + ' and clear its lockout?'))) { Say '  Nothing changed.'; return }
+            try {
+                if ($u) { Enable-ADAccount -Identity $u -ErrorAction Stop; Unlock-ADAccount -Identity $u -ErrorAction SilentlyContinue }
+                else { net user $n /active:yes | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'net user failed' } }
+                Say ('    ' + $n + ' is enabled.'); Auto-Note ('enabled account ' + $n)
+            } catch { Warn ('Could not enable ' + $n + ': ' + $_.Exception.Message) }
         }
         '3' {
             Say '  Disable first (choice 1) if you are not sure. A disabled account can be enabled again. A removed one loses its password and groups.'
@@ -4770,4 +5691,12 @@ switch ($Mode) {
     'where'      { Run-Where }
     'newadmin'   { Run-NewAdmin }
     'update'     { Run-Update }
+    'setpass'    { Run-SetPass }
+    'services'   { Run-Services }
+    'clock'      { Run-Clock }
+    'refresh'    { Run-Refresh }
+    'cheat'      { Run-Cheat }
+    'logs'       { Run-Logs }
+    'shell'      { Run-Shell $Text }
+    'view'       { Run-View }
 }
