@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   win:
-    if: contains(github.event.head_commit.message, 'full')
+    if: contains(github.event.head_commit.message, 'full') || contains(github.event.head_commit.message, 'win')
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +51,7 @@ jobs:
           name: freebsd
           path: out
   edge:
+    if: contains(github.event.head_commit.message, 'full') || contains(github.event.head_commit.message, 'edge')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

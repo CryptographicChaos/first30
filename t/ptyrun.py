@@ -6,7 +6,7 @@ pid, fd = pty.fork()
 if pid == 0:
     os.environ['TERM'] = 'dumb'
     os.execvp(cmd[0], cmd)
-buf = b''; last = time.time(); start = time.time(); ai = 0
+buf = b''; last = time.time(); start = time.time(); nxt = 0
 while True:
     r, _, _ = select.select([fd], [], [], 0.4)
     if r:
@@ -16,8 +16,8 @@ while True:
         buf += d; last = time.time()
     else:
         idle = time.time() - last
-        if idle > 1.5 and ai < len(answers):
-            os.write(fd, (answers[ai] + '\n').encode()); ai += 1; last = time.time()
+        if idle > 1.5 and nxt < len(answers):
+            os.write(fd, (answers[nxt] + '\n').encode()); nxt += 1; last = time.time()
         elif idle > float(os.environ.get('PTY_IDLE', '25')) or time.time() - start > float(os.environ.get('PTY_MAX', '240')):
             break
     try:

@@ -3202,7 +3202,11 @@ function Get-NearCommands {
         for ($i = 1; $i -le $W.Length; $i++) {
             for ($j = 1; $j -le $t.Length; $j++) {
                 $c = 1; if ($W[$i - 1] -eq $t[$j - 1]) { $c = 0 }
-                $d[$i, $j] = [Math]::Min([Math]::Min($d[($i - 1), $j] + 1, $d[$i, ($j - 1)] + 1), $d[($i - 1), ($j - 1)] + $c)
+                $im = $i - 1; $jm = $j - 1
+                $m = $d[$im, $j] + 1
+                $v = $d[$i, $jm] + 1; if ($v -lt $m) { $m = $v }
+                $v = $d[$im, $jm] + $c; if ($v -lt $m) { $m = $v }
+                $d[$i, $j] = $m
             }
         }
         $lim = 2; if ($W.Length -le 4) { $lim = 1 }
