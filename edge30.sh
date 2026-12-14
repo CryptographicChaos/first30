@@ -243,7 +243,8 @@ facts() {   # facts DIR : the things worth comparing later, one text file each
     fw_rules > "$1/rules.txt" 2>/dev/null
     fw_nat > "$1/nat.txt" 2>/dev/null
     routes_now > "$1/routes.txt" 2>/dev/null
-    listeners | sort -u > "$1/listen.txt" 2>/dev/null
+    # a UDP socket on a high port is a program asking a question (time, names), not a door: it comes and goes
+    listeners | awk '{n = $2; sub(/.*[:.]/, "", n); if ($1 ~ /^udp/ && n + 0 >= 32768) next; print}' | sort -u > "$1/listen.txt" 2>/dev/null
     startup_things > "$1/startup.txt" 2>/dev/null
     config_marks > "$1/config.txt" 2>/dev/null
 }
