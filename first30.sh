@@ -6706,11 +6706,14 @@ acct_unlock() {   # acct_unlock NAME : the reverse of acct_lock
 }
 acct_remove() {   # acct_remove NAME [home] : 0 = gone, 1 = still there, 2 = this box has no tool for it
     ar_g=$(id -gn "$1" 2>/dev/null)
+    ar_h=$(awk -F: -v u="$1" '$1 == u {print $6; exit}' /etc/passwd 2>/dev/null)
     if have userdel; then { [ "$2" = home ] && userdel -r "$1" 2>/dev/null; } || userdel "$1" 2>/dev/null
     elif have deluser; then { [ "$2" = home ] && deluser --remove-home "$1" >/dev/null 2>&1; } || deluser "$1" >/dev/null 2>&1
     elif have pw; then { [ "$2" = home ] && pw userdel "$1" -r 2>/dev/null; } || pw userdel "$1" 2>/dev/null
     else return 2; fi
     if getent passwd "$1" >/dev/null 2>&1 || grep -q "^$1:" /etc/passwd 2>/dev/null; then return 1; fi
+    # some systems delete the account but leave its home folder behind even when asked to remove it
+    if [ "$2" = home ] && [ -n "$ar_h" ] && [ -d "$ar_h" ]; then case "$ar_h" in /home/?*) rm -rf -- "$ar_h" ;; esac; fi
     if [ "$ar_g" = "$1" ] && ! have userdel && have delgroup; then
         ar_m=$(grep "^$1:" /etc/group 2>/dev/null | cut -d: -f4)
         grep -q "^$1:" /etc/group 2>/dev/null && [ -z "$ar_m" ] && delgroup "$1" >/dev/null 2>&1
@@ -7027,25 +7030,30 @@ ch() {
         busybox) { ! have usermod && have deluser; } || return 0 ;;
         f:*) [ -e "${1#f:}" ] || return 0 ;;
         !*) have "${1#!}" && return 0 ;;
+        gnu:*) "${1#gnu:}" --version 2>/dev/null | grep -q GNU || return 0 ;;
         *) have "$1" || return 0 ;;
     esac
     printf '%s\t%s\n' "$2" "$3" >> "$CH_F"
 }
 cheat_topics() {
-    say "   1  Accounts and passwords              9  Scheduled jobs and things that start by themselves"
-    say "   2  Who is on this box; kick them off  10  Packages: who installed a file, reinstall, verify"
-    say "   3  Services: status, restart, at boot 11  SSH"
-    say "   4  Network and open ports             12  Clock and time zone"
-    say "   5  Firewall                           13  Back up a file and put it back"
-    say "   6  Programs (processes)               14  LOCKED OUT: boot into a root shell and reset a password"
-    say "   7  Files: what changed, permissions   15  Web server and database"
-    say "   8  Logs"
+    say "   1  Accounts and passwords             11  SSH"
+    say "   2  Who is on this box; kick them off  12  Clock and time zone"
+    say "   3  Services: status, restart, at boot 13  Back up a file and put it back"
+    say "   4  Network and open ports             14  LOCKED OUT: boot into a root shell and reset a password"
+    say "   5  Firewall                           15  Web server, FTP and database"
+    say "   6  Programs (processes)               16  Security tools this box already has"
+    say "   7  Files: what changed, permissions   17  Read and edit a file"
+    say "   8  Logs                               18  Samba, shares and domain logins"
+    say "   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: what to do, by symptom"
+    say "  10  Packages: reinstall, verify        20  Port numbers and permission numbers"
 }
 cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into $CH_F
     : > "$CH_F"
     case "$1" in
     1)  ch - "cat /etc/passwd" "every account. 3rd field 0 = root power; last field = its shell"
         ch - "awk -F: '\$3 == 0' /etc/passwd" "accounts with root power (should be root only)"
+        ch - "awk -F: '\$2 == \"\" {print \$1}' /etc/shadow" "accounts with NO password at all (anyone can log in as them)"
+        ch - "su -" "become root (asks for ROOT's password, not yours)"
         ch - "grep -v -E 'nologin|false' /etc/passwd" "accounts that can log in"
         ch - "passwd <name>" "set a new password (scored account: file a PCR first)"
         ch shadow "passwd -S <name>" "password state: P set, L locked, NP none"
@@ -7068,6 +7076,14 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch visudo "visudo -c" "check the sudo rules for mistakes"
         ch f:/etc/doas.conf "cat /etc/doas.conf" "who may use doas (this box's sudo)"
         ch faillock "faillock --user <name> --reset" "clear a lockout from wrong passwords"
+        ch shadow "chage -l <name>" "when its password and the account expire"
+        ch shadow "passwd -l root" "CAUTION: locks root's password. Only after your own admin login works on the CONSOLE"
+        ch - "grep -rn -E 'pam_permit|pam_exec|pam_script' /etc/pam.d" "login rules. pam_permit on a 'sufficient' line = ANY password works (Debian has one normal 'required' line)"
+        ch faillog "faillog -a" "failed-login count for each account"
+        ch lastlog "lastlog | grep -v Never" "the last login of each account"
+        ch kadmin.local "kadmin.local -q listprincs" "Kerberos accounts kept on this box"
+        ch kadmin.local "kadmin.local -q 'cpw <principal>'" "new Kerberos password (asks twice, so it stays out of the history)"
+        ch - "sh first30.sh findpass" "this script: files that still hold a password in plain text"
         ch last "last -n 20" "the last 20 logins" ;;
     2)  ch - "w" "who is logged in, from where, doing what"
         ch - "who -a" "every session and terminal"
@@ -7079,6 +7095,8 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch loginctl "loginctl terminate-session <number>" "end one session"
         ch - "cat /root/.ssh/authorized_keys" "keys that log in as root with no password"
         ch - "ls -la /home/*/.ssh/" "key files of every user"
+        ch - "chmod 600 \$(tty) ; mesg n" "stop other accounts writing on your screen"
+        ch f:/usr/bin/wall "chmod 000 /usr/bin/wall /usr/bin/write ; pkill -9 wall" "stop a flood of messages on every screen (undo: chmod 2755)"
         ch - "sh first30.sh kick <address or name>" "this script: end the session AND block the address" ;;
     3)  ch systemd "systemctl --failed" "services that crashed"
         ch systemd "systemctl list-units --type=service --state=running" "services running now"
@@ -7089,6 +7107,12 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch systemd "systemctl disable --now <service>" "stop it now and at boot"
         ch systemd "systemctl unmask <service>" "undo a mask (red team masks scored services)"
         ch systemd "systemctl cat <service>" "its service file and drop-ins (look for changes)"
+        ch systemd "systemctl reset-failed <service>" "clear a 'failed' mark, then start it again"
+        ch systemd "systemctl daemon-reload" "needed after you change a service file"
+        ch systemd "systemctl cat <service> | grep -E 'Exec|User'" "the exact program it starts, and as which account"
+        ch systemd "systemd-delta --type=extended,overridden --no-pager" "service files changed from the packaged ones"
+        ch systemd "systemctl mask <service>" "CAUTION: blocks it from ever starting. Only a service you are SURE is not scored"
+        ch f:/etc/init.d "ls /etc/init.d" "old-style start scripts (run one: /etc/init.d/<service> restart)"
         ch openrc "rc-status -a" "every service and its state"
         ch openrc "rc-status --crashed" "services that crashed"
         ch openrc "rc-service <service> status" "state of one service"
@@ -7127,6 +7151,10 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch nc "nc -zv <address> <port>" "is a port reachable from here?"
         ch - "ping -c 3 <address>" "is a machine reachable?"
         ch tcpdump "tcpdump -ni any port <port> -c 20" "watch 20 packets on one port"
+        ch lsof "lsof -nP -i :<port>" "which program holds one port"
+        ch nmap "nmap -sT -p- 127.0.0.1" "every open port on THIS box only. Never scan another team or the scoring network"
+        ch tcpdump "tcpdump -ni any host <address> -c 30" "watch 30 packets to or from one address"
+        ch - "sysctl net.ipv4.ip_forward" "1 = this box passes traffic between networks (it is a router)"
         ch curl "curl -sI http://127.0.0.1/ | head -5" "does the web server answer on this box?"
         ch !curl "wget -qO- http://127.0.0.1/ | head -5" "does the web server answer on this box?" ;;
     5)  say "  Always: allow the scoring engine FIRST, save a copy before any change, and never build 'allow only the scorer'."
@@ -7148,6 +7176,16 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch firewall-cmd "firewall-cmd --zone=trusted --add-source=<scoring address>" "allow the scoring engine"
         ch firewall-cmd "firewall-cmd --add-rich-rule='rule family=ipv4 source address=<bad address> drop'" "block one address"
         ch firewall-cmd "firewall-cmd --runtime-to-permanent" "keep the changes after a reboot"
+        ch iptables "iptables -t nat -L -n --line-numbers" "port forwards and address rewrites (a redirect can hide here)"
+        ch iptables "iptables -t nat -D PREROUTING <number>" "delete one port forward by its number"
+        ch iptables "iptables -I FORWARD 1 -s <scoring address> -j ACCEPT" "on a router: let the scoring engine THROUGH to the boxes behind it"
+        ch iptables "iptables -I OUTPUT 1 -d <bad address> -j DROP" "stop this box calling OUT to one address (never a broad outbound block)"
+        ch iptables "iptables -P INPUT ACCEPT ; iptables -P OUTPUT ACCEPT ; iptables -F" "LAST RESORT when the firewall locked everyone out: allow all, then remove every rule"
+        ch f:/etc/init.d/iptables "rc-service iptables save" "keep the rules after a reboot"
+        ch netfilter-persistent "netfilter-persistent save" "keep the rules after a reboot"
+        ch ufw "ufw allow <port>/tcp" "open a scored port"
+        ch firewall-cmd "firewall-cmd --add-port=<port>/tcp" "open a scored port (then --runtime-to-permanent)"
+        ch firewall-cmd "firewall-cmd --add-service=<name>" "open a scored service by name (http, smtp, dns...)"
         ch - "sh first30.sh block <bad address>" "this script: block in and out, never a protected address" ;;
     6)  ch pstree "ps -ef --forest" "every program, as a tree (who started what)"
         ch - "ps -ef" "every program"
@@ -7159,6 +7197,8 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch - "kill -STOP <pid>" "freeze a program (keeps it as evidence; kill -CONT lets it go)"
         ch - "kill -9 <pid>" "end a program now"
         ch lsof "lsof -p <pid>" "every file and connection a program has open"
+        ch lsof "lsof +L1" "open files that were DELETED (a program hiding its own file)"
+        ch free "free -m" "memory in use"
         ch - "sh first30.sh evidence /proc/<pid>/exe" "this script: save a copy of the program first" ;;
     7)  ch - "find /etc /root /home -mmin -30 -type f" "files changed in the last 30 minutes"
         ch - "find / -xdev -perm -4000 -type f 2>/dev/null" "SUID programs (run as root for anyone)"
@@ -7173,6 +7213,16 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch - "chown root:root <file>" "give a file back to root"
         ch - "df -h" "how full each disk is (a full disk stops services)"
         ch - "du -xh / 2>/dev/null | sort -h | tail -15" "what is using the space"
+        ch gnu:find "find / -xdev \\( -nouser -o -nogroup \\) 2>/dev/null | head -30" "files whose owner no longer exists (left by a removed account)"
+        ch - "find / -xdev -type f -perm -0002 2>/dev/null | head -30" "files ANY account may change"
+        ch - "find / -xdev -type f -size +204800 2>/dev/null" "files over 100 MB (data staged to be stolen, or what filled the disk)"
+        ch - "find /var/www /srv -name '.*' 2>/dev/null" "hidden files and folders in the web folder"
+        ch file "file <file>" "what a file really is, whatever its name says"
+        ch lsattr "lsattr -R /etc /root /home 2>/dev/null | grep -- '-i-'" "locked files (a back door is often locked so you cannot remove it)"
+        ch chattr "chattr +i <file>" "CAUTION: lock a file. Only a backup, or a file no service rewrites"
+        ch - "mount | grep -v -E 'proc|sysfs|cgroup|devpts'" "what is mounted where"
+        ch debsums "debsums -s" "package files that were changed since install"
+        ch rpm "rpm -Va | grep -v '^.......T'" "the same list, without files whose only change is the time"
         ch dpkg "dpkg --verify" "package files that were changed since install"
         ch rpm "rpm -Va" "package files that were changed since install (5 = content changed)"
         ch pacman "pacman -Qkk 2>&1 | grep -v ' 0 altered'" "packages with changed files"
@@ -7191,6 +7241,13 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch last "last -n 20" "the last 20 logins"
         ch lastb "lastb -n 20" "the last 20 FAILED logins"
         ch - "dmesg | tail -20" "the kernel's last messages"
+        ch journalctl "journalctl -f" "watch the log live (Ctrl+C stops)"
+        ch f:/var/log/auth.log "tail -f /var/log/auth.log" "watch logins live (Ctrl+C stops)"
+        ch f:/var/log/secure "tail -f /var/log/secure" "watch logins live (Ctrl+C stops)"
+        ch f:/var/log/maillog "tail -n 50 /var/log/maillog" "the mail log"
+        ch f:/var/log/mail.log "tail -n 50 /var/log/mail.log" "the mail log"
+        ch lastcomm "lastcomm | head -40" "the last commands run on this box (only if process accounting is on)"
+        ch - "ls -la /var/log | head -40" "a log that is 0 bytes or points to /dev/null was wiped"
         ch - "sh first30.sh trace <address>" "this script: everywhere an address shows up, first and last time" ;;
     9)  ch crontab "crontab -l" "root's timed jobs"
         ch crontab "for u in \$(cut -d: -f1 /etc/passwd); do crontab -l -u \$u 2>/dev/null | sed \"s/^/\$u: /\"; done" "every account's timed jobs"
@@ -7208,6 +7265,9 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch - "ls -la /etc/profile.d ; tail -5 /root/.bashrc /root/.profile 2>/dev/null" "commands run at every login"
         ch lsmod "lsmod | head -30" "loaded kernel modules"
         ch f:/etc/xdg/autostart "ls -la /etc/xdg/autostart /home/*/.config/autostart 2>/dev/null" "programs started at desktop login"
+        ch - "echo \$PATH" "folders searched for commands, in order. A strange one in front hijacks commands"
+        ch lsmod "rmmod <module>" "CAUTION: unload a kernel module you are sure is hostile"
+        ch slack "find /etc/rc.d -name 'rc.*' -mtime -2" "start scripts changed in the last 2 days"
         ch - "sh first30.sh hunt" "this script: checks all of these, and what changed since the start" ;;
     10) ch dpkg "dpkg -S <file>" "which package installed a file"
         ch apt-get "apt-get install --reinstall <package>" "put a package's original files back"
@@ -7228,7 +7288,18 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch apk "apk fix -r <package>" "put a package's original files back"
         ch apk "apk add <package>" "install a package"
         ch slackpkg "slackpkg reinstall <package>" "put a package's original files back"
-        ch xbps-install "xbps-install -f <package>" "put a package's original files back" ;;
+        ch xbps-install "xbps-install -f <package>" "put a package's original files back"
+        ch - "uname -r ; head -2 /etc/os-release" "kernel and system version (compare with the patch list)"
+        ch apt-get "apt-get install --only-upgrade <package>" "update ONE package. Never a full upgrade during the game"
+        ch dnf "dnf upgrade <package>" "update ONE package. Never a full upgrade during the game"
+        ch zypper "zypper up <package>" "update ONE package. Never a full upgrade during the game"
+        ch apk "apk add -u <package>" "update ONE package. Never a full upgrade during the game"
+        ch slackpkg "slackpkg update ; slackpkg upgrade <package>" "update ONE package. Never upgrade-all during the game"
+        ch slackpkg "slackpkg search <name>" "find a package by name"
+        ch slack "grep -l -x '<file without the first slash>' /var/log/packages/*" "which package installed a file"
+        ch dpkg "ps -ef | grep -E '[a]pt|[d]pkg'" "is another install still running? It holds the package lock: wait for it"
+        ch dpkg "dpkg --configure -a" "finish an install that was cut off"
+        ch pacman "ls -l /var/lib/pacman/db.lck" "a leftover lock. If no pacman is running, remove this file" ;;
     11) ch sshd "sshd -t" "test the config BEFORE a restart (no output = good)"
         ch sshd "sshd -T | grep -i -E 'permitrootlogin|passwordauth|pubkeyauth|authorizedkeysfile|allowusers'" "the settings sshd really uses"
         ch - "grep -n -i -E '^[^#]*(PermitRootLogin|PasswordAuthentication|AuthorizedKeysFile|AllowUsers|Match)' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/* 2>/dev/null" "where each setting is written"
@@ -7236,7 +7307,14 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch ssh-keygen "ssh-keygen -lf <key file>" "a key's fingerprint (matches the log's SHA256:...)"
         ch systemd "systemctl restart ssh || systemctl restart sshd" "restart SSH (keep your session open and test a new login)"
         ch openrc "rc-service sshd restart" "restart SSH (keep your session open and test a new login)"
-        ch slack "sh /etc/rc.d/rc.sshd restart" "restart SSH (keep your session open and test a new login)" ;;
+        ch slack "sh /etc/rc.d/rc.sshd restart" "restart SSH (keep your session open and test a new login)"
+        ch ssh-keygen "ssh-keygen -A" "make new host keys when they were deleted (sshd will not start without them)"
+        ch dpkg-reconfigure "dpkg-reconfigure openssh-server" "rebuild SSH's keys and settings from the package"
+        ch systemd "systemctl unmask ssh sshd 2>/dev/null ; systemctl enable --now ssh || systemctl enable --now sshd" "SSH was masked or disabled: bring it back"
+        ch - "chmod 700 ~/.ssh ; chmod 600 ~/.ssh/authorized_keys" "SSH ignores a key file with loose permissions"
+        ch - "cp -a /etc/ssh/sshd_config /root/sshd_config.before" "copy the SSH config BEFORE you edit it"
+        ch - "sed -i -E 's/^#?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config" "CAUTION: no root login by SSH. Not if the scoreboard logs in as root. Check sshd_config.d too"
+        ch - "sh first30.sh undo-ssh" "this script: put the SSH settings back as they were" ;;
     12) ch - "date -u" "the time in UTC: compare with your phone"
         ch timedatectl "timedatectl" "clock, time zone and whether it syncs"
         ch timedatectl "timedatectl set-ntp true" "turn on automatic sync"
@@ -7254,6 +7332,12 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch - "tar czf /root/etc-now.tgz /etc" "one archive of every config file"
         ch - "tar tzf /root/etc-now.tgz | grep <name>" "is a file inside the archive?"
         ch - "tar xzf /root/etc-now.tgz -C / etc/<path>" "take ONE file back out of the archive"
+        ch sha256sum "sha256sum <file> > <file>.sha256" "write down a backup's fingerprint"
+        ch sha256sum "sha256sum -c <file>.sha256" "has the backup been swapped? OK = unchanged"
+        ch gpg "gpg -c --cipher-algo AES256 <file>" "encrypt a backup (asks for a passphrase, makes <file>.gpg)"
+        ch gpg "gpg -d <file>.gpg > <file>" "decrypt it again"
+        ch scp "scp <file> <name>@<another team box>:/root/" "copy a backup OFF this box (a backup that lives only here dies with the box)"
+        ch chattr "chattr +i <backup file>" "lock a backup so it cannot be deleted (chattr -i unlocks)"
         ch - "sh first30.sh restore <file>" "this script: put a file back from the start-of-game backup" ;;
     15) ch curl "curl -sI http://127.0.0.1/ | head -5" "does the web server answer here?"
         ch nginx "nginx -t" "test the nginx config"
@@ -7264,8 +7348,221 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch - "find /var/www /srv -name '*.php' -mmin -240 2>/dev/null" "PHP files changed in the last 4 hours (web shells)"
         ch mysql "mysql -e 'select user,host from mysql.user'" "database logins (an extra one is a back door)"
         ch mysqladmin "mysqladmin status" "is the database up?"
-        ch psql "psql -U postgres -c '\\du'" "PostgreSQL logins and their powers" ;;
+        ch psql "psql -U postgres -c '\\du'" "PostgreSQL logins and their powers"
+        ch f:/etc/vsftpd.conf "grep -n -i -E 'anonymous_enable|write_enable|anon_upload' /etc/vsftpd.conf" "FTP: anonymous_enable=YES lets anyone in with no password"
+        ch f:/etc/vsftpd/vsftpd.conf "grep -n -i -E 'anonymous_enable|write_enable|anon_upload' /etc/vsftpd/vsftpd.conf" "FTP: anonymous_enable=YES lets anyone in with no password"
+        ch f:/etc/proftpd "grep -rn -i -A4 '<Anonymous' /etc/proftpd" "FTP: an Anonymous block lets anyone in with no password" ;;
+    16) say "  Only tools that are ALREADY on this box are listed. Installing more needs your lead's OK."
+        ch - "for t in fail2ban-client auditctl rkhunter chkrootkit unhide lynis aide clamscan debsums getenforce aa-status; do command -v \$t; done" "which security tools this box has"
+        ch fail2ban-client "fail2ban-client status" "the active jails"
+        ch fail2ban-client "fail2ban-client status sshd" "addresses banned from SSH"
+        ch fail2ban-client "fail2ban-client get sshd ignoreip" "addresses that are never banned: the scoring engine MUST be here"
+        ch fail2ban-client "fail2ban-client set sshd addignoreip <scoring address>" "never ban the scoring engine"
+        ch fail2ban-client "fail2ban-client set sshd unbanip <address>" "unban a teammate or the scoring engine"
+        ch fail2ban-client "fail2ban-client set sshd banip <bad address>" "ban one address by hand"
+        ch auditctl "auditctl -l" "the watch rules that are active"
+        ch auditctl "auditctl -w /etc/passwd -p wa -k passwd_changes" "log every change to the account list"
+        ch auditctl "auditctl -w /etc/shadow -p wa -k shadow_changes" "log every change to the passwords"
+        ch auditctl "auditctl -w /root/.ssh -p wa -k root_keys" "log every change to root's SSH keys"
+        ch auditctl "auditctl -w /etc/sudoers.d -p wa -k sudoers" "log every change to the sudo rules"
+        ch ausearch "ausearch -k passwd_changes -i | tail -30" "who changed the account list"
+        ch ausearch "ausearch -m USER_LOGIN -sv no -i | tail -20" "failed logins"
+        ch aureport "aureport -au | tail -20" "login attempts"
+        ch aureport "aureport -m | tail -20" "account changes"
+        ch rkhunter "rkhunter --check --sk --rwo" "rootkit check, warnings only"
+        ch chkrootkit "chkrootkit -q" "rootkit check, only what looks wrong"
+        ch unhide "unhide proc" "programs hidden from ps"
+        ch lynis "lynis audit system --quick" "full hardening check (long output)"
+        ch aide "aide --check" "files changed since the baseline (only useful if a baseline was made early)"
+        ch clamscan "clamscan -r -i /var/www /tmp /home" "virus scan, show only hits"
+        ch clamscan "clamscan -r --move=$VAULT/quarantine <folder>" "scan and MOVE hits aside (never --remove: that destroys the evidence)"
+        ch getenforce "getenforce" "SELinux state. Keep it Enforcing"
+        ch restorecon "restorecon -Rv <folder>" "fix SELinux labels after you put files back (a wrong label stops a service)"
+        ch ausearch "ausearch -m avc -ts recent" "what SELinux blocked in the last 10 minutes"
+        ch aa-status "aa-status | head -20" "AppArmor: which programs are confined"
+        ch f:/var/ossec/bin/wazuh-control "/var/ossec/bin/wazuh-control status" "Wazuh: are its parts running?"
+        ch f:/var/ossec/api/configuration/api.yaml "grep -n -A3 '^host' /var/ossec/api/configuration/api.yaml" "Wazuh API: 0.0.0.0 means every machine can reach it" ;;
+    17) ch less "less <file>" "read a file one screen at a time (Space = next, / = search, q = quit)"
+        ch !less "more <file>" "read a file one screen at a time (Space = next, q = quit)"
+        ch - "head -n 20 <file>" "the first 20 lines"
+        ch - "tail -n 20 <file>" "the last 20 lines"
+        ch - "grep -n '<text>' <file>" "the lines with a word, and their line numbers"
+        ch - "grep -v -E '^[[:space:]]*(#|\$)' <file>" "a config file without its comments and blank lines"
+        ch - "sed -n '<first line>,<last line>p' <file>" "show only those lines"
+        ch - "cp -a <file> <file>.bak" "ALWAYS copy a file before you edit it"
+        ch nano "nano <file>" "simple editor: Ctrl+O then Enter saves, Ctrl+X quits"
+        ch vi "vi <file>" "i = start typing, Esc = stop typing, :wq = save and quit, :q! = quit and save NOTHING"
+        ch - "sed -i 's|<old text>|<new text>|g' <file>" "replace text everywhere in a file (copy the file first)"
+        ch - "sed -i '<line number>d' <file>" "delete one line by its number (copy the file first)"
+        ch - "echo '<text>' >> <file>" "add a line at the END. Two > signs: one > WIPES the file"
+        ch - "diff <file>.bak <file>" "what you changed" ;;
+    18) say "  A share on / or /root, or one a guest may write to, lets someone drop SSH keys and sudo rules without logging in."
+        ch testparm "testparm -s 2>/dev/null | grep -i -E '^\\[|path|writ|read only|guest|valid users'" "every share: its folder and who may write"
+        ch smbstatus "smbstatus -b" "who is connected to the shares right now"
+        ch f:/var/log/samba "ls -lt /var/log/samba | head" "the Samba logs, newest first"
+        ch samba-tool "samba-tool user list" "domain accounts (this box is a domain controller)"
+        ch samba-tool "samba-tool group listmembers 'Domain Admins'" "who is a domain admin"
+        ch samba-tool "samba-tool user disable <name>" "disable a domain account"
+        ch samba-tool "samba-tool user setpassword <name>" "new domain password (asks twice)"
+        ch samba-tool "samba-tool drs showrepl" "is it still in step with the other domain controller?"
+        ch realm "realm list" "which domain this box joined"
+        ch net "net ads info" "the domain controller this box talks to"
+        ch wbinfo "wbinfo -t" "is the trust with the domain controller alive?"
+        ch wbinfo "wbinfo -u | head -30" "domain accounts this box can see"
+        ch klist "klist" "Kerberos tickets held right now"
+        ch sssctl "sssctl domain-list" "domains the login service knows"
+        ch - "getent passwd <domain account>" "does a domain account resolve on this box?"
+        ch - "sh first30.sh domain" "this script: checks the join, the clock and the tickets" ;;
     esac
+}
+cheat_wrong() {   # topic 19: steps to read. The commands are the ones for this box.
+    cw_r='service <service> restart'; cw_s='service <service> status'
+    if systemd_up; then cw_r='systemctl restart <service>'; cw_s='systemctl status <service>   and   journalctl -u <service> -n 30 --no-pager'
+    elif have rc-service; then cw_r='rc-service <service> restart'; cw_s='rc-service <service> status   and   tail -n 30 /var/log/messages'
+    elif [ -f /etc/slackware-version ]; then cw_r='sh /etc/rc.d/rc.<service> restart'; cw_s='tail -n 30 /var/log/messages'; fi
+    cw_p='reinstall the package that owns it'; cw_o='(this box has no package tool that can say)'
+    if have apt-get; then cw_p='apt-get install --reinstall <package>'; cw_o='dpkg -S <file>'
+    elif have dnf; then cw_p='dnf reinstall <package>'; cw_o='rpm -qf <file>'
+    elif have yum; then cw_p='yum reinstall <package>'; cw_o='rpm -qf <file>'
+    elif have zypper; then cw_p='zypper in -f <package>'; cw_o='rpm -qf <file>'
+    elif have pacman; then cw_p='pacman -U /var/cache/pacman/pkg/<its file>   (cheat sheet topic 10 has the other ways)'; cw_o='pacman -Qo <file>'
+    elif have apk; then cw_p='apk fix -r <package>'; cw_o='apk info -W <file>'
+    elif have slackpkg; then cw_p='slackpkg reinstall <package>'; cw_o='grep -l -x <file without the first slash> /var/log/packages/*'
+    elif have xbps-install; then cw_p='xbps-install -f <package>'; cw_o='xbps-query -o <file>'; fi
+    cw_n='ss -tulpn'; have ss || cw_n='netstat -tulpn'
+    cw_q="$VAULT/quarantine"
+    cat <<F30EOF
+== SOMETHING IS WRONG: find the line that matches, then do the steps in order
+Four rules for every one of them: write down the time. Save evidence before you
+change anything. Move things aside, never delete them. Tell your lead before you
+restart or stop a scored service.
+
+ 1. AN ACCOUNT NOBODY KNOWS
+      look   sh first30.sh user <name>          who it is, when it was made, what it runs
+      do     in that screen: 1 locks it and ends its sessions
+      then   remove it (choice 4) only when your lead says go
+
+ 2. AN SSH KEY YOU DID NOT ADD
+      look   find / -xdev -name 'authorized_keys*'
+             The name written at the end of a key proves nothing. Anyone can type any name.
+      do     sh first30.sh user <name>          3 moves its keys to the vault
+      then   find what put the key there (a share anyone can write, a timed job), or it comes back
+
+ 3. A PROGRAM THAT RUNS AS ROOT FOR ANYONE (SUID) AND NO PACKAGE OWNS IT
+      look   find / -xdev -perm -4000 -type f     then for each:   $cw_o
+      do     sh first30.sh evidence <file>      then   chmod u-s <file>
+
+ 4. A SUDO RULE NOBODY WROTE
+      look   ls -la /etc/sudoers.d   and   grep -rn NOPASSWD /etc/sudoers /etc/sudoers.d
+      do     mv /etc/sudoers.d/<file> $cw_q/
+      then   visudo -c                           must say the rules parse OK
+
+ 5. ANY PASSWORD LOGS IN, OR NO PASSWORD IS ASKED
+      look   grep -rn -E 'pam_permit|pam_exec' /etc/pam.d
+             awk -F: '\$2 == "" {print \$1}' /etc/shadow
+      do     sh first30.sh restore /etc/pam.d/<file>      puts back the start-of-game copy
+             passwd <name>                                 for an account with no password
+
+ 6. A TIMED JOB NOBODY WROTE
+      look   crontab -l   and   ls -la /etc/cron.d /etc/cron.hourly /etc/cron.daily
+      do     crontab -e and delete ONLY that line. Never crontab -r: it wipes every job.
+             For a file:   mv /etc/cron.d/<file> $cw_q/
+
+ 7. A SERVICE WILL NOT START
+      do     sh first30.sh services             pick it. It shows the reason and offers the fix.
+      by hand  $cw_s
+             test its config first if it has a test (nginx -t, sshd -t, apachectl -t, named-checkconf)
+             sh first30.sh restore <its config file>
+             $cw_r
+
+ 8. A SERVICE'S PROGRAM IS GONE ("not found", or systemd says 203/EXEC)
+      look   $cw_o
+      do     $cw_p
+      then   $cw_r
+
+ 9. A STRANGE FILE IN THE WEB FOLDER (web shell)
+      look   find /var/www /srv -type f -mmin -240     and     find /var/www /srv -name '.*'
+      do     sh first30.sh evidence <file>      then   mv <file> $cw_q/
+             Never delete every .php file. The real pages die with it and so does the evidence.
+
+10. THE CPU IS PINNED, OR A PROGRAM YOU DO NOT KNOW IS RUNNING
+      look   top   then   ls -l /proc/<pid>/exe     (the real file behind it)
+      do     sh first30.sh evidence /proc/<pid>/exe
+             kill -STOP <pid>                    freezes it. Tell your lead. Then kill -9 <pid>
+
+11. AN OPEN PORT YOU DO NOT KNOW
+      look   $cw_n                    the last column names the program and its pid
+      do     the same as 10 for that program.   sh first30.sh block <address>   for the far end
+
+12. IT KEEPS COMING BACK
+      Something starts it again: a timed job, a service, a login script, a second copy
+      still running, or a key or password that lets them back in.
+      look   sh first30.sh hunt        and   ls -l /proc/*/exe 2>/dev/null | grep deleted
+
+13. "OPERATION NOT PERMITTED" AS ROOT WHEN YOU MOVE OR CHANGE A FILE
+      look   lsattr <file>             an i in the list means it is locked
+      do     chattr -i <file>          then move it aside as usual
+
+14. MESSAGES FLOOD YOUR SCREEN
+      do     chmod 600 \$(tty) ; mesg n
+             chmod 000 /usr/bin/wall /usr/bin/write ; pkill -9 wall
+
+15. A LOG IS EMPTY OR POINTS TO /dev/null
+      look   ls -la /var/log
+      do     write down the time: a wiped log is evidence by itself.
+             rm /var/log/<name> ; touch /var/log/<name>     only when it is a link to /dev/null
+             then restart the log service (rsyslog or syslog):   $cw_r
+
+16. THE PACKAGE TOOL SAYS IT IS LOCKED
+      look   ps -ef | grep -E '[a]pt|[d]pkg|[d]nf|[y]um|[p]acman'     is one still running? Wait for it.
+      do     nothing running, Debian or Ubuntu:   dpkg --configure -a
+             nothing running, Arch:               rm /var/lib/pacman/db.lck
+
+17. FTP LETS ANYONE IN
+      look   grep -n -i anonymous_enable /etc/vsftpd.conf /etc/vsftpd/vsftpd.conf
+      do     check the packet first: if anonymous FTP is scored, leave it.
+             Otherwise set it to NO in that file, then restart vsftpd:   $cw_r
+
+18. YOU LOCKED YOURSELF OUT (SSH or the firewall), BUT THE CONSOLE STILL WORKS
+      do     sh first30.sh undo-ssh             puts the SSH settings back
+             sh first30.sh fw-restore           puts the firewall back as it was at the start
+
+19. DOMAIN LOGINS FAIL ON EVERY BOX AT ONCE
+      The clock is the first suspect: more than 5 minutes off and Kerberos refuses everyone.
+      do     sh first30.sh clock
+
+20. THE BOX IS BEYOND SAVING
+      Ask your lead about a reset. A reset costs points once. A scored service that stays
+      down costs points at every check.
+F30EOF
+}
+cheat_ref() {   # topic 20: numbers to look up
+    cat <<'F30EOF'
+== PORT NUMBERS
+  20,21 FTP        22 SSH          23 Telnet       25 SMTP (mail in)   53 DNS
+  67,68 DHCP       69 TFTP         80 HTTP         88 Kerberos         110 POP3
+  111 rpcbind      123 NTP (time)  135 Windows RPC 137-139 NetBIOS     143 IMAP
+  161,162 SNMP     389 LDAP        443 HTTPS       445 SMB (shares)    464 Kerberos password
+  500 IPsec        514 syslog      587 mail submit 631 printing        636 LDAPS
+  993 IMAPS        995 POP3S       1433 MS SQL     1521 Oracle         2049 NFS
+  3306 MySQL       3389 RDP        5432 PostgreSQL 5900+ VNC           5985,5986 WinRM
+  8080,8443 web apps and proxies   1514,1515,55000 Wazuh               9200 search database
+
+  A listener on one of these is almost never ours:
+  1337   4444 (Metasploit's default)   4899   5554   6666-6669 (IRC)   9999   12345   31337
+
+== PERMISSION NUMBERS
+  Three digits: owner, group, everyone else. Each digit = read 4 + write 2 + run 1.
+  600  rw- --- ---   private file: SSH private key, a password file
+  640  rw- r-- ---   config a service group may read
+  644  rw- r-- r--   normal file: everyone reads, the owner edits
+  700  rwx --- ---   private folder or script: ~/.ssh
+  755  rwx r-x r-x   normal program or folder
+  775  rwx rwx r-x   owner and group write
+  A 4 in front (4755) is SUID: the program runs as its owner for anyone. Rare, and listed by
+  find / -xdev -perm -4000. A 1 in front (1777) is the sticky bit that /tmp must have.
+  chmod <number> <file> sets it. chown <owner>:<group> <file> sets who owns it. chmod u-s <file> removes SUID.
+F30EOF
 }
 cheat_lockout() {   # topic 14: steps to read, not commands for this shell
     cat <<'F30EOF'
@@ -7348,8 +7645,10 @@ do_cheat() {
         case "$dc_t" in
             '') break ;;
             14) cheat_lockout > "$CH_F"; page "$CH_F"; continue ;;
-            [1-9]|1[0-35]) ;;
-            *) say "  Pick a number from 1 to 15."; continue ;;
+            19) cheat_wrong > "$CH_F"; page "$CH_F"; continue ;;
+            20) cheat_ref > "$CH_F"; page "$CH_F"; continue ;;
+            [1-9]|1[0-35-8]) ;;
+            *) say "  Pick a number from 1 to 20."; continue ;;
         esac
         while :; do
             cheat_fill "$dc_t"

@@ -36,9 +36,21 @@ function Test-Cred([string]$u, [string]$p) {
     try { Add-Type -AssemblyName System.DirectoryServices.AccountManagement; $pc = New-Object System.DirectoryServices.AccountManagement.PrincipalContext('Machine'); return $pc.ValidateCredentials($u, $p) } catch { return $false }
 }
 $pw1 = New-Pw; $pw2 = New-Pw; $pw3 = New-Pw
-& net.exe user f30a $pw1 /add 2>&1 | Out-Null
-& net.exe user f30b $pw1 /add 2>&1 | Out-Null
-& net.exe localgroup Administrators f30b /add 2>&1 | Out-Null
+$sec1 = ConvertTo-SecureString $pw1 -AsPlainText -Force
+New-LocalUser -Name f30a -Password $sec1 | Out-Null
+New-LocalUser -Name f30b -Password $sec1 | Out-Null
+Add-LocalGroupMember -Group Administrators -Member f30b
+Add-LocalGroupMember -Group Users -Member f30a
+Check 'setup: the two test accounts exist' ([bool](Get-LocalUser f30a -ErrorAction SilentlyContinue) -and [bool](Get-LocalUser f30b -ErrorAction SilentlyContinue))
+Check 'setup: the first test password works' (Test-Cred 'f30a' $pw1)
+function Run-Drv {
+    param([string]$Name, [string]$Mode, [string]$T, [string[]]$Answers = @(), [string]$Pw, [int]$Sec = 150)
+    $pf = Join-Path $env:RUNNER_TEMP 'pf.txt'
+    [IO.File]::WriteAllText($pf, $Pw)
+    $drv = Join-Path $root 't\drv.ps1'
+    Run-Mode $Name @('-S', ('"' + $S + '"'), '-PwFile', ('"' + $pf + '"'), '-Mode', $Mode, '-T', $T) $Answers $Sec $drv
+    Remove-Item $pf -Force -ErrorAction SilentlyContinue
+}
 $sp = Get-Service Spooler -ErrorAction SilentlyContinue
 if ($sp) { Stop-Service Spooler -Force -ErrorAction SilentlyContinue; Set-Service Spooler -StartupType Disabled }
 & sc.exe create f30odd binPath= 'C:\Users\Public\f30odd.exe' start= auto 2>&1 | Out-Null
@@ -71,10 +83,10 @@ Run-Mode 'user_enable' @('user', '-Text', 'f30a') @('5', 'yes')
 Check 'user: f30a enabled again' ((Get-LocalUser f30a).Enabled -eq $true)
 Run-Mode 'user_admin' @('user', '-Text', 'f30b') @('2', 'yes', 'yes')
 Check 'user: f30b taken out of Administrators' (-not [bool](Get-LocalGroupMember Administrators | Where-Object { $_.Name -match '\\f30b$' }))
-Run-Mode 'setpass' @('setpass', '-Text', 'f30a') @('yes', $pw2, $pw2)
+Run-Drv 'setpass' 'setpass' 'f30a' @('yes') $pw2
 Check 'setpass: old password no longer works' (-not (Test-Cred 'f30a' $pw1))
 Check 'setpass: new password works' (Test-Cred 'f30a' $pw2)
-Run-Mode 'user_newpw' @('user', '-Text', 'f30a') @('4', 'yes', $pw3, $pw3)
+Run-Drv 'user_newpw' 'user' 'f30a' @('4', 'yes') $pw3
 Check 'user choice 4: new password works' (Test-Cred 'f30a' $pw3)
 Run-Mode 'user_remove' @('user', '-Text', 'f30a') @('3', 'yes', 'yes', 'yes')
 Check 'user: f30a removed' (-not [bool](Get-LocalUser f30a -ErrorAction SilentlyContinue))
@@ -85,11 +97,57 @@ Run-Mode 'refresh' @('refresh') @('yes', 'yes') 240 $copy
 $h1 = (Get-FileHash $copy -Algorithm SHA256).Hash
 Check 'refresh: the copy was replaced by the download' ($h0 -ne $h1 -and (Test-Path $copy))
 Run-Mode 'menu' @('menu') @('33', '', '', '', '34', '', '', '', 'q') 180
+Run-Mode 'menu_view' @('menu') @('30', 'v', '', '', 'v', 'q', '', 'q') 180
+$mv = Get-Content (Join-Path $Out 'menu_view.txt') -ErrorAction SilentlyContinue
+Check 'view: V after a menu choice shows the result again in screens' ([bool]($mv | Where-Object { $_ -match '-- lines 1 to|-- end --' }))
+Run-Mode 'cheat' @('cheat') @('5', '1', 'exit', '', '', '19', 'q', '20', '', '', '', '15', 'q', '4', '', '1', '', '') 240
+$ct = Get-Content (Join-Path $Out 'cheat.txt') -ErrorAction SilentlyContinue
+Check 'cheat: lists commands for a topic' ([bool]($ct | Where-Object { $_ -match 'netstat -ano' }))
+Check 'cheat: the shell opened and came back' ([bool]($ct | Where-Object { $_ -match 'Back in first30' }))
+Check 'cheat: by-symptom, numbers and locked-out pages show' (([bool]($ct | Where-Object { $_ -match 'SOMETHING IS WRONG' })) -and ([bool]($ct | Where-Object { $_ -match 'PORT NUMBERS' })) -and ([bool]($ct | Where-Object { $_ -match 'LOCKED OUT: get back in' })))
+foreach ($n in 1..18) { if ($n -ne 15) { Run-Mode ('cheat_t' + $n) @('cheat') @([string]$n, '', '') 120 } }
+$counts = foreach ($n in 1..18) { if ($n -ne 15) { $f = Join-Path $Out ('cheat_t' + $n + '.txt'); $k = @(Get-Content $f -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s+\d+  \S' }).Count; ('' + $n + '=' + $k) } }
+Note ('      cheat sheet lines listed per topic on this box: ' + ($counts -join ' '))
+try {
+    Import-Module PSReadLine -ErrorAction Stop
+    [Microsoft.PowerShell.PSConsoleReadLine]::AddToHistory('first30-history-probe')
+    $hp = (Get-PSReadLineOption).HistorySavePath
+    Check 'up arrow: PowerShell accepted the command into its history' ([bool](Get-Content $hp -Tail 3 -ErrorAction SilentlyContinue | Where-Object { $_ -match 'first30-history-probe' }))
+} catch { Note ('INFO  up arrow probe could not run with no keyboard here: ' + $_.Exception.Message) }
 Note '--- every other mode, Windows PowerShell 5.1, Enter at every question'
-foreach ($m in 'recon', 'backup', 'hunt', 'c2', 'audit', 'bugs', 'plumbing', 'domain', 'facts', 'notes', 'nets', 'reminders', 'findpass', 'why', 'sos', 'kick', 'newadmin', 'update', 'trip', 'bait', 'quiet', 'restore', 'scrub', 'decoy', 'lock-svc', 'protect', 'ad', 'advuln', 'harden', 'report', 'block', 'unblock', 'trace', 'evidence', 'note', 'undo-quiet', 'undo-harden', 'unprotect', 'undo-lock-svc') {
-    Run-Mode $m @($m) @() 300
+Run-Drv 'findpass' 'findpass' '-' @() 'Zq7#no-such-password-0xW' 300
+Run-Mode 'sos' @('sos') @('q', 'q', 'q', 'q') 120
+foreach ($m in 'recon', 'backup', 'hunt', 'c2', 'audit', 'bugs', 'plumbing', 'domain', 'facts', 'notes', 'nets', 'reminders', 'why', 'kick', 'newadmin', 'update', 'trip', 'bait', 'quiet', 'restore', 'scrub', 'decoy', 'lock-svc', 'protect', 'ad', 'advuln', 'harden', 'report', 'block', 'unblock', 'trace', 'evidence', 'note', 'undo-quiet', 'undo-harden', 'unprotect', 'undo-lock-svc') {
+    Run-Mode $m @($m) @() 200
 }
-Run-Mode 'all' @('all') @() 900
+$src = Get-Content $S -Raw
+$m = [regex]::Match($src, "(?s)\`$script:ChData = @'\r?\n(.*?)\r?\n'@")
+$tried = 0; $failed = 0
+if ($m.Success) {
+    foreach ($l in ($m.Groups[1].Value -split "\r?\n")) {
+        $q = $l -split ' ## ', 4
+        if ($q.Count -lt 4) { continue }
+        $cmd = $q[2].Trim()
+        if ($cmd -match '<[^>]+>|\{ME\}') { continue }
+        if ($cmd -match '^(Set-|Remove-|New-|Restart-|Start-|Stop-|Disable-|Close-|net user|net share|iisreset|sfc|w32tm /config|w32tm /resync|tzutil /s|netsh advfirewall (import|export|firewall add)|ipconfig /flushdns|secedit|Backup-GPO|Get-GPOReport|gpupdate|gpresult /h|Compress-|Expand-|Copy-|robocopy|reg export|Export-)' -or $cmd -match 'appcmd.exe (add|restore|start)|Start-MpScan|Backup-GPO') { continue }
+        $need = $q[1].Trim()
+        $skip = $false
+        foreach ($c in ($need -split ',')) {
+            if ($c -eq 'dc' -or $c -eq 'dom') { $skip = $true }
+            if ($c -like 'c:*' -and -not (Get-Command $c.Substring(2) -ErrorAction SilentlyContinue)) { $skip = $true }
+            if ($c -like 'f:*' -and -not (Test-Path ([Environment]::ExpandEnvironmentVariables($c.Substring(2))))) { $skip = $true }
+            if ($c -like 's:*' -and -not (Get-Service $c.Substring(2) -ErrorAction SilentlyContinue)) { $skip = $true }
+        }
+        if ($skip) { continue }
+        $tried++
+        $err = $null
+        try { $r = Invoke-Expression $cmd 2>&1 | Out-String } catch { $err = $_.Exception.Message }
+        $bad2 = ($err -or ($r -match 'is not recognized as|ParserError|Cannot bind|A parameter cannot be found|Cannot find path|Unexpected token|Missing '))
+        if ($bad2) { $failed++; Note ('      CHEAT LINE FAILED: ' + $cmd); $t2 = [string]$err + ' ' + (([string]$r) -replace '\s+', ' '); if ($t2.Length -gt 220) { $t2 = $t2.Substring(0, 220) }; Note ('          ' + $t2) }
+    }
+}
+Check ('cheat: ran every read-only command with no placeholder (' + $tried + ' tried, ' + $failed + ' failed)') ($tried -gt 40 -and $failed -eq 0)
+Run-Mode 'all' @('all') @() 400
 if (Get-Command pwsh.exe -ErrorAction SilentlyContinue) {
     Note '--- PowerShell 7'
     foreach ($m in 'where', 'services', 'clock', 'user', 'recon', 'hunt', 'audit') { Run-Mode ('ps7_' + $m) @($m) @() 300 $S 'pwsh.exe' }

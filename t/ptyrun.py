@@ -18,7 +18,7 @@ while True:
         idle = time.time() - last
         if idle > 1.5 and ai < len(answers):
             os.write(fd, (answers[ai] + '\n').encode()); ai += 1; last = time.time()
-        elif idle > 25 or time.time() - start > 240:
+        elif idle > float(os.environ.get('PTY_IDLE', '25')) or time.time() - start > float(os.environ.get('PTY_MAX', '240')):
             break
     try:
         p, st = os.waitpid(pid, os.WNOHANG)

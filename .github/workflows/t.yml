@@ -34,7 +34,7 @@ jobs:
           path: out
   mac:
     runs-on: macos-14
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: bash t/mac.sh out

@@ -3,7 +3,7 @@ ext() { awk -v n="$1" 'index($0, n "() {") == 1 { p = 1 } p { print } p && (/^}/
 say() { printf '%s\n' "$*"; }
 eval "$(ext have)"; eval "$(ext pkg_owner)"; eval "$(ext reinstall_cmd)"
 . /etc/os-release
-case "$ID" in alpine) apk add --no-cache less >/dev/null 2>&1; F=/usr/bin/less ;; *) F=$(command -v gzip) ;; esac
+case "$ID" in alpine) apk add --no-cache less >/dev/null 2>&1; F=/usr/bin/less ;; *) F=$(command -v gzip || command -v sed); F=$(readlink -f "$F") ;; esac
 echo "distro: $ID   file: $F"
 echo "owner while the file is there: [$(pkg_owner "$F")]"
 echo "command while the file is there: [$(reinstall_cmd "$F")]"

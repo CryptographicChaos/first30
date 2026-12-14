@@ -14,7 +14,13 @@ for m in where recon hunt bugs services plumbing findpass scout report facts not
 sudo useradd -m f30t; echo "f30t:$(head -c 12 /dev/urandom | base64)" | sudo chpasswd
 R host_lock "1|yes" $H user f30t
 check "host: lock (passwd -S says $(sudo passwd -S f30t | awk '{print $2}'))" "$(sudo passwd -S f30t | awk '{print ($2=="L")?1:0}')"
-R host_remove "4|yes|yes|yes" $H user f30t
+PTY_IDLE=150 PTY_MAX=200 R host_remove "4|yes|yes|yes" $H user f30t
+sudo useradd -m f30u
+PTY_IDLE=150 PTY_MAX=200 R host_trace "4|yes" sudo bash -c 'PS4="+\${EPOCHSECONDS} "; set -x; . '"$W"'/first30.sh user f30u'
+grep -aE '^\++[0-9]{10} ' "$out/host_trace.txt" | awk '{ i = match($0, /[0-9]/); t = substr($0, i, 10) + 0; if (p && t - p >= 3) print (t - p) "s were spent in: " prev; p = t; prev = substr($0, 1, 200) }' > "$out/host_trace_gaps.txt"
+grep -aE '^\++[0-9]{10} ' "$out/host_trace.txt" | tail -4 | cut -c1-200 >> "$out/host_trace_gaps.txt"
+rm -f "$out/host_trace.txt"
+sed 's/^/      trace: /' "$out/host_trace_gaps.txt" | head -8 >> "$sumf"
 check "host: account removed" "$(getent passwd f30t >/dev/null && echo 0 || echo 1)"
 R host_cheat "1||" $H cheat
 check "host: cheat sheet lists commands" "$(grep -c 'getent\|passwd\|awk' "$out/host_cheat.txt" | awk '{print ($1>3)?1:0}')"
@@ -30,7 +36,7 @@ check "host: a masked service is flagged" "$(grep -ci 'cron.*mask\|mask.*cron' "
 R host_unmask "cron|yes|yes|yes|yes" $H services
 check "host: cron unmasked and running again (is $(systemctl is-active cron))" "$([ "$(systemctl is-active cron)" = active ] && echo 1 || echo 0)"
 sudo cp "$W/first30.sh" /root/f.sh; h0=$(sudo sha256sum /root/f.sh | cut -c1-64)
-R host_refresh "yes|yes" sudo sh /root/f.sh refresh
+R host_refresh "yes|yes|yes" sudo sh /root/f.sh refresh
 h1=$(sudo sha256sum /root/f.sh 2>/dev/null | cut -c1-64)
 check "host: refresh replaced the copy" "$([ -n "$h1" ] && [ "$h0" != "$h1" ] && echo 1 || echo 0)"
 scan host
@@ -61,7 +67,7 @@ ctest() {
     case "$tag" in slackware) ;; *) check "$tag: a deleted program came back from its package" "$(grep -q 'file is back' "$out/${tag}_reinstall.txt" && echo 1 || echo 0)" ;; esac
     sed -n '1,12p' "$out/${tag}_reinstall.txt" | cut -c1-200 | sed 's/^/      /' >> "$sumf"
     X 'cp /w/first30.sh /root/f.sh'; h0=$(X 'sha256sum /root/f.sh' | cut -c1-64)
-    R ${tag}_refresh "yes|yes" docker exec -it "$tag" sh /root/f.sh refresh
+    R ${tag}_refresh "yes|yes|yes" docker exec -it "$tag" sh /root/f.sh refresh
     h1=$(X 'sha256sum /root/f.sh' 2>/dev/null | cut -c1-64)
     check "$tag: refresh replaced the copy" "$([ -n "$h1" ] && [ "$h0" != "$h1" ] && echo 1 || echo 0)"
     if [ "$tag" = alpine ]; then
@@ -74,12 +80,14 @@ ctest() {
     scan "$tag"
     docker rm -f "$tag" >/dev/null 2>&1
 }
-ctest alpine    alpine:3.22            'true'
+ctest alpine    alpine:3.22            'apk add --no-cache tzdata >/dev/null 2>&1'
 ctest arch      archlinux:latest       'true'
-ctest debian    debian:12              'apt-get update >/dev/null 2>&1; apt-get install -y procps >/dev/null 2>&1'
+ctest debian    debian:12              'apt-get update >/dev/null 2>&1; apt-get install -y procps curl >/dev/null 2>&1'
 ctest rocky     rockylinux:9           'true'
 ctest fedora    fedora:latest          'true'
 ctest opensuse  opensuse/leap:15.6     'true'
 ctest slackware vbatts/slackware:15.0  'true'
-ctest void      ghcr.io/void-linux/void-glibc:latest 'true'
+ctest void      ghcr.io/void-linux/void-glibc-full:latest 'true'
+ctest ubuntu22  ubuntu:22.04           'apt-get update >/dev/null 2>&1; apt-get install -y procps curl >/dev/null 2>&1'
+ctest alma8     almalinux:8            'true'
 exit 0
