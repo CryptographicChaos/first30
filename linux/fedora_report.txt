@@ -1,0 +1,39 @@
+===== FACTS for 2d1ca3c36999  (copy what you need; your team writes the words) =====
+Box:        2d1ca3c36999     OS: Fedora Linux 45 (Container Image)     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 15:03:44 UTC     local: 2026-12-14 15:03:44 UTC
+Baseline:   seal 08a2-c4b2-67c6   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  default gateway:      DNS: 10.0.0.2 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (from /root/bk/hunt_2d1ca3c36999_1214-150250.txt)
+  * Program files that no longer match their package (T1554, T1556.003, T1574)
+      T1554  Compromise Host Software Binary
+      T1556.003  Pluggable Authentication Modules
+      T1574  Hijack Execution Flow
+  * Locked files and hidden file content (chattr +i, T1222.002; content filters, T1014)
+      T1014  Rootkit
+      T1222.002  Linux and Mac File and Directory Permissions Modification
+  * Logs: cleared, cut short, or switched off (T1070.002, T1562.006)
+      T1070.002  Clear Linux or Mac System Logs
+      T1562.006  Indicator Blocking
+  * auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+      T1562.001  Disable or Modify Tools
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 15:02 UTC  2d1ca3c36999  first30: made the baseline (seal 08a2-c4b2-67c6)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_2d1ca3c36999_1214-150343.txt

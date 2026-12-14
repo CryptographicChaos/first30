@@ -1,0 +1,6 @@
+router service: active   system: degraded
+A op wrapper as root: sudo: unable to resolve host 87b11919c7da: System error
+B showCfg --show-commands: Configuration under specified path is empty
+C config.boot + vyos-config-to-commands: set interfaces loopback lo
+D what the script got: set interfaces loopback lo
+E show version as root in vbash: vbash: cannot set terminal process group (-1): Inappropriate ioctl for device

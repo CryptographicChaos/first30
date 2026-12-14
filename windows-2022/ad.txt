@@ -1,0 +1,5 @@
+first30.ps1  host=runnervm7itno  role=server  mode=ad  vault=C:\ProgramData\bk
+
+==== AD rescue: restore, enable and unlock domain users ====
+[!] The AD commands are not on this box. Run this on a domain controller.
+  If they are missing on a DC: Import-Module ActiveDirectory. If that fails: Start-Service ADWS

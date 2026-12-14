@@ -1,0 +1,3 @@
+vbash: cannot set terminal process group (5362): Inappropriate ioctl for device
+vbash: no job control in this shell
+sudo: unable to resolve host 87b11919c7da: System error

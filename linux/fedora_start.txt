@@ -1,0 +1,9 @@
+Unable to find image 'fedora:latest' locally
+latest: Pulling from library/fedora
+8e1cce5a4d4b: Pulling fs layer
+8e1cce5a4d4b: Verifying Checksum
+8e1cce5a4d4b: Download complete
+8e1cce5a4d4b: Pull complete
+Digest: sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+Status: Downloaded newer image for fedora:latest
+2d1ca3c3699908a11f3458ee47d4c2a54ad3060acf8668d7a75a53207f81732a

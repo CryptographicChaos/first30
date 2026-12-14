@@ -1,0 +1,37 @@
+===== FACTS for ip-10-0-141-11  (copy what you need; your team writes the words) =====
+Box:        ip-10-0-141-11     OS: Ubuntu 24.04.5 LTS     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 14:39:19 UTC     local: 2026-12-14 14:39:19 UTC
+Baseline:   none yet (sh first30.sh recon)
+
+--- Every address on this box (packet documentation) ---
+  10.0.141.11/20       enp39s0        primary
+  172.17.0.1/16        docker0        primary (container, bridge or tunnel device)
+  default gateway: 10.0.128.1     DNS: 127.0.0.53 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+  tcp   0.0.0.0:22                   systemd          1       root         init.scope
+  tcp   127.0.0.53%lo:53             systemd-resolve  713     systemd-resolve systemd-resolved.service
+  tcp   127.0.0.54:53                systemd-resolve  713     systemd-resolve systemd-resolved.service
+  tcp   [::]:22                      systemd          1       root         init.scope
+  udp   10.0.141.11%enp39s0:68       systemd-network  892     systemd-network systemd-networkd.service
+  udp   127.0.0.1:323                chronyd          1167    _chrony      chrony.service
+  udp   127.0.0.53%lo:53             systemd-resolve  713     systemd-resolve systemd-resolved.service
+  udp   127.0.0.54:53                systemd-resolve  713     systemd-resolve systemd-resolved.service
+  udp   [::1]:323                    chronyd          1167    _chrony      chrony.service
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  no hunt has been run yet (sh first30.sh hunt)
+
+--- Your team's notes (what you changed, and when) ---
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_ip-10-0-141-11_1214-143919.txt

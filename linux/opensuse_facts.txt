@@ -1,0 +1,5 @@
+== Incident facts (your team writes the report; this collects facts and proof only)
+  A report needs (rule 9.4): what happened, with source and destination addresses and times,
+  passwords taken, access gained, damage done; what was affected; and the fix. AI-written reports score zero.
+
+What is it about? An address (like 203.0.113.50), an account name, or a full file path:

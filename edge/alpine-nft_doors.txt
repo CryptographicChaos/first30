@@ -1,0 +1,6 @@
+== Doors into 6f95212c6ee8 itself: every port it listens on
+   (by hand: netstat -tuln)
+
+Telnet, FTP, TFTP and SNMP with a default community are the ones to raise with your lead first.
+Do NOT close the admin doors on the outside by yourself: the people who run the game may need them,
+and a locked-out router means a reset. Strong passwords, and watching who is connected, come first.

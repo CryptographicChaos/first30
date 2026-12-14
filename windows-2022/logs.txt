@@ -1,0 +1,404 @@
+first30.ps1  host=runnervm7itno  role=server  mode=logs  vault=C:\ProgramData\bk
+
+==== Logs on runnervm7itno: the important ones, most important first ====
+  Reading them...
+  By hand: Get-WinEvent -FilterHashtable @{LogName="Security";Id=4625} -MaxEvents 20     (click: eventvwr.msc)
+
+  1  FAILED LOGONS: who failed to get in, and from where   (8 lines)
+       many from one address is someone guessing passwords
+  2  WHO TRIED THE MOST: failed logons counted by address   (2 lines)
+       one address with a big number: trace it (menu 4), then block it (menu 8)
+  3  LOGONS THAT GOT IN: people, not services   (36 lines)
+       a logon over the network or Remote Desktop from an address you do not know
+  4  ACCOUNT AND GROUP CHANGES: made, removed, enabled, password reset, added to a group   (40 lines)
+       an account or a group change nobody on the team made
+  5  LOGS WIPED or auditing changed   (4 lines)
+       someone hiding what they did. The time of the wipe is evidence
+  6  SERVICES INSTALLED   (15 lines)
+       a new service is a favourite back door. Is its program somewhere odd?
+  7  SERVICES THAT FAILED, crashed or would not start   (3 lines)
+       the reason a scored service is down is usually here
+  8  TIMED TASKS made, changed or removed   (20 lines)
+       a task nobody on the team made runs their program again and again
+  9  POWERSHELL THAT RAN: the script text Windows recorded   (30 lines)
+       downloads, encoded commands and tools run from memory show here
+ 10  REMOTE DESKTOP: who connected, and from where   (3 lines)
+       a Remote Desktop session from an address you do not know
+ 11  PROGRAMS STARTED (only when that auditing is on)   (30 lines)
+       what ran, in order
+ 12  DEFENDER: what it caught, and when it was switched off or changed   (30 lines)
+       protection turned off, or a folder told to be skipped, is someone making room
+ 13  FIREWALL: rules added, changed or removed   (30 lines)
+       a new allow rule nobody on the team made
+ 14  SYSTEM: errors   (7 lines)
+       disks, drivers, time and network trouble
+ 15  APPLICATION: errors   (1 lines)
+       programs that crashed
+ 16  OUR OWN NOTES: what the team changed and when   (12 lines)
+       tells our changes apart from theirs
+A
+=================== FAILED LOGONS: who failed to get in, and from where
+   many from one address is someone guessing passwords
+12-14 06:40:11  runnervm7itno\f30a   over the network   from fe80::68ee:64ff:6ff0:747f
+12-07 18:14:18  -\packer   over the network   from 23.98.186.32
+12-07 18:14:07  -\packer   over the network   from 23.98.186.32
+12-07 18:13:57  -\packer   over the network   from 23.98.186.32
+12-07 18:13:47  -\packer   over the network   from 23.98.186.32
+12-07 18:13:36  -\packer   over the network   from 23.98.186.32
+12-07 18:13:26  -\packer   over the network   from 23.98.186.32
+12-07 18:13:15  -\packer   over the network   from 23.98.186.32
+
+=================== WHO TRIED THE MOST: failed logons counted by address
+   one address with a big number: trace it (menu 4), then block it (menu 8)
+     7  23.98.186.32
+     1  fe80::68ee:64ff:6ff0:747f
+
+=================== LOGONS THAT GOT IN: people, not services
+   a logon over the network or Remote Desktop from an address you do not know
+12-14 06:40:32  runnervm7itno\f30a   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:40:11  runnervm7itno\f30a   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:37:01  runnervm7itno\f30a   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:36:27  runnervm7itno\runneradmin   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:36:27  runnervm7itno\runneradmin   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:36:27  runnervm7itno\runneradmin   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:36:27  runnervm7itno\runneradmin   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:36:26  runnervm7itno\runneradmin   over the network   from fe80::68ee:64ff:6ff0:747f
+12-14 06:35:50  runnervm7itno\runneradmin   at the console   from 127.0.0.1
+
+12-07 19:06:46  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:43  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:41  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:33  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:16  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:13  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:11  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 19:06:09  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:40  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:38  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:28  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:26  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:24  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:22  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:19  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:51:18  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:43:29  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:43:27  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:42:51  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:42:49  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:42:15  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:42:13  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:41:40  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:41:39  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:41:34  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:41:32  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+12-07 18:40:41  runnervm7itno\runneradmin   over the network   from 23.98.186.32
+
+
+=================== ACCOUNT AND GROUP CHANGES: made, removed, enabled, password reset, added to a group
+   an account or a group change nobody on the team made
+12-14 06:40:53  4726  A user account was deleted.
+12-14 06:40:53  4729  A member was removed from a security-enabled global group.
+12-14 06:40:53  4733  A member was removed from a security-enabled local group.
+12-14 06:40:32  4724  An attempt was made to reset an account's password.
+12-14 06:40:32  4738  A user account was changed.
+12-14 06:40:11  4724  An attempt was made to reset an account's password.
+12-14 06:40:11  4738  A user account was changed.
+12-14 06:39:51  4733  A member was removed from a security-enabled local group.
+12-14 06:39:31  4738  A user account was changed.
+12-14 06:39:31  4722  A user account was enabled.
+12-14 06:39:09  4738  A user account was changed.
+12-14 06:39:09  4725  A user account was disabled.
+12-14 06:37:01  4732  A member was added to a security-enabled local group.
+12-14 06:37:01  4732  A member was added to a security-enabled local group.
+12-14 06:37:01  4724  An attempt was made to reset an account's password.
+12-14 06:37:01  4738  A user account was changed.
+12-14 06:37:01  4738  A user account was changed.
+12-14 06:37:01  4722  A user account was enabled.
+12-14 06:37:01  4720  A user account was created.
+12-14 06:37:01  4728  A member was added to a security-enabled global group.
+12-14 06:37:01  4724  An attempt was made to reset an account's password.
+12-14 06:37:01  4738  A user account was changed.
+12-14 06:37:01  4738  A user account was changed.
+12-14 06:37:01  4722  A user account was enabled.
+
+12-14 06:37:01  4720  A user account was created.
+12-14 06:37:01  4728  A member was added to a security-enabled global group.
+12-14 06:35:48  4724  An attempt was made to reset an account's password.
+12-14 06:35:48  4738  A user account was changed.
+12-07 18:40:30  4738  A user account was changed.
+12-07 18:40:30  4724  An attempt was made to reset an account's password.
+12-07 18:40:30  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:40:04  4738  A user account was changed.
+12-07 18:13:08  4738  A user account was changed.
+
+=================== LOGS WIPED or auditing changed
+   someone hiding what they did. The time of the wipe is evidence
+12-07 18:13:07  1102  The audit log was cleared.
+12-07 18:13:07  104  The Setup log file was cleared.
+12-07 18:13:07  104  The Application log file was cleared.
+12-07 18:13:07  104  The System log file was cleared.
+
+=================== SERVICES INSTALLED
+   a new service is a favourite back door. Is its program somewhere odd?
+12-14 06:37:02  7045  A service was installed in the system.
+
+12-14 06:35:32  7045  A service was installed in the system.
+12-14 06:37:02  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:51  4697  A service was installed in the system.
+12-14 06:35:32  4697  A service was installed in the system.
+
+=================== SERVICES THAT FAILED, crashed or would not start
+   the reason a scored service is down is usually here
+12-14 06:37:31  7000  The Microsoft Edge Update Service (edgeupdate) service failed to start due to the following error:
+12-14 06:35:32  7024  The Docker Engine service terminated with the following service-specific error:
+12-07 18:42:28  7000  The Microsoft Edge Update Service (edgeupdate) service failed to start due to the following error:
+
+=================== TIMED TASKS made, changed or removed
+   a task nobody on the team made runs their program again and again
+12-14 06:39:48  4702  A scheduled task was updated.
+12-14 06:39:19  4702  A scheduled task was updated.
+12-14 06:39:08  4702  A scheduled task was updated.
+12-14 06:39:08  4702  A scheduled task was updated.
+
+12-14 06:38:02  4702  A scheduled task was updated.
+12-14 06:37:34  4702  A scheduled task was updated.
+12-14 06:36:28  4702  A scheduled task was updated.
+12-14 06:36:28  4698  A scheduled task was created.
+12-07 19:00:00  4702  A scheduled task was updated.
+12-07 18:50:43  4702  A scheduled task was updated.
+12-07 18:50:43  4702  A scheduled task was updated.
+12-07 18:50:43  4702  A scheduled task was updated.
+12-07 18:44:46  4702  A scheduled task was updated.
+12-07 18:44:46  4702  A scheduled task was updated.
+12-07 18:44:22  4702  A scheduled task was updated.
+12-07 18:44:22  4702  A scheduled task was updated.
+12-07 18:42:59  4702  A scheduled task was updated.
+12-07 18:42:45  4698  A scheduled task was created.
+12-07 18:42:33  4702  A scheduled task was updated.
+12-07 18:41:32  4702  A scheduled task was updated.
+
+=================== POWERSHELL THAT RAN: the script text Windows recorded
+   downloads, encoded commands and tools run from memory show here
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 1):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 2):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 2):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 2):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 2):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 1):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 1):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 1):
+
+12-14 06:43:39  4104  Creating Scriptblock text (5 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (4 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (3 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 1):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 2):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 2):
+12-14 06:43:39  4104  Creating Scriptblock text (5 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (4 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (3 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (5 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (4 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (3 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (1 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (5 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (4 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (3 of 5):
+12-14 06:43:39  4104  Creating Scriptblock text (2 of 5):
+
+=================== REMOTE DESKTOP: who connected, and from where
+   a Remote Desktop session from an address you do not know
+12-14 06:35:51  21  Remote Desktop Services: Session logon succeeded:
+10-25 03:37:31  21  Remote Desktop Services: Session logon succeeded:
+
+10-25 03:23:50  21  Remote Desktop Services: Session logon succeeded:
+
+=================== PROGRAMS STARTED (only when that auditing is on)
+   what ran, in order
+12-14 06:43:45  4688  A new process has been created.
+12-14 06:43:45  4688  A new process has been created.
+12-14 06:43:45  4688  A new process has been created.
+12-14 06:43:42  4688  A new process has been created.
+12-14 06:43:40  4688  A new process has been created.
+12-14 06:43:40  4688  A new process has been created.
+12-14 06:43:40  4688  A new process has been created.
+12-14 06:43:36  4688  A new process has been created.
+12-14 06:43:36  4688  A new process has been created.
+12-14 06:43:36  4688  A new process has been created.
+12-14 06:43:33  4688  A new process has been created.
+12-14 06:43:33  4688  A new process has been created.
+12-14 06:43:33  4688  A new process has been created.
+12-14 06:43:33  4688  A new process has been created.
+12-14 06:43:30  4688  A new process has been created.
+12-14 06:43:30  4688  A new process has been created.
+12-14 06:43:30  4688  A new process has been created.
+12-14 06:43:27  4688  A new process has been created.
+12-14 06:43:27  4688  A new process has been created.
+12-14 06:43:27  4688  A new process has been created.
+12-14 06:43:24  4688  A new process has been created.
+12-14 06:43:24  4688  A new process has been created.
+12-14 06:43:24  4688  A new process has been created.
+1
+12-14 06:43:20  4688  A new process has been created.
+12-14 06:43:20  4688  A new process has been created.
+12-14 06:43:20  4688  A new process has been created.
+12-14 06:43:17  4688  A new process has been created.
+12-14 06:43:17  4688  A new process has been created.
+12-14 06:43:17  4688  A new process has been created.
+12-14 06:43:14  4688  A new process has been created.
+
+=================== DEFENDER: what it caught, and when it was switched off or changed
+   protection turned off, or a folder told to be skipped, is someone making room
+12-14 06:42:51  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:38  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:31  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:28  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-14 06:35:28  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 19:06:40  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 19:06:35  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 19:06:32  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 19:06:32  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:40:44  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:40:18  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+
+12-07 18:40:16  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:40:11  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:40:11  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:40:11  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:13:03  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 18:12:57  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:31:36  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:31:30  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:31:27  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:31:27  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:31:06  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:30:56  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+12-07 17:30:52  5007  Microsoft Defender Antivirus Configuration has changed. If this is an unexpected event you should review the settings as this may be the result of mal
+
+=================== FIREWALL: rules added, changed or removed
+   a new allow rule nobody on the team made
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:02  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+12-14 06:36:01  2006  A rule has been deleted in the Windows Defender Firewall exception list.
+
+=================== SYSTEM: errors
+   disks, drivers, time and network trouble
+12-14 06:37:31  7000  The Microsoft Edge Update Service (edgeupdate) service failed to start due to the following error:
+12-14 06:35:32  7024  The Docker Engine service terminated with the following service-specific error:
+12-14 06:35:32  76  The operation 'Initialize' failed on nic C96A7C09-18F7-4C7D-BA8C-2F98D870B932 (Friendly Name: nat), Instance Id {00000000-0000-0000-0000-000000000000}
+12-14 06:35:32  76  The operation 'Create Lightweight Miniport NIC' failed on nic C96A7C09-18F7-4C7D-BA8C-2F98D870B932 (Friendly Name: nat), Instance Id {b397d357-fb01-4c
+12-14 06:35:32  76  The operation 'Enable Lightweight NIC' failed on nic C96A7C09-18F7-4C7D-BA8C-2F98D870B932 (Friendly Name: nat), Instance Id {00000000-0000-0000-0000-0
+
+12-14 06:35:17  46  Crash dump initialization failed!
+12-07 18:42:28  7000  The Microsoft Edge Update Service (edgeupdate) service failed to start due to the following error:
+
+=================== APPLICATION: errors
+   programs that crashed
+12-14 06:35:32  11  Stopping service [error=failed to start daemon: Error initializing network controller: error creating default network: failed during hnsCallRawRespons
+
+=================== OUR OWN NOTES: what the team changed and when
+   tells our changes apart from theirs
+2026-12-14 14:37 UTC  runnervm7itno  first30: service Spooler set from Disabled to Automatic
+2026-12-14 14:37 UTC  runnervm7itno  first30: SOS: started service Spooler (now: Running)
+2026-12-14 14:37 UTC  runnervm7itno  first30: time zone set to Pacific Standard Time (was UTC)
+2026-12-14 14:37 UTC  runnervm7itno  first30: clock set once from time.windows.com (it was 0 seconds off)
+2026-12-14 14:38 UTC  runnervm7itno  first30: time sync: follows time.windows.com (w32tm /config /manualpeerlist)
+2026-12-14 14:39 UTC  runnervm7itno  first30: disabled account f30a
+2026-12-14 14:39 UTC  runnervm7itno  first30: enabled account f30a
+2026-12-14 14:39 UTC  runnervm7itno  first30: removed f30b from local Administrators
+2026-12-14 14:40 UTC  runnervm7itno  first30: new password for local account on this box f30a
+2026-12-14 14:40 UTC  runnervm7itno  first30: new password for local account on this box f30a
+2026-12-14 14:40 UTC  runnervm7itno  first30: REMOVED account f30a. Details: C:\ProgramData\bk\incidents\account_f30a_1214-064053.txt
+2026-12-14 14:41 UTC  runnervm7itno  first30: replaced this script with a fresh download (fingerprint a3457ab0530f8e72b2946431fd3526c025a25461f36cbcd3166d2198c9bab915)
+
+-- end --
+
+  1  FAILED LOGONS: who failed to get in, and from where   (8 lines)
+       many from one address is someone guessing passwords
+  2  WHO TRIED THE MOST: failed logons counted by address   (2 lines)
+       one address with a big number: trace it (menu 4), then block it (menu 8)
+  3  LOGONS THAT GOT IN: people, not services   (36 lines)
+       a logon over the network or Remote Desktop from an address you do not know
+  4  ACCOUNT AND GROUP CHANGES: made, removed, enabled, password reset, added to a group   (40 lines)
+       an account or a group change nobody on the team made
+  5  LOGS WIPED or auditing changed   (4 lines)
+       someone hiding what they did. The time of the wipe is evidence
+  6  SERVICES INSTALLED   (15 lines)
+       a new service is a favourite back door. Is its program somewhere odd?
+  7  SERVICES THAT FAILED, crashed or would not start   (3 lines)
+       the reason a scored service is down is usually here
+  8  TIMED TASKS made, changed or removed   (20 lines)
+       a task nobody on the team made runs their program again and again
+  9  POWERSHELL THAT RAN: the script text Windows recorded   (30 lines)
+       downloads, encoded commands and tools run from memory show here
+ 10  REMOTE DESKTOP: who connected, and from where   (3 lines)
+       a Remote Desktop session from an address you do not know
+ 11  PROGRAMS STARTED (only when that auditing is on)   (30 lines)
+       what ran, in order
+ 12  DEFENDER: what it caught, and when it was switched off or changed   (30 lines)
+       protection turned off, or a folder told to be skipped, is someone making room
+ 13  FIREWALL: rules added, changed or removed   (30 lines)
+       a new allow rule nobody on the team made
+ 14  SYSTEM: errors   (7 lines)
+       disks, drivers, time and network trouble
+ 15  APPLICATION: errors   (1 lines)
+       programs that crashed
+ 16  OUR OWN NOTES: what the team changed and when   (12 lines)
+       tells our changes apart from theirs
+

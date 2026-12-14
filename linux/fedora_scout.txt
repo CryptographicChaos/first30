@@ -1,0 +1,55 @@
+== Scout report for 2d1ca3c36999: a linux device   Mon Dec 14 15:03:43 UTC 2026
+   Read only. For devices the main checks were not built for. Every section shows its plain command,
+   so you can run it yourself on the next odd device.
+
+== What is this device
+   (by hand: uname -a ; cat /etc/*release)
+  Linux 2d1ca3c36999 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 GNU/Linux
+  NAME="Fedora Linux"
+  VERSION="45 (Container Image)"
+  RELEASE_TYPE=stable
+  ID=fedora
+  VERSION_ID=45
+  VERSION_CODENAME=""
+  PRETTY_NAME="Fedora Linux 45 (Container Image)"
+  ANSI_COLOR="0;38;2;60;110;180"
+  tools here: sha256sum 
+
+== Accounts: root-level ones, and every account that can log in
+   (by hand: awk -F: '$3 == 0' /etc/passwd ; grep -v -E 'nologin|false' /etc/passwd)
+  root-level: root
+
+== Listening ports (what can be reached from the network)
+   (by hand: sockstat -4l (BSD), ss -tulnp, or netstat -an | grep LISTEN)
+
+== Running programs
+   (by hand: ps aux   (BusyBox: ps w))
+
+== Starts at boot
+   (by hand: depends on the device: see the list below)
+
+== Scheduled jobs
+   (by hand: crontab -l ; cat /etc/crontab ; ls /etc/cron.d /etc/crontabs /var/cron/tabs)
+
+== SSH keys that let someone in without a password
+   (by hand: find / -name 'authorized_keys*')
+
+== Firewall and port forwards (NAT)
+   (by hand: pfctl -sr / -sn (BSD), iptables -S / -t nat -S, nft list ruleset, uci show firewall)
+
+== Files changed in the last day
+   (by hand: find /etc /root /home /tmp -xdev -type f -mtime -1)
+  /etc/hosts
+  /etc/hostname
+  /etc/resolv.conf
+
+== Network setup
+   (by hand: ifconfig -a or ip addr ; netstat -rn or ip route)
+
+== Your first 30 minutes on this linux device (commands to type yourself)
+   Before anything: do NOT block the scoring engine or the Black Team box, and write down the default
+   settings you change. A router or firewall reset costs points (see your packet).
+  The main script works here: sh first30.sh all, then the hunt every 30 minutes.
+  Then write what you did: sh first30.sh note "..."  (or on paper, if this script cannot run here).
+
+Saved: /root/bk/scout_2d1ca3c36999_1214-150343.txt

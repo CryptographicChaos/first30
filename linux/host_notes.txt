@@ -1,0 +1,1 @@
+No notes yet. Write one: sh first30.sh note "what you did"

@@ -1,0 +1,11 @@
+Service 'hwdrivers' needs non existent service 'dev'
+Service 'machine-id' needs non existent service 'dev'
+ * Caching service dependencies ... [ ok ]
+mkdir: can't create directory '/sys/fs/cgroup/openrc.nginx': Read-only file system
+ * /var/lib/nginx: correcting owner
+ * /var/lib/nginx/tmp: correcting mode
+ * /var/lib/nginx/tmp: correcting owner
+ * /var/log/nginx: correcting owner
+ * /run/nginx: correcting owner
+ * Starting nginx ... [ ok ]
+ * status: started

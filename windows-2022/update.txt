@@ -1,0 +1,9 @@
+first30.ps1  host=runnervm7itno  role=server  mode=update  vault=C:\ProgramData\bk
+
+==== install Windows updates in the background ====
+  Why: missing updates are how red team gets in and gets SYSTEM. Updating closes the holes that have a public exploit.
+  Careful: it can take a long time, and some updates only finish after a restart. This never restarts the box by itself.
+  It runs by itself in the background: you can leave this menu and work on other things.
+  Do the fast things FIRST: baseline and backup (menu 1), passwords, a hunt (menu 2). Then start this.
+
+  Nothing was started.

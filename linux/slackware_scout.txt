@@ -1,0 +1,88 @@
+== Scout report for 94e7da2e5c96: a slackware device   Mon Dec 14 15:13:28 UTC 2026
+   Read only. For devices the main checks were not built for. Every section shows its plain command,
+   so you can run it yourself on the next odd device.
+
+== What is this device
+   (by hand: uname -a ; cat /etc/*release)
+  Linux 94e7da2e5c96 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 Intel(R) Xeon(R) 6975P-C GenuineIntel GNU/Linux
+  NAME=Slackware
+  VERSION="15.0"
+  ID=slackware
+  VERSION_ID=15.0
+  PRETTY_NAME="Slackware 15.0 x86_64"
+  ANSI_COLOR="0;34"
+  CPE_NAME="cpe:/o:slackware:slackware_linux:15.0"
+  HOME_URL="http://slackware.com/"
+  tools here: ss netstat ps sha256sum 
+
+== Accounts: root-level ones, and every account that can log in
+   (by hand: awk -F: '$3 == 0' /etc/passwd ; grep -v -E 'nologin|false' /etc/passwd)
+  root-level: root
+  can log in: operator (/bin/bash)
+
+== Listening ports (what can be reached from the network)
+   (by hand: sockstat -4l (BSD), ss -tulnp, or netstat -an | grep LISTEN)
+
+== Running programs
+   (by hand: ps aux   (BusyBox: ps w))
+  USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+  root           1  0.0  0.0   2476  1428 ?        Ss   15:12   0:00 sleep 7200
+  root        3969  0.0  0.1  17468 16576 pts/1    Ss+  15:12   0:00 /bin/sh /w/first30.sh services
+  root        3981  0.0  0.1  17588 16248 pts/1    S+   15:12   0:00 /bin/sh /w/first30.sh services
+  root        3982  0.0  0.0  17472 15928 pts/1    S+   15:12   0:00 /bin/sh /w/first30.sh services
+  root        3986  0.0  0.0   2968  1956 pts/1    S+   15:12   0:00 sed -e s/[^[:print:][:blank:]]/?/g -e s/^==.*/.[1;36m&.[0m/ -e s/^-- .*/.[1m&.[0m/ -e s/^  ok
+  root        4179  0.0  0.0  17592 15356 pts/1    S+   15:12   0:00 /bin/sh /w/first30.sh services
+  root        4180  0.0  0.0   4288  3488 pts/1    S+   15:12   0:00 /bin/bash --norc --noprofile -c HISTFILE=; bind "set enable-bracketed-paste off" 2>/dev/null;
+  root        4303  0.1  0.1  17468 16576 pts/3    Ss+  15:13   0:00 /bin/sh /w/first30.sh findpass
+  root        4315  0.0  0.1  17520 16180 pts/3    S+   15:13   0:00 /bin/sh /w/first30.sh findpass
+  root        4316  0.0  0.0  17472 15928 pts/3    S+   15:13   0:00 /bin/sh /w/first30.sh findpass
+  root        4320  0.0  0.0   2836  1872 pts/3    S+   15:13   0:00 sed -e s/[^[:print:][:blank:]]/?/g -e s/^==.*/.[1;36m&.[0m/ -e s/^-- .*/.[1m&.[0m/ -e s/^  ok
+  root        4330  0.0  0.1  17468 16556 pts/0    Ss+  15:13   0:00 /bin/sh /w/first30.sh scout
+  root        4343  0.0  0.0  17480 15808 pts/0    S+   15:13   0:00 /bin/sh /w/first30.sh scout
+  root        4344  0.0  0.0  17472 15796 pts/0    S+   15:13   0:00 /bin/sh /w/first30.sh scout
+  root        4348  0.0  0.0   2836  1752 pts/0    S+   15:13   0:00 sed -e s/[^[:print:][:blank:]]/?/g -e s/^==.*/.[1;36m&.[0m/ -e s/^-- .*/.[1m&.[0m/ -e s/^  ok
+  root        4354  0.0  0.0  17604 16076 pts/0    S+   15:13   0:00 /bin/sh /w/first30.sh scout
+  root        4355  0.0  0.0   2484  1260 pts/0    S+   15:13   0:00 tee /root/bk/scout_94e7da2e5c96_1214-151328.txt
+  root        4374  0.0  0.0  17604 15156 pts/0    S+   15:13   0:00 /bin/sh /w/first30.sh scout
+  root        4375  0.0  0.0   3336  1944 pts/0    S+   15:13   0:00 grep -v -E [[:space:]]\[[^]]+\][[:space:]]*$
+  root        4376  0.0  0.0   4228  2512 pts/0    R+   15:13   0:00 ps aux
+  root        4377  0.0  0.0   2488  1444 pts/0    S+   15:13   0:00 head -45
+  root        4378  0.0  0.0   2488  1376 pts/0    S+   15:13   0:00 cut -c1-160
+  root        4379  0.0  0.0   2564   420 pts/0    R+   15:13   0:00 sed s/^/  /
+
+== Starts at boot
+   (by hand: depends on the device: see the list below)
+
+== Scheduled jobs
+   (by hand: crontab -l ; cat /etc/crontab ; ls /etc/cron.d /etc/crontabs /var/cron/tabs)
+
+== SSH keys that let someone in without a password
+   (by hand: find / -name 'authorized_keys*')
+
+== Firewall and port forwards (NAT)
+   (by hand: pfctl -sr / -sn (BSD), iptables -S / -t nat -S, nft list ruleset, uci show firewall)
+
+== Files changed in the last day
+   (by hand: find /etc /root /home /tmp -xdev -type f -mtime -1)
+  /etc/hosts
+  /etc/hostname
+  /etc/resolv.conf
+
+== Network setup
+   (by hand: ifconfig -a or ip addr ; netstat -rn or ip route)
+  eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+          inet 172.17.0.2  netmask 255.255.0.0  broadcast 172.17.255.255
+  lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
+          inet 127.0.0.1  netmask 255.0.0.0
+  Kernel IP routing table
+  Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface
+  0.0.0.0         172.17.0.1      0.0.0.0         UG        0 0          0 eth0
+  172.17.0.0      0.0.0.0         255.255.0.0     U         0 0          0 eth0
+
+== Your first 30 minutes on this slackware device (commands to type yourself)
+   Before anything: do NOT block the scoring engine or the Black Team box, and write down the default
+   settings you change. A router or firewall reset costs points (see your packet).
+  The main script works here: sh first30.sh all, then the hunt every 30 minutes.
+  Then write what you did: sh first30.sh note "..."  (or on paper, if this script cannot run here).
+
+Saved: /root/bk/scout_94e7da2e5c96_1214-151328.txt

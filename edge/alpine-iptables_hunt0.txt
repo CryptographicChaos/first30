@@ -1,0 +1,12 @@
+== What changed on 30952c10ee3d since snap-20261214-143700     14:37:00
+   + is new since then, - is gone since then
+[ok] Accounts and passwords: the same
+[ok] SSH keys (log in with no password): the same
+[ok] Firewall rules: the same
+[ok] Port forwards and address rewrites: the same
+[ok] Routes: the same
+[ok] Open ports on the router itself: the same
+[ok] Timed jobs and start-up scripts: the same
+[ok] Configuration files: the same
+
+Nothing changed. Run this again every 30 minutes.

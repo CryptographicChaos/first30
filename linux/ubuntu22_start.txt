@@ -1,0 +1,8 @@
+Unable to find image 'ubuntu:22.04' locally
+22.04: Pulling from library/ubuntu
+ba082564e660: Pulling fs layer
+ba082564e660: Download complete
+ba082564e660: Pull complete
+Digest: sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+Status: Downloaded newer image for ubuntu:22.04
+2b112a670f13debc61527b466e5348193ba7fefb550376a85810e74df73519ff

@@ -1,0 +1,6 @@
+== Logs on 2d1ca3c36999, the most important first. Reading them...
+
+  1  OUR OWN NOTES: what the team changed and when   (1 lines)
+       tells our changes apart from theirs
+
+Number to read one, A for all of them in this order, Enter to go back:

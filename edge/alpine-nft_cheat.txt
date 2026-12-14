@@ -1,0 +1,36 @@
+
+== Cheat sheet for 6f95212c6ee8 (Alpine Linux v3.22, firewall: nft)
+   Only commands this router has are listed.
+   1  Look around: what it is, who is on it
+   2  Accounts, passwords and keys
+   3  Firewall and port forwards
+   4  Network, routes, other machines
+   5  Logs
+   6  Save the configuration and put it back
+   7  LOCKED OUT: get back in at the console
+Topic number (Enter goes back): 3
+
+  1  nft list ruleset
+        every rule
+  2  nft -a list ruleset
+        every rule with its handle number (needed to delete one)
+  3  nft list ruleset > /root/nft.before
+        save a copy BEFORE changing anything
+  4  nft insert rule <family> <table> <chain> ip saddr <scoring address> accept
+        allow the scoring engine first (names as nft list ruleset shows them)
+  5  nft delete rule <family> <table> <chain> handle <number>
+        delete one rule
+  6  sh edge30.sh block <bad address>
+        this script: block it the way this router does it
+Number of a command to get it ready in a shell (Enter goes back): 
+
+== Cheat sheet for 6f95212c6ee8 (Alpine Linux v3.22, firewall: nft)
+   Only commands this router has are listed.
+   1  Look around: what it is, who is on it
+   2  Accounts, passwords and keys
+   3  Firewall and port forwards
+   4  Network, routes, other machines
+   5  Logs
+   6  Save the configuration and put it back
+   7  LOCKED OUT: get back in at the console
+Topic number (Enter goes back): 

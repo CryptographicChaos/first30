@@ -1,0 +1,6 @@
+== The firewall on 87b11919c7da (nft)
+-- Firewall and port forwards in the configuration   (by hand: show firewall ; show nat destination rules)
+  [!] NO firewall or NAT in the configuration: everything is passed.
+
+Read it like this: a forward to port 22, 23, 80, 443 or 3389 of an inside box is a way in from outside. Is it in the packet?
+A pass or ACCEPT rule from anywhere to anywhere near the top makes every rule under it useless.

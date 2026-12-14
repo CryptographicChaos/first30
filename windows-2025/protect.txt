@@ -1,0 +1,5 @@
+first30.ps1  host=runnervm97w80  role=server  mode=protect  vault=C:\ProgramData\bk
+
+==== protected addresses (block and kick never touch these) ====
+  None yet. Add the scoring engine and the Black Team box from the packet: first30.ps1 protect -Ip <address>,<address>
+  Why: a block that hits the scoring engine fails every check (rule 4.11). Touching the Black Team box can lock a team out.

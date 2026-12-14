@@ -1,0 +1,23 @@
+first30.ps1  host=runnervm97w80  role=server  mode=c2  vault=C:\ProgramData\bk
+
+==== Connections out of this box right now (T1071; for a 30-second watch use menu 3 or: first30.ps1 c2) ====
+Program                      PID To                     Marked                         Path                                                                                                     
+-------                      --- --                     ------                         ----                                                                                                     
+provjobd.exe3304482175      1756 140.82.112.24:443      user-or-temp-folder not-signed C:\Users\RUNNER~1\AppData\Local\Temp\provjobd.exe3304482175                                              
+Runner.Listener.exe         3220 20.85.130.105:443 (x2) not-signed                     C:\actions-runner\cached\2.338.2\bin\Runner.Listener.exe                                                 
+Runner.Worker.exe           2552 20.85.130.105:443      not-signed                     C:\actions-runner\cached\2.338.2\bin\Runner.Worker.exe                                                   
+Runner.Worker.exe           2552 140.82.112.22:443      not-signed                     C:\actions-runner\cached\2.338.2\bin\Runner.Worker.exe                                                   
+WaAppAgent.exe              3920 168.63.129.16:32526                                   C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_210357\WaAppAgent.exe                               
+WindowsAzureGuestAgent.exe  3864 168.63.129.16:80                                      C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_210357\WindowsAzureGuestAgent.exe                   
+WindowsAzureGuestAgent.exe  3864 168.63.129.16:32526                                   C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_210357\WindowsAzureGuestAgent.exe                   
+StartMenuExperienceHost.exe 7572 52.110.2.19:443                                       C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe
+svchost.exe                 3888 20.59.87.226:443 (x2)                                 C:\Windows\system32\svchost.exe                                                                          
+MpDefenderCoreService.exe   3900 52.123.248.78:443                                                                                                                                              
+StartMenuExperienceHost.exe 7572 52.110.2.71:443                                       C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe
+  Next: write down the program, address and time. Save the program (evidence), then block the address (menu 8).
+
+==== c2: who keeps calling out? watching for 30 seconds... ====
+[ok] nothing kept opening new connections to the same place
+
+Write down the time, the program and the address first: that is your incident report.
+Save the program (menu 5), then cut the address off, in and out (menu 8, or: first30.ps1 block -Ip <address>)

@@ -1,0 +1,100 @@
+
+== Cheat sheet for 2d1ca3c36999: Fedora Linux 45 (Container Image)
+  This box: services by an old-style init, packages by dnf.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):
+14
+== LOCKED OUT: get a root shell with no password, then set a new one
+This works on a box you can reach on its console (Proxmox, the keyboard). It reboots
+the box, so its services are down for a minute or two. Tell your lead first.
+
+A. Still have another way in? Try these first (no reboot):
+     sudo -i           you know YOUR password and you are in sudo or wheel
+     run0              newer systemd boxes (Arch, Fedora): asks for YOUR password
+     doas -s           Alpine and BSD boxes
+     su -              you know root's password
+     ssh root@<box>    from a box whose key is in /root/.ssh/authorized_keys here
+
+B. The GRUB way (most Linux boxes):
+  1. Reboot. When the GRUB menu shows, press  e  on the first line.
+     No menu? Hold Shift, or tap Esc, right after it powers on.
+  2. Find the line that starts with  linux  . Go to the END of that line.
+  3. Add a space, then:    rw init=/bin/bash
+     (Alpine or another BusyBox box:   rw init=/bin/sh )
+  4. Press Ctrl+X (or F10). It boots to a # prompt. No password is asked.
+  5. Type:    mount -o remount,rw /
+-- lines 1 to 19 of 58.  Enter = next screen,  b = back,  q = stop --
+
+  6. Type:    passwd root          (or: passwd <name>)
+     A locked account also needs:  passwd -u <name>
+  7. Red Hat family only (Rocky, Alma, Fedora, CentOS):    touch /.autorelabel
+  8. Type:    sync
+  9. Type:    reboot -f
+ 10. Log in with the new password. Then find out HOW you were locked out: menu S, choice 8.
+
+C. When B does not work, change what you add in step 3:
+     rd.break                       Red Hat family. Then type, one line at a time:
+                                      mount -o remount,rw /sysroot
+                                      chroot /sysroot
+                                      passwd root
+                                      touch /.autorelabel
+                                      exit
+                                      exit
+     systemd.unit=emergency.target  a root shell early in boot (asks for root's password
+                                    unless root is locked)
+     systemd.debug-shell=1          boots normally, and Ctrl+Alt+F9 is a root shell with
+-- lines 20 to 37 of 58.  Enter = next screen,  b = back,  q = stop --
+
+                                    NO password. Remove it at the next boot: it is a back door.
+     single     (or just: 1)        old boxes: single-user mode
+
+D. GRUB itself asks for a password, or the disk has no working boot files:
+     Boot the VM from a live or install ISO (Proxmox: Hardware, CD/DVD, then Options, Boot Order).
+     Then:   mount /dev/<root partition> /mnt
+             chroot /mnt
+             passwd root
+             exit
+             reboot
+
+E. FreeBSD and FreeNAS:
+     At the boot menu choose Single User. Press Enter for /bin/sh. Then:
+             mount -u /
+             mount -a
+             passwd root
+             exit
+     With a ZFS root, before passwd:   zfs set readonly=off <pool>/ROOT/default ; zfs mount -a
+
+-- lines 38 to 56 of 58.  Enter = next screen,  b = back,  q = stop --
+
+In the real world this is why servers get a GRUB password and an encrypted disk:
+anyone at the console can do all of the above.
+-- end (58 lines).  Enter = done,  b = back one screen --
+
+
+== Cheat sheet for 2d1ca3c36999: Fedora Linux 45 (Container Image)
+  This box: services by an old-style init, packages by dnf.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):
+

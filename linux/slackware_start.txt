@@ -1,0 +1,9 @@
+Unable to find image 'vbatts/slackware:15.0' locally
+15.0: Pulling from vbatts/slackware
+ce45f1b6372c: Pulling fs layer
+ce45f1b6372c: Verifying Checksum
+ce45f1b6372c: Download complete
+ce45f1b6372c: Pull complete
+Digest: sha256:93515a709cf6f12ca093f728b3716afad40b9ed92198feb439e939e6859e0df7
+Status: Downloaded newer image for vbatts/slackware:15.0
+94e7da2e5c962d48f7fcb61b1e575e1580b8af93af3179e72fddc8f70a35ac9c

@@ -1,0 +1,17 @@
+== freebsd: FreeBSD 15.2-RELEASE     2026-12-14 14:38:13 UTC
+  kind of device: bsd     its firewall: pf     this script saves into: /root/edge30
+  kernel: FreeBSD 15.2-RELEASE     up: 16 secs
+
+-- Addresses of this router   (by hand: ifconfig)
+  vtnet0:   192.168.122.10
+
+-- The way out   (by hand: netstat -rn)
+  default gateway: 192.168.122.2 
+  it passes traffic between its networks: NO. If boxes behind it lost the outside, this is why.
+  name servers: 192.168.122.3 
+
+-- Logged in right now   (by hand: who)
+  root             ttyv0        Dec 14 14:37 
+  you are connected from: 192.168.122.2
+
+-- No saved configuration yet. Do menu 2 before you change anything.

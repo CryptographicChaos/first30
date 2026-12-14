@@ -1,0 +1,5 @@
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+sh -n ok
+dash -n ok
+bash -n ok

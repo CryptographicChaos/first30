@@ -1,0 +1,10 @@
+
+== Users and groups on ip-10-0-141-11
+   1  One account: look at it, lock it, take away its keys, or REMOVE it with its files
+   2  Unlock an account, or set a new password for it
+   3  Admin groups: who is in sudo, wheel, docker and the like; take someone out
+   4  Any group: see its members, take someone out, or delete the group
+   5  What is new: accounts and groups that were not there at the start
+   Enter  back to the menu
+
+Pick one:

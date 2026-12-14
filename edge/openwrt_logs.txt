@@ -1,0 +1,60 @@
+== Logs on OpenWrt, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed   (1 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES: last changed first   (7 lines)
+       OpenWrt keeps no change log, so the file times are the record
+  3  FIREWALL: what it dropped or logged   (1 lines)
+       who is knocking, on which port (only when the rules log)
+  4  DHCP and DNS: which machines asked for an address or a name   (37 lines)
+       a machine you do not know that got an address is on your network
+  5  LINKS AND ROUTING: links up or down, gateways, daemons   (12 lines)
+       explains an outage that is not an attack
+  6  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  7  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  8  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: A
+=================== LOGINS: who got in and who failed
+   a guessed password or a stolen key shows here first. Accepted = they are in.
+Mon Dec 14 14:40:37 2026 authpriv.info dropbear[708]: Not backgrounding
+
+=================== SETTINGS FILES: last changed first
+   OpenWrt keeps no change log, so the file times are the record
+-rw-r--r--    1 root     root          3126 Dec 14 14:41 firewall
+-rw-r--r--    1 root     root           905 Dec 14 14:40 attendedsysupgrade
+-rw-------    1 root     root          1096 Dec 14 14:40 dhcp
+-rw-------    1 root     root           434 Dec 14 14:40 network
+-rw-------    1 root     root           382 Dec 14 14:40 system
+-rw-------    1 root     root           286 Oct 31 22:44 dropbear
+-rw-------    1 root     root           167 Oct 31 22:44 rpcd
+
+=================== FIREWALL: what it dropped or logged
+   who is knocking, on which port (only when the rules log)
+Mon Dec 14 14:40:37 2026 authpriv.info dropbear[708]: Not backgrounding
+
+=================== DHCP and DNS: which machines asked for an address or a name
+   a machine you do not know that got an address is on your network
+Mon Dec 14 14:40:37 2026 user.notice dnsmasq: DNS rebinding protection is activ
+e, will discard upstream RFC1918 responses!
+-- line 22 of 270.   Enter = next screen   B = back   Q = stop -- q
+
+  1  LOGINS: who got in and who failed   (1 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES: last changed first   (7 lines)
+       OpenWrt keeps no change log, so the file times are the record
+  3  FIREWALL: what it dropped or logged   (1 lines)
+       who is knocking, on which port (only when the rules log)
+  4  DHCP and DNS: which machines asked for an address or a name   (37 lines)
+       a machine you do not know that got an address is on your network
+  5  LINKS AND ROUTING: links up or down, gateways, daemons   (12 lines)
+       explains an outage that is not an attack
+  6  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  7  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  8  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 

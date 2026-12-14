@@ -1,0 +1,7 @@
+first30.ps1  host=runnervm7itno  role=server  mode=decoy  vault=C:\ProgramData\bk
+
+==== decoys (extra bait files; you can plant several) ====
+  None planted.
+  Plant one: first30.ps1 decoy -Path C:\Users\Public\Documents\<a believable name> [-Text admin]
+  -Text admin writes a fake remote-admin tool config instead of an old service login.
+  Why: red team's scripts search for files with passwords in them. Reading a decoy costs them time and tells you they are here, with the account and program they used.

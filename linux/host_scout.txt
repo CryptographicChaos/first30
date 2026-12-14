@@ -1,0 +1,168 @@
+== Scout report for ip-10-0-141-11: a linux device   Mon Dec 14 14:38:53 UTC 2026
+   Read only. For devices the main checks were not built for. Every section shows its plain command,
+   so you can run it yourself on the next odd device.
+
+== What is this device
+   (by hand: uname -a ; cat /etc/*release)
+  Linux ip-10-0-141-11 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+  PRETTY_NAME="Ubuntu 24.04.5 LTS"
+  NAME="Ubuntu"
+  VERSION_ID="24.04"
+  VERSION="24.04.5 LTS (Noble Numbat)"
+  VERSION_CODENAME=noble
+  ID=ubuntu
+  ID_LIKE=debian
+  HOME_URL="https://www.ubuntu.com/"
+  tools here: ss netstat ps lsof iptables nft systemctl journalctl sha256sum python3 busybox 
+
+== Accounts: root-level ones, and every account that can log in
+   (by hand: awk -F: '$3 == 0' /etc/passwd ; grep -v -E 'nologin|false' /etc/passwd)
+  root-level: root
+  can log in: ubuntu (/bin/bash)
+  can log in: postgres (/bin/bash)
+  can log in: runner (/bin/bash)
+
+== Listening ports (what can be reached from the network)
+   (by hand: sockstat -4l (BSD), ss -tulnp, or netstat -an | grep LISTEN)
+  Netid State  Recv-Q Send-Q       Local Address:Port Peer Address:PortProcess                                   
+  udp   UNCONN 0      0               127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=16))
+  udp   UNCONN 0      0            127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=14))
+  udp   UNCONN 0      0      10.0.141.11%enp39s0:68        0.0.0.0:*    users:(("systemd-network",pid=892,fd=21))
+  udp   UNCONN 0      0                127.0.0.1:323       0.0.0.0:*    users:(("chronyd",pid=1167,fd=5))        
+  udp   UNCONN 0      0                    [::1]:323          [::]:*    users:(("chronyd",pid=1167,fd=6))        
+  tcp   LISTEN 0      4096               0.0.0.0:22        0.0.0.0:*    users:(("systemd",pid=1,fd=143))         
+  tcp   LISTEN 0      4096            127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=17))
+  tcp   LISTEN 0      4096         127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=713,fd=15))
+  tcp   LISTEN 0      4096                  [::]:22           [::]:*    users:(("systemd",pid=1,fd=144))         
+
+== Running programs
+   (by hand: ps aux   (BusyBox: ps w))
+  USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+  root           1  1.3  0.0  22700 14008 ?        Ss   14:36   0:02 /sbin/init
+  root         465  0.1  0.1  83236 17760 ?        S<s  14:36   0:00 /usr/lib/systemd/systemd-journald
+  root         518  0.0  0.2 305472 43804 ?        SLsl 14:36   0:00 /sbin/multipathd -d -s
+  root         523  0.1  0.0  29312  8440 ?        Ss   14:36   0:00 /usr/lib/systemd/systemd-udevd
+  systemd+     713  0.0  0.0  21484 12868 ?        Ss   14:36   0:00 /usr/lib/systemd/systemd-resolved
+  root         790  0.0  0.0   8496  5112 ?        Ss   14:36   0:00 /usr/sbin/haveged --Foreground --verbose=1
+  systemd+     892  0.0  0.0  22432 10056 ?        Ss   14:36   0:00 /usr/lib/systemd/systemd-networkd
+  root         980  0.0  0.0   2732  2076 ?        Ss   14:36   0:00 /usr/sbin/acpid
+  root         983  0.0  0.0   7236  2888 ?        Ss   14:36   0:00 /usr/sbin/cron -f -P
+  message+     984  0.0  0.0   9808  5592 ?        Ss   14:36   0:00 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-o
+  root         989  0.0  0.0  91256  4700 ?        Ssl  14:36   0:00 /usr/sbin/irqbalance
+  root         991  0.0  0.1  32552 20888 ?        Ss   14:36   0:00 /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+  root         992  0.0  0.3 295396 48904 ?        Ss   14:36   0:00 php-fpm: master process (/etc/php/8.3/fpm/php-fpm.conf)
+  polkitd      996  0.0  0.0 424648 10176 ?        Ssl  14:36   0:00 /usr/lib/polkit-1/polkitd --no-debug
+  root         999  0.2  0.2 2002608 45676 ?       Ssl  14:36   0:00 /usr/lib/snapd/snapd
+  root        1006  0.0  0.0  18960  9944 ?        Ss   14:36   0:00 /usr/lib/systemd/systemd-logind
+  root        1012  0.0  0.0 518196 13912 ?        Ssl  14:36   0:00 /usr/libexec/udisks2/udisksd
+  root        1023  0.0  0.0   6160  2220 ttyS0    Ss+  14:36   0:00 /sbin/agetty -o -p -- \u --keep-baud 115200,57600,38400,9600 - vt220
+  root        1068  0.0  0.0   6116  2104 tty1     Ss+  14:36   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+  syslog      1100  0.0  0.0 230716  6328 ?        Ssl  14:36   0:00 /usr/sbin/rsyslogd -n -iNONE
+  runner      1118  0.0  0.0  20276 11656 ?        Ss   14:36   0:00 /usr/lib/systemd/systemd --user
+  root        1121  0.0  0.2 2027680 43712 ?       Ssl  14:36   0:00 /usr/bin/containerd
+  runner      1136  0.0  0.0  21184  3676 ?        S    14:36   0:00 (sd-pam)
+  _chrony     1167  0.0  0.0  27608  3944 ?        S    14:36   0:00 /usr/sbin/chronyd -F 1
+  root        1177  0.0  0.0 350940 12916 ?        Ssl  14:36   0:00 /usr/sbin/ModemManager
+  _chrony     1178  0.0  0.0  11088  2432 ?        S    14:36   0:00 /usr/sbin/chronyd -F 1
+  root        1398  0.1  0.4 2045168 72680 ?       Ssl  14:36   0:00 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+  www-data    1406  0.0  0.1 295896 19740 ?        S    14:36   0:00 php-fpm: pool www
+  www-data    1407  0.0  0.1 295896 19736 ?        S    14:36   0:00 php-fpm: pool www
+  runner      1924  0.0  0.1 1271044 17420 ?       Ssl  14:36   0:00 /opt/hca/hosted-compute-agent
+  root        1962  0.0  0.0  17152  7284 ?        S    14:36   0:00 sudo -n PROVJOBD_E2E=1 /tmp/provjobd3185178159
+  root        1965  0.5  0.7 1440016 116000 ?      Sl   14:36   0:00 /tmp/provjobd3185178159
+  runner      1978  0.8  0.6 274346320 99876 ?     Sl   14:36   0:01 /home/runner/actions-runner/cached/2.338.2/bin/Runner.Listener run
+  runner      1999  1.7  0.8 274420772 141032 ?    Sl   14:36   0:02 /home/runner/actions-runner/cached/2.338.2/bin/Runner.Worker spawnclient 142 145
+  runner      2136  0.0  0.0   7756  3612 ?        S    14:36   0:00 /usr/bin/bash -e /home/runner/work/_temp/0d72d427-f136-499f-a3fb-75709c03ea82.sh
+  runner      2137  0.0  0.0   7888  3624 ?        S    14:36   0:00 bash t/nix.sh out
+  runner      5720 20.0  0.0  19828 11172 ?        S    14:38   0:00 python3 /home/runner/work/first30/first30/t/ptyrun.py  sudo sh /home/runner/work/first30/firs
+  root        5721  0.0  0.0  17160  7300 pts/0    Ss+  14:38   0:00 sudo sh /home/runner/work/first30/first30/first30.sh scout
+  root        5722  0.0  0.0  17160  2660 pts/1    Ss   14:38   0:00 sudo sh /home/runner/work/first30/first30/first30.sh scout
+  root        5723  0.0  0.0   4980  4208 pts/1    S+   14:38   0:00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root        5728  0.0  0.0   4980  3304 pts/1    S+   14:38   0:00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root        5729  0.0  0.0   4980  3240 pts/1    S+   14:38   0:00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root        5731  0.0  0.0   3616  2088 pts/1    S+   14:38   0:00 sed s/[^[:print:][:blank:]]/?/g
+  root        5736  0.0  0.0   4980  3436 pts/1    S+   14:38   0:00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+
+== Starts at boot
+   (by hand: depends on the device: see the list below)
+  snap-core22-3129.mount                 enabled enabled
+  snap-snapd-28332.mount                 enabled enabled
+  acpid.path                             enabled enabled
+  apport-autoreport.path                 enabled enabled
+  tpm-udev.path                          enabled enabled
+  apparmor.service                       enabled enabled
+  blk-availability.service               enabled enabled
+  chrony.service                         enabled enabled
+  cloud-config.service                   enabled enabled
+  cloud-final.service                    enabled enabled
+  cloud-init-local.service               enabled enabled
+  cloud-init.service                     enabled enabled
+  configure-dm-snapshot-growpart.service enabled enabled
+  console-setup.service                  enabled enabled
+  containerd.service                     enabled enabled
+  cron.service                           enabled enabled
+  dmesg.service                          enabled enabled
+  docker.service                         enabled enabled
+  e2scrub_reap.service                   enabled enabled
+  finalrd.service                        enabled enabled
+  getty@.service                         enabled enabled
+  grub-common.service                    enabled enabled
+  grub-initrd-fallback.service           enabled enabled
+  haveged.service                        enabled enabled
+  hibinit-agent.service                  enabled enabled
+  hosted-compute-agent.service           enabled enabled
+  initialize-volume.service              enabled enabled
+  irqbalance.service                     enabled enabled
+  keyboard-setup.service                 enabled enabled
+  lvm2-monitor.service                   enabled enabled
+  ModemManager.service                   enabled enabled
+  multipathd.service                     enabled enabled
+  networkd-dispatcher.service            enabled enabled
+  open-iscsi.service                     enabled enabled
+  open-vm-tools.service                  enabled enabled
+  php8.3-fpm.service                     enabled enabled
+  podman-auto-update.service             enabled enabled
+  podman-clean-transient.service         enabled enabled
+  podman-restart.service                 enabled enabled
+  podman.service                         enabled enabled
+  total 184
+  drwxr-xr-x   2 root root  4096 Nov 29 23:08 .
+  drwxr-xr-x 137 root root 12288 Dec 14 14:36 ..
+  -rwxr-xr-x   1 root root  2269 Nov 28  2023 acpid
+  -rwxr-xr-x   1 root root  2489 Mar 18  2024 apache-htcacheclean
+  -rwxr-xr-x   1 root root  8139 Mar 18  2024 apache2
+  -rwxr-xr-x   1 root root  3740 Sep 18 17:52 apparmor
+  -rw-r--r--   1 root root  2275 Jul 29 14:09 apport
+  -rwxr-xr-x   1 root root  1897 Nov 14  2023 chrony
+  -rwxr-xr-x   1 root root  1235 Feb 26  2024 console-setup.sh
+  -rwxr-xr-x   1 root root  3103 Feb 27  2024 cron
+  -rwxr-xr-x   1 root root   937 Jun  5  2024 cryptdisks
+  -rwxr-xr-x   1 root root   896 Jun  5  2024 cryptdisks-early
+  -rwxr-xr-x   1 root root  3152 Dec  5  2023 dbus
+  -rwxr-xr-x   1 root root  2946 Mar 25  2025 docker
+  -rwxr-xr-x   1 root root   734 Nov  7  2024 fio
+  -rwxr-xr-x   1 root root   985 Mar 17  2025 grub-common
+  -rwxr-xr-x   1 root root  2363 Aug 18  2021 haveged
+  -rwxr-xr-x   1 root root  1677 Nov 20  2023 hibagent
+  -rwxr-xr-x   1 root root  2638 Mar 14  2024 irqbalance
+  -rwxr-xr-x   1 root root  1511 Jul  3 09:01 iscsid
+  -rwxr-xr-x   1 root root  1482 Feb 26  2024 keyboard-setup.sh
+  -rwxr-xr-x   1 root root  2043 Apr 18  2024 kmod
+  -rwxr-xr-x   1 root root  5607 Nov 18  2025 mysql
+  -rwxr-xr-x   1 root root  4579 Nov 30  2023 nginx
+  -rwxr-xr-x   1 root root  2472 Jul  3 09:01 open-iscsi
+  -rwxr-xr-x   1 root root  1846 Mar  9  2026 open-vm-tools
+  -rwxr-xr-x   1 root root  4294 Nov 18 23:42 php8.3-fpm
+  -rwxr-xr-x   1 root root  1386 Mar 21  2024 plymouth
+  -rwxr-xr-x   1 root root   760 Mar 21  2024 plymouth-log
+
+== Scheduled jobs
+   (by hand: crontab -l ; cat /etc/crontab ; ls /etc/cron.d /etc/crontabs /var/cron/tabs)
+  SHELL=/bin/sh
+  17 *	* * *	root	cd / && run-parts --report /etc/cron.hourly
+  25 6	* * *	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.daily; }
+  47 6	* * 7	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.weekly; }
+  52 6	1 * *	root	test -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.monthly; }
+
+== SSH keys that let someone in without a password
+   (by hand: find / -name 'authorized_keys*')

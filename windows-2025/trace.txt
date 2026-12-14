@@ -1,0 +1,2 @@
+first30.ps1  host=runnervm97w80  role=server  mode=trace  vault=C:\ProgramData\bk
+[!] Usage: first30.ps1 trace -Ip <IPv4 address>

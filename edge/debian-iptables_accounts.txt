@@ -1,0 +1,20 @@
+== Who can log in to 9724df8e7f56
+-- Accounts with root power (uid 0). Only root (and toor on BSD) belong here.  
+ (by hand: awk -F: '$3 == 0' /etc/passwd)
+  root
+-- Accounts with a login shell
+  root   uid 0   /bin/bash
+  f30bad   uid 1000   /bin/sh
+-- Password state (the passwords themselves are never shown)
+  no account has a password set (or the password file could not be read)
+  every other account cannot log in with a password
+-- Admin groups
+  sudo:x:27:
+  operator:x:37:
+-- SSH keys: each one logs in with NO password. The name at the end of a key pr
+oves nothing.
+  /root/.ssh/authorized_keys: lyNotARealKey000 planted@test
+
+   1  Set a new password for an account   CHANGES (the router's own password prompt; typed hidden)
+   Enter  nothing
+Choice: 

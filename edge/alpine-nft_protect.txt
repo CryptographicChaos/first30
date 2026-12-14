@@ -1,0 +1,4 @@
+== Protect an address: the scoring engine, the black team box, your own jump box
+   A protected address is never blocked by this script, and is allowed first where the script can add the rule.
+  198.51.100.9: on the list, and an allow rule for it is now FIRST (to the router, and through it both ways).
+  This is live now, in a table of its own (inet edge30). It is gone after a reboot.

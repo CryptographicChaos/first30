@@ -1,0 +1,40 @@
+== Logs on 9724df8e7f56, the most important first. Reading them...
+
+  1  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  2  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  3  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: A
+=================== SETTINGS FILES in /etc: last changed first
+   a file changed during the game that we did not touch
+total 348
+-rw-r--r-- 1 root root      20 Dec 14 14:39 subgid
+-rw-r--r-- 1 root root      20 Dec 14 14:39 subuid
+-rw-r----- 1 root shadow   375 Dec 14 14:39 gshadow
+-rw-r--r-- 1 root root     449 Dec 14 14:39 group
+-rw-r----- 1 root shadow   502 Dec 14 14:39 shadow
+-rw-r--r-- 1 root root     880 Dec 14 14:39 passwd
+-rw-r--r-- 1 root root    6915 Dec 14 14:39 ld.so.cache
+drwxr-xr-x 4 root root    4096 Dec 14 14:39 iproute2
+drwxr-xr-x 1 root root    4096 Dec 14 14:39 alternatives
+-rw-r--r-- 1 root root    6349 Dec 14 14:39 ca-certificates.conf
+drwxr-xr-x 1 root root    4096 Dec 14 14:39 pam.d
+drwxr-xr-x 1 root root    4096 Dec 14 14:39 security
+drwxr-xr-x 4 root root    4096 Dec 14 14:39 ssl
+-rw-r--r-- 1 root root      60 Dec 14 14:39 networks
+drwxr-xr-x 1 root root    4096 Dec 14 14:39 rcS.d
+drwxr-xr-x 2 root root    4096 Dec 14 14:39 sysctl.d
+drwxr-xr-x 1 root root    4096 Dec 14 14:39 init.d
+drwxr-xr-x 2 root root    4096 Dec 14 14:39 ldap
+drwxr-xr-x 3 root root    4096 Dec 14 14:39 ca-certificates
+-- line 22 of 83.   Enter = next screen   B = back   Q = stop -- q
+
+  1  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  2  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  3  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 

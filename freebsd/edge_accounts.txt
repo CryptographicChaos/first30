@@ -1,0 +1,22 @@
+== Who can log in to freebsd
+-- Accounts with root power (uid 0). Only root (and toor on BSD) belong here.  
+ (by hand: awk -F: '$3 == 0' /etc/passwd)
+  root
+  toor
+-- Accounts with a login shell
+  root   uid 0   /bin/sh
+  uucp   uid 66   /usr/local/libexec/uucp/uucico
+-- Password state (the passwords themselves are never shown)
+  no account has a password set (or the password file could not be read)
+  every other account cannot log in with a password
+-- Admin groups
+  wheel:*:0:root
+  operator:*:5:root
+-- SSH keys: each one logs in with NO password. The name at the end of a key pr
+oves nothing.
+  /root/.ssh/authorized_keys: C/iPaP4HSZhzWtRV runner@runnervm5g69j
+  /root/.ssh/authorized_keys: C/iPaP4HSZhzWtRV runner@runnervm5g69j
+
+   1  Set a new password for an account   CHANGES (the router's own password prompt; typed hidden)
+   Enter  nothing
+Choice: 

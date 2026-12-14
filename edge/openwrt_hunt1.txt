@@ -1,0 +1,68 @@
+== What changed on OpenWrt since snap-20261214-144057     14:41:00
+   + is new since then, - is gone since then
+
+[!] Accounts and passwords: CHANGED
+    + account f30bad uid 0 shell /bin/ash
+
+[!] SSH keys (log in with no password): CHANGED
+    + /etc/dropbear/authorized_keys: lyNotARealKey000 planted@test
+
+[!] Firewall rules: CHANGED
+    + firewall.@rule[0].name='edge30-block-to-203.0.113.77'
+    + firewall.@rule[0].target='DROP'
+    + firewall.@rule[0].src='*'
+    + firewall.@rule[0].dest='*'
+    + firewall.@rule[0].dest_ip='203.0.113.77'
+    + firewall.@rule[1].name='edge30-block-fwd-203.0.113.77'
+    + firewall.@rule[1].target='DROP'
+    + firewall.@rule[1].src='*'
+    + firewall.@rule[1].dest='*'
+    + firewall.@rule[1].src_ip='203.0.113.77'
+    + firewall.@rule[2].name='edge30-block-in-203.0.113.77'
+    + firewall.@rule[2].target='DROP'
+    + firewall.@rule[2].src='*'
+    + firewall.@rule[2].src_ip='203.0.113.77'
+    + firewall.@rule[3].name='edge30-allow-to-198.51.100.9'
+    + firewall.@rule[3].src='*'
+    + firewall.@rule[3].dest='*'
+    + firewall.@rule[3].dest_ip='198.51.100.9'
+    + firewall.@rule[4].name='edge30-allow-fwd-198.51.100.9'
+    + firewall.@rule[4].src='*'
+    + firewall.@rule[4].dest='*'
+    + firewall.@rule[4].src_ip='198.51.100.9'
+    + firewall.@rule[5].name='edge30-allow-in-198.51.100.9'
+    + firewall.@rule[5].src='*'
+    + firewall.@rule[5].src_ip='198.51.100.9'
+    + firewall.@rule[6].name='Allow-DHCP-Renew'
+    + firewall.@rule[6].proto='udp'
+    + firewall.@rule[6].dest_port='68'
+    + firewall.@rule[6].family='ipv4'
+    + firewall.@rule[7].name='Allow-Ping'
+    + firewall.@rule[7].proto='icmp'
+    + firewall.@rule[7].icmp_type='echo-request'
+    + firewall.@rule[7].family='ipv4'
+    + firewall.@rule[8].name='Allow-IGMP'
+    + firewall.@rule[8].proto='igmp'
+    + firewall.@rule[8].family='ipv4'
+    + firewall.@rule[9]=rule
+    + firewall.@rule[9].name='Allow-DHCPv6'
+    + firewall.@rule[9].src='wan'
+    + firewall.@rule[9].proto='udp'
+    ... more. The full lists are in /root/edge30/snap-20261214-144057/facts and menu 5.
+
+[!] Port forwards and address rewrites: CHANGED
+    + firewall.@redirect[0]=redirect
+    + firewall.@redirect[0].name='planted'
+    + firewall.@redirect[0].src='wan'
+    + firewall.@redirect[0].src_dport='2222'
+    + firewall.@redirect[0].dest='lan'
+    + firewall.@redirect[0].dest_ip='192.168.1.9'
+    + firewall.@redirect[0].dest_port='22'
+    + firewall.@redirect[0].target='DNAT'
+[ok] Routes: the same
+[ok] Open ports on the router itself: the same
+[ok] Timed jobs and start-up scripts: the same
+[ok] Configuration files: the same
+
+4 kinds of change. For each one: did we do it (menu N shows our notes)? If not, write down the time,
+tell your lead, and put it back (menu 11, or by hand). A changed password mark means someone set a new password.

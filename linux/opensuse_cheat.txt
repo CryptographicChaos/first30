@@ -1,0 +1,70 @@
+
+== Cheat sheet for 2737293f8730: openSUSE Leap 15.6
+  This box: services by an old-style init, packages by zypper.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):
+1
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  cat /etc/passwd   every account. 3rd field 0 = root power; last field = i
+   2  awk -F: '$3 == 0' /etc/passwd   accounts with root power (should be root 
+   3  awk -F: '$2 == "" {print $1}' /etc/shadow   accounts with NO password at 
+   4  su -   become root (asks for ROOT's password, not yours)
+   5  grep -v -E 'nologin|false' /etc/passwd   accounts that can log in
+   6  passwd <name>   set a new password (scored account: file a PCR first)
+   7  passwd -S <name>   password state: P set, L locked, NP none
+   8  usermod -L <name>   lock the password
+   9  chage -E 0 <name>   expire the account: also stops SSH key logins
+  10  usermod -U <name> ; chage -E -1 <name>   undo the lock and the expiry
+  11  usermod -s /usr/sbin/nologin <name>   take away its shell
+  12  gpasswd -d <name> <group>   take an account out of a group
+  13  usermod -aG <group> <name>   add an account to a group
+  14  useradd -m -s /bin/bash <name>   new account with a home folder
+  15  userdel -r <name>   REMOVE an account and its home (last resort: lock fir
+  16  grep -E '^(sudo|wheel|admin|adm|docker|lxd|disk|shadow):' /etc/group   wh
+  17  faillock --user <name> --reset   clear a lockout from wrong passwords
+  18  chage -l <name>   when its password and the account expire
+  19  passwd -l root   CAUTION: locks root's password. Only after your own admi
+Type a NUMBER and press Enter.   Enter = more (19 of 23 shown).   0 = cancel.
+
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+  20  grep -rn -E 'pam_permit|pam_exec|pam_script' /etc/pam.d   login rules. pa
+  21  lastlog | grep -v Never   the last login of each account
+  22  sh first30.sh findpass   this script: files that still hold a password in
+  23  last -n 20   the last 20 logins
+Type a NUMBER and press Enter.   Enter = back to the top.   0 = cancel.
+
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  cat /etc/passwd   every account. 3rd field 0 = root power; last field = i
+   2  awk -F: '$3 == 0' /etc/passwd   accounts with root power (should be root 
+   3  awk -F: '$2 == "" {print $1}' /etc/shadow   accounts with NO password at 
+   4  su -   become root (asks for ROOT's password, not yours)
+   5  grep -v -E 'nologin|false' /etc/passwd   accounts that can log in
+   6  passwd <name>   set a new password (scored account: file a PCR first)
+   7  passwd -S <name>   password state: P set, L locked, NP none
+   8  usermod -L <name>   lock the password
+   9  chage -E 0 <name>   expire the account: also stops SSH key logins
+  10  usermod -U <name> ; chage -E -1 <name>   undo the lock and the expiry
+  11  usermod -s /usr/sbin/nologin <name>   take away its shell
+  12  gpasswd -d <name> <group>   take an account out of a group
+  13  usermod -aG <group> <name>   add an account to a group
+  14  useradd -m -s /bin/bash <name>   new account with a home folder
+  15  userdel -r <name>   REMOVE an account and its home (last resort: lock fir
+  16  grep -E '^(sudo|wheel|admin|adm|docker|lxd|disk|shadow):' /etc/group   wh
+  17  faillock --user <name> --reset   clear a lockout from wrong passwords
+  18  chage -l <name>   when its password and the account expire
+  19  passwd -l root   CAUTION: locks root's password. Only after your own admi
+Type a NUMBER and press Enter.   Enter = more (19 of 23 shown).   0 = cancel.

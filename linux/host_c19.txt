@@ -1,0 +1,110 @@
+
+== Cheat sheet for ip-10-0-141-11: Ubuntu 24.04.5 LTS
+  This box: services by systemd, packages by apt-get.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):
+19
+
+== SOMETHING IS WRONG: pick what you see.
+   Every time: note the time, save evidence first, move aside, do not delete.
+   1  An account nobody knows            11  An open port you do not know
+   2  An SSH key you did not add         12  It keeps coming back
+   3  A program anyone can run as root   13  "Operation not permitted" as root
+   4  A sudo rule nobody wrote           14  Messages flood your screen
+   5  Any password works, or none asked  15  A log is empty or is /dev/null
+   6  A timed job nobody wrote           16  The package tool says it is locked
+   7  A service will not start           17  FTP lets anyone in
+   8  A service's program is gone        18  You locked yourself out
+   9  A strange file in the web folder   19  Domain logins fail on every box
+  10  CPU pinned, or an unknown program  20  The box is beyond saving
+
+Number (Enter goes back):
+7
+
+== A service will not start
+  Tell your lead before you restart a scored service.
+
+The steps, in order. Pick one: it is put on the Up arrow of a shell, ready to change and run. Then you come back here for the next.
+   1  sh first30.sh services   DO: pick the service. It shows the reason and of
+   2  systemctl status <service>   LOOK: its state and its last lines
+   3  journalctl -u <service> -n 30 --no-pager   LOOK: the reason it failed is 
+   4  nginx -t   LOOK: test the nginx config
+   5  apache2ctl -t   LOOK: test the Apache config
+   6  apachectl -t   LOOK: test the Apache config
+   7  sshd -t   LOOK: test the SSH config
+   8  sh first30.sh restore <its config file>   DO: put the start-of-game copy 
+   9  systemctl restart <service>   THEN: start it again
+Type a NUMBER and press Enter.   Enter = cancel.   0 = cancel.
+1
+
+  This step: DO: pick the service. It shows the reason and offers the fix
+== A plain shell on ip-10-0-141-11
+  You are leaving the menu for a moment. Type your commands as usual.
+  To come BACK, type:  exit
+
+  The command:   sh first30.sh services
+  It is ready: press the UP ARROW and it appears. Change any <part>, then press Enter.
+  (If the Up arrow does nothing on this box, type it as shown above.)
+< for the menu] /home/runner/work/first30/first30 # exit
+exit
+  Back in first30.
+
+== A service will not start
+  Tell your lead before you restart a scored service.
+
+The steps, in order. Pick one: it is put on the Up arrow of a shell, ready to change and run. Then you come back here for the next.
+   1  sh first30.sh services   DO: pick the service. It shows the reason and of
+   2  systemctl status <service>   LOOK: its state and its last lines
+   3  journalctl -u <service> -n 30 --no-pager   LOOK: the reason it failed is 
+   4  nginx -t   LOOK: test the nginx config
+   5  apache2ctl -t   LOOK: test the Apache config
+   6  apachectl -t   LOOK: test the Apache config
+   7  sshd -t   LOOK: test the SSH config
+   8  sh first30.sh restore <its config file>   DO: put the start-of-game copy 
+   9  systemctl restart <service>   THEN: start it again
+Type a NUMBER and press Enter.   Enter = cancel.   0 = cancel.
+
+
+== SOMETHING IS WRONG: pick what you see.
+   Every time: note the time, save evidence first, move aside, do not delete.
+   1  An account nobody knows            11  An open port you do not know
+   2  An SSH key you did not add         12  It keeps coming back
+   3  A program anyone can run as root   13  "Operation not permitted" as root
+   4  A sudo rule nobody wrote           14  Messages flood your screen
+   5  Any password works, or none asked  15  A log is empty or is /dev/null
+   6  A timed job nobody wrote           16  The package tool says it is locked
+   7  A service will not start           17  FTP lets anyone in
+   8  A service's program is gone        18  You locked yourself out
+   9  A strange file in the web folder   19  Domain logins fail on every box
+  10  CPU pinned, or an unknown program  20  The box is beyond saving
+
+Number (Enter goes back):
+
+
+== Cheat sheet for ip-10-0-141-11: Ubuntu 24.04.5 LTS
+  This box: services by systemd, packages by apt-get.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):
+

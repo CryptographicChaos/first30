@@ -1,0 +1,37 @@
+
+== The clock: Kerberos and AD logins break when it is more than 5 minutes off (T1070.006, T1529)
+  UTC now:   2026-12-14 14:45:39    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 06:45:39 PST    time zone: Etc/UTC
+  time service running: chronyd chrony
+    Reference ID    : 00000000 ()
+    System time     : 0.000000000 seconds slow of NTP time
+    Leap status     : Not synchronised
+  synchronized with a time server: no
+  By hand: date -u ; timedatectl ; chronyc tracking   (the DC is the clock for the whole domain)
+  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on.
+
+   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)
+   2  Keep the clock in sync from now on, also after a reboot
+   3  Set the time zone
+   4  Set the clock by hand (type the time from your phone)
+   Enter  nothing
+
+Choice:
+2
+
+Which server should it follow? On a domain type the DC's address. Enter keeps the servers it already has:
+time.cloudflare.com
+
+Turn on automatic time sync from time.cloudflare.com? Type yes to go ahead (anything else skips):
+yes
+  Done: added 'server time.cloudflare.com iburst prefer' to /etc/chrony/chrony.conf (the old file is /root/bk/clock_chrony.conf.1214-064539); chrony is on and starts at boot.
+
+== The clock: Kerberos and AD logins break when it is more than 5 minutes off (T1070.006, T1529)
+  UTC now:   2026-12-14 14:45:47    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 06:45:47 PST    time zone: Etc/UTC
+  time service running: chronyd chrony
+    Reference ID    : 00000000 ()
+    System time     : 0.000000000 seconds slow of NTP time
+    Leap status     : Not synchronised
+  synchronized with a time server: no
+  By hand: date -u ; timedatectl ; chronyc tracking   (the DC is the clock for the whole domain)

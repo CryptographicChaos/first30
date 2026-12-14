@@ -1,0 +1,14 @@
+first30.ps1  host=runnervm97w80  role=server  mode=refresh  vault=C:\ProgramData\bk
+
+==== a fresh copy of this script ====
+  Why: if anyone could have changed this file, do not trust it. This destroys the copy on disk and downloads a clean one.
+  from: https://raw.githubusercontent.com/CryptographicChaos/first30/main/first30.ps1
+  to:   D:\a\_temp\first30.ps1
+  fingerprint of the copy on disk now: 335dc500c042d9ce611bb12bad767587ca41333c4631c930146e06bc2f408559
+yes
+  fingerprint of the NEW copy:         a3457ab0530f8e72b2946431fd3526c025a25461f36cbcd3166d2198c9bab915
+  They are DIFFERENT. Either the script was updated since you downloaded it, or the copy on disk was changed here.
+  Compare the new fingerprint with the one your lead has. The first 8 and the last 8 characters are enough.
+yes
+[ok] the old copy is destroyed and the clean one is in its place
+  Next: close this window and start the clean copy:  powershell -ExecutionPolicy Bypass -File "D:\a\_temp\first30.ps1"

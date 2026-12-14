@@ -1,0 +1,35 @@
+== A router with only its own command line, worked on from runnervmdxvd2 over SSH
+  Routers set up before:
+   1  routeros-127.0.0.1
+Number to use one, or N for a new one (Enter cancels): 1
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 6
+Address (Enter cancels): 203.0.113.77
+  These are the router's own commands for it:
+      /ip firewall address-list remove [find list=edge30-bad address=203.0.113.77]
+  CHANGES the router 127.0.0.1. Send them? Type yes to go ahead (anything else skips): yes
+  Connecting to admin@127.0.0.1. Type the password when ssh asks (this script never sees it).
+  What the router answered:
+      interrupted
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 

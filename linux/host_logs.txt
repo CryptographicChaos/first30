@@ -1,0 +1,45 @@
+== Logs on ip-10-0-141-11, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed, from where   (60 lines)
+  2  ACCOUNT CHANGES: accounts, passwords and groups changed   (17 lines)
+  3  ROOT POWER: every command run with sudo, su or doas   (39 lines)
+  4  SERVICES: what failed, crashed or was killed   (16 lines)
+  5  DATABASE: errors and refused logins   (1 lines)
+  6  DNS SERVER   (1 lines)
+  7  TIMED JOBS that ran (cron)   (16 lines)
+  8  FIREWALL: what it dropped or logged   (1 lines)
+  9  KERNEL: the newest messages   (40 lines)
+  10  EVERYTHING: the newest lines of the main log   (60 lines)
+  11  OUR OWN NOTES: what the team changed and when   (3 lines)
+  (a long list: what each log tells you is shown when you open it)
+
+Number to read one, A for all of them in this order, Enter to go back:
+A
+=================== LOGINS: who got in and who failed, from where
+   a guessed password or a stolen key shows here first. Accepted = they are in.
+2026-12-14T14:38:53.649983+00:00 ip-10-0-141-11 sudo:   runner : TTY=pts/0 ; PWD=/home/runner/work/first30/first30 ; USER=root ; COMMAND=/usr/bin/sh /home/runner/work/first30/first30/first30.sh scout
+2026-12-14T14:38:53.650305+00:00 ip-10-0-141-11 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+2026-12-14T14:39:01.831332+00:00 ip-10-0-141-11 CRON[5780]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-14T14:39:19.239494+00:00 ip-10-0-141-11 sudo:   runner : TTY=pts/0 ; PWD=/home/runner/work/first30/first30 ; USER=root ; COMMAND=/usr/bin/sh /home/runner/work/first30/first30/first30.sh report
+2026-12-14T14:39:19.239779+00:00 ip-10-0-141-11 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+2026-12-14T14:39:21.601652+00:00 ip-10-0-141-11 sudo: pam_unix(sudo:session): session closed for user root
+2026-12-14T14:39:21.624884+00:00 ip-10-0-141-11 sudo:   runner : TTY=pts/0 ; PWD=/home/runner/work/first30/first30 ; USER=root ; COMMAND=/usr/bin/sh /home/runner/work/first30/first30/first30.sh facts
+2026-12-14T14:39:21.625231+00:00 ip-10-0-141-11 sudo: pam_unix(sudo:session): session opened for user root(uid=0) by (uid=1001)
+-- lines 1 to 10 of 287.  Enter = next screen,  b = back,  q = stop --
+q
+
+  1  LOGINS: who got in and who failed, from where   (60 lines)
+  2  ACCOUNT CHANGES: accounts, passwords and groups changed   (17 lines)
+  3  ROOT POWER: every command run with sudo, su or doas   (39 lines)
+  4  SERVICES: what failed, crashed or was killed   (16 lines)
+  5  DATABASE: errors and refused logins   (1 lines)
+  6  DNS SERVER   (1 lines)
+  7  TIMED JOBS that ran (cron)   (16 lines)
+  8  FIREWALL: what it dropped or logged   (1 lines)
+  9  KERNEL: the newest messages   (40 lines)
+  10  EVERYTHING: the newest lines of the main log   (60 lines)
+  11  OUR OWN NOTES: what the team changed and when   (3 lines)
+  (a long list: what each log tells you is shown when you open it)
+
+Number to read one, A for all of them in this order, Enter to go back:
+

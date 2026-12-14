@@ -1,0 +1,75 @@
+== Services on ip-10-0-141-11: what is down, what to check, what runs
+  Looking at every service (this can take up to half a minute)...
+  STOPPED, but set to start at boot (9):
+    cron   MASKED: systemd is told to refuse to start it. Red team does this to scored services
+    dmesg   STOPPED: it is set to start at boot, but it is not running
+    hibinit-agent   STOPPED: it is set to start at boot, but it is not running
+    open-vm-tools   STOPPED: it is set to start at boot, but it is not running
+    open-vm-tools   STOPPED: it is set to start at boot, but it is not running
+    podman   STOPPED: it is set to start at boot, but it is not running
+    screen-cleanup   MASKED: systemd is told to refuse to start it. Red team does this to scored services
+    ubuntu-advantage   STOPPED: it is set to start at boot, but it is not running
+    vgauth   STOPPED: it is set to start at boot, but it is not running
+  CHECK BEFORE YOU TRUST OR RESTART (7). A changed, new or unpackaged service file is how a fake service looks:
+    configure-dm-snapshot-growpart   CHECK FIRST (not running): NO package installed its service file (/etc/systemd/system/configure-dm-snapshot-growpart.service)
+    hosted-compute-agent   CHECK FIRST (running): NO package installed its service file (/etc/systemd/system/hosted-compute-agent.service)
+    initialize-volume   CHECK FIRST (running): NO package installed its service file (/etc/systemd/system/initialize-volume.service)
+    netplan-ovs-cleanup   CHECK FIRST (not running): NO package installed its service file (/run/systemd/system/netplan-ovs-cleanup.service)
+    primer   CHECK FIRST (running): NO package installed its service file (/etc/systemd/system/primer.service)
+    systemd-networkd-wait-online   CHECK FIRST (running): a drop-in file changes how it starts, and no package installed it (/run/systemd/system/systemd-networkd-wait-online.service.d/10-netplan.conf)
+    update-aws-apt-source   CHECK FIRST (not running): NO package installed its service file (/etc/systemd/system/update-aws-apt-source.service)
+  Listening: 22 53 
+  Running normally: 72 services (they are in the list below)
+  NOT running and not expected to be (157). If one of these is a SCORED service, it is down: pick it from the list.
+    apache-htcacheclean apache2 apport-autoreport apt-daily apt-daily-upgrade apt-news bolt chrony-wait 
+    cloud-init-hotplugd console-getty cryptdisks cryptdisks-early debug-shell dm-event dpkg-db-backup e2scrub_all 
+    e2scrub_reap emergency esm-cache fio friendly-recovery fstrim fwupd fwupd-refresh getty-static grub-common 
+    grub-initrd-fallback hibagent hwclock initrd-cleanup initrd-parse-etc initrd-switch-root 
+    initrd-udevadm-cleanup-db iscsid ldconfig logrotate lvm2-lvmpolld lxd-agent man-db mdcheck_continue 
+    mdcheck_start mdmonitor mdmonitor-oneshot modprobe@configfs modprobe@dm_mod modprobe@drm modprobe@efi_pstore 
+    modprobe@fuse modprobe@loop motd-news multipath-tools-boot mysql nftables nginx open-iscsi open-iscsi 
+    packagekit packagekit-offline-update pam_namespace phpsessionclean plymouth-halt plymouth-kexec 
+    plymouth-poweroff plymouth-reboot plymouth-start plymouth-switch-root plymouth-switch-root-initramfs 
+    podman-auto-update podman-clean-transient pollinate postgresql quotaon rc-local rescue rsync secureboot-db 
+    session-manager-plugin snapd.autoimport snapd.core-fixup snapd.failure snapd.recovery-chooser-trigger 
+    snapd.snap-repair snapd.system-shutdown ssh ssl-cert sudo sysstat-collect sysstat-summary 
+    system-update-cleanup systemd-ask-password-console systemd-ask-password-plymouth systemd-ask-password-wall 
+    systemd-battery-check systemd-boot-check-no-failures systemd-bsod systemd-confext systemd-exit 
+    systemd-firstboot systemd-fsck-root systemd-fsckd systemd-growfs-root systemd-halt systemd-hibernate 
+    systemd-hibernate-resume systemd-hostnamed systemd-hostnamed systemd-hwdb-update systemd-hybrid-sleep 
+    systemd-initctl systemd-journal-catalog-update systemd-kexec systemd-localed systemd-localed 
+    systemd-machine-id-commit systemd-network-generator systemd-pcrfs-root systemd-pcrlock-file-system 
+    systemd-pcrlock-firmware-code systemd-pcrlock-firmware-config systemd-pcrlock-machine-id 
+    systemd-pcrlock-make-policy systemd-pcrlock-secureboot-authority systemd-pcrlock-secureboot-policy 
+    systemd-pcrmachine systemd-pcrphase systemd-pcrphase-initrd systemd-pcrphase-sysinit systemd-poweroff 
+    systemd-pstore systemd-quotacheck systemd-reboot systemd-repart systemd-rfkill systemd-soft-reboot 
+    systemd-storagetm systemd-suspend systemd-suspend-then-hibernate systemd-sysext systemd-sysupdate 
+    systemd-sysupdate-reboot systemd-sysusers systemd-time-wait-sync systemd-tmpfiles-clean systemd-tpm2-setup 
+    systemd-tpm2-setup-early systemd-udev-settle systemd-update-done systemd-update-utmp-runlevel 
+    systemd-volatile-root tpm-udev ua-reboot-cmds ua-timer update-notifier-download update-notifier-motd uuidd 
+    x11-common xfs_scrub_all 
+  Why: the scoreboard checks a port from outside, so a closed port or a stopped service scores red. A service that no package installed is where red team hides: look at it before anyone restarts it.
+  Next: pick the one that is down and SOS walks you through it. For a CHECK FIRST service, SOS shows where its program came from before it offers anything.
+  The list has EVERY service: first what is DOWN, FAILED or STOPPED, then what to CHECK FIRST, then what runs, then what is not running.
+
+Work on one of them? Pick it, and SOS walks you through it.
+   1  cron   MASKED: systemd is told to refuse to start it. Red team does this 
+   2  dmesg   STOPPED: it is set to start at boot, but it is not running
+   3  hibinit-agent   STOPPED: it is set to start at boot, but it is not runnin
+   4  open-vm-tools   STOPPED: it is set to start at boot, but it is not runnin
+   5  open-vm-tools   STOPPED: it is set to start at boot, but it is not runnin
+   6  podman   STOPPED: it is set to start at boot, but it is not running
+   7  screen-cleanup   MASKED: systemd is told to refuse to start it. Red team 
+   8  ubuntu-advantage   STOPPED: it is set to start at boot, but it is not run
+   9  vgauth   STOPPED: it is set to start at boot, but it is not running
+  10  configure-dm-snapshot-growpart   CHECK FIRST (not running): NO package in
+  11  hosted-compute-agent   CHECK FIRST (running): NO package installed its se
+  12  initialize-volume   CHECK FIRST (running): NO package installed its servi
+  13  netplan-ovs-cleanup   CHECK FIRST (not running): NO package installed its
+  14  primer   CHECK FIRST (running): NO package installed its service file (/e
+  15  systemd-networkd-wait-online   CHECK FIRST (running): a drop-in file chan
+  16  update-aws-apt-source   CHECK FIRST (not running): NO package installed i
+  17  22   listening on port 22, program systemd
+  18  53   listening on port 53, program systemd-resolve
+  19  ModemManager   running (installed by a package, file unchanged)
+Type a NUMBER and press Enter.   Enter = more (19 of 247 shown).   0 = cancel.   Or type a service name or port number.

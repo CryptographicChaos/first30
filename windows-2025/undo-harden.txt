@@ -1,0 +1,4 @@
+first30.ps1  host=runnervm97w80  role=server  mode=undo-harden  vault=C:\ProgramData\bk
+
+==== undo the hardening steps (newest first) ====
+  Nothing to undo.

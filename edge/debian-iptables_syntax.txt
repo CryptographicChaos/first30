@@ -1,0 +1,3 @@
+sh -n ok
+dash -n ok
+bash -n ok

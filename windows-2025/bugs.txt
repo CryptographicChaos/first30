@@ -1,0 +1,18 @@
+first30.ps1  host=runnervm97w80  role=server  mode=bugs  vault=C:\ProgramData\bk
+
+==== known bugs: the full check (read only) ====
+  1. auto-logon password stored in the registry (account runneradmin)
+     Why: the password sits in plain text in Winlogon (DefaultPassword).
+     Fix: remove DefaultPassword (and AutoAdminLogon) from HKLM\...\Winlogon, then change that password (PCR if scored).
+  2. LocalAccountTokenFilterPolicy = 1 (remote UAC filtering is off)
+     Why: any LOCAL administrator account gets full admin rights over the network (SMB, WMI, WinRM), so one local admin password or hash runs commands here from another box.
+     Fix: ask your lead first: if the scoreboard logs in with a local admin over WinRM or SMB, it needs this. If not: Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" LocalAccountTokenFilterPolicy 0   (no restart needed; the built-in Administrator is not affected either way)
+  3. service program anyone can change: Apache -> C:\tools\Apache24\bin\httpd.exe
+     Why: a normal account swaps the file and it runs as the service (often SYSTEM) at the next start.
+     Fix: icacls "C:\tools\Apache24\bin\httpd.exe" /remove:g Users Everyone "Authenticated Users"   (save evidence first)
+  Windows build 26100.33828, newest update installed: 2026-11-12
+
+  Default settings worth hardening (menu 14 does these with an undo):
+    - LLMNR is on: tools like Responder answer for any mistyped name and catch password hashes.
+    - LSA protection is off: tools can read LSASS memory (passwords and hashes).
+    - PowerShell script block logging is off: red team's PowerShell leaves no trace.

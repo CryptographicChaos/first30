@@ -1,0 +1,39 @@
+first30.ps1  host=runnervm7itno  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+11
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Get-CimInstance Win32_OperatingSystem | Select Caption,Version,BuildNumber,LastBootUpTime   the exact Windows version and when it last started
+   2  Get-HotFix | Sort InstalledOn -Descending | Select -First 10 HotFixID,InstalledOn   the 10 newest updates installed
+   3  Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*,HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName | Sort DisplayName | Select DisplayName,DisplayVersion,InstallDate   every installed program
+   4  Get-WindowsFeature | Where-Object Installed | Select Name   the roles and features on this server
+   5  Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol | Select State   is the old SMB1 file sharing still there?
+   6  sfc /scannow   check Windows' own files and repair them (takes many minutes)
+   7  D:\a\first30\first30\first30.ps1 update   this script: install Windows updates in the background (ask your lead)
+
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

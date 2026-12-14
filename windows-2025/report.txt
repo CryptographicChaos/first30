@@ -1,0 +1,124 @@
+first30.ps1  host=runnervm97w80  role=server  mode=report  vault=C:\ProgramData\bk
+===== FACTS for runnervm97w80  (copy what you need; your team writes the words) =====
+Box:        runnervm97w80     OS: Microsoft Windows Server 2025 Datacenter 10.0.26100     role: server     domain: WORKGROUP
+Time:       2026-12-14 14:47:58 UTC     local: 2026-12-14 06:47:58 Pacific Standard Time
+Baseline:   seal 8636-8970-bc05   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  172.20.192.1/20     vEthernet (nat)   primary (virtual switch, container or tunnel)
+  10.1.0.100/20       Ethernet 3   primary
+  default gateway: 10.1.0.1     DNS: 168.63.129.16
+
+--- Listening services (port, program, account) ---
+  TCP 22     sshd.exe              LocalSystem
+  TCP 22     sshd.exe              LocalSystem
+  TCP 53     dockerd.exe           LocalSystem
+  TCP 80     System                SYSTEM (kernel)
+  TCP 135    svchost.exe           NT AUTHORITY\NetworkService
+  TCP 135    svchost.exe           NT AUTHORITY\NetworkService
+  TCP 139    System                SYSTEM (kernel)
+  TCP 139    System                SYSTEM (kernel)
+  TCP 445    System                SYSTEM (kernel)
+  TCP 1801   mqsvc.exe             NT Authority\NetworkService
+  TCP 1801   mqsvc.exe             NT Authority\NetworkService
+  TCP 2103   mqsvc.exe             NT Authority\NetworkService
+  TCP 2103   mqsvc.exe             NT Authority\NetworkService
+  TCP 2105   mqsvc.exe             NT Authority\NetworkService
+  TCP 2105   mqsvc.exe             NT Authority\NetworkService
+  TCP 2107   mqsvc.exe             NT Authority\NetworkService
+  TCP 2107   mqsvc.exe             NT Authority\NetworkService
+  TCP 2179   vmms.exe              LocalSystem
+  TCP 2179   vmms.exe              LocalSystem
+  TCP 3389   svchost.exe           NT Authority\NetworkService
+  TCP 3389   svchost.exe           NT Authority\NetworkService
+  TCP 5985   System                SYSTEM (kernel)
+  TCP 5986   System                SYSTEM (kernel)
+  TCP 47001  System                SYSTEM (kernel)
+  TCP 49664  lsass.exe             LocalSystem
+  TCP 49664  lsass.exe             LocalSystem
+  TCP 49665  wininit.exe           NT AUTHORITY\SYSTEM
+  TCP 49665  wininit.exe           NT AUTHORITY\SYSTEM
+  TCP 49666  svchost.exe           localSystem
+  TCP 49666  svchost.exe           localSystem
+  TCP 49667  svchost.exe           LocalSystem
+  TCP 49667  svchost.exe           LocalSystem
+  TCP 49668  svchost.exe           NT AUTHORITY\LocalService
+  TCP 49668  svchost.exe           NT AUTHORITY\LocalService
+  TCP 49672  mqsvc.exe             NT Authority\NetworkService
+  TCP 49672  mqsvc.exe             NT Authority\NetworkService
+  TCP 49695  services.exe          NT AUTHORITY\SYSTEM
+  TCP 49695  services.exe          NT AUTHORITY\SYSTEM
+  TCP 52950  spoolsv.exe           LocalSystem
+  TCP 52950  spoolsv.exe           LocalSystem
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (menu 5)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (hunt of 12-14 06:46)
+  * 1. What changed since the start of the game (06:46)
+  * The clock and every address on this box (Kerberos breaks at 5 minutes off; T1070.006)
+      T1070.006  Timestomp
+  * Defenses switched off under this script: AMSI, event tracing, module paths (T1562.001, T1562.006, T1574)
+      T1562.001  Disable or Modify Tools
+      T1562.006  Indicator Blocking
+      T1574  Hijack Execution Flow
+  * Connections out of this box right now (T1071; for a 30-second watch use menu 3 or: first30.ps1 c2)
+      T1071  Application Layer Protocol
+  * UDP programs, port forwards, tunnels and named pipes (T1572, T1090, T1095, T1570)
+      T1090  Proxy
+      T1095  Non-Application Layer Protocol
+      T1570  Lateral Tool Transfer
+      T1572  Protocol Tunneling
+  * Running programs that are not signed, or run from a user or temp folder (T1036, T1204)
+      T1036  (look the name up on attack.mitre.org)
+      T1204  (look the name up on attack.mitre.org)
+  * Services from odd places, unsigned, or hidden from the services list (T1543.003, T1564)
+      T1543.003  Windows Service
+      T1564  (look the name up on attack.mitre.org)
+  * Kernel drivers that are not signed or not in the drivers folder (T1014, T1543.003)
+      T1014  Rootkit
+      T1543.003  Windows Service
+  * Scheduled tasks that download, decode, or run from user or temp folders (T1053.005)
+      T1053.005  Scheduled Task
+  * Logon-screen backdoors, password stealers and other auto-start spots (T1546, T1547, T1556.002)
+      T1546  Event Triggered Execution
+      T1547  (look the name up on attack.mitre.org)
+      T1556.002  (look the name up on attack.mitre.org)
+  * Defender: on, no exclusions, and what it caught (T1562.001)
+      T1562.001  Disable or Modify Tools
+  * Accounts: Guest, no password needed, the built-in Administrator (T1078.001, T1098)
+      T1078.001  (look the name up on attack.mitre.org)
+      T1098  Account Manipulation
+  * Pop-up spam and screen watching (msg.exe, RDP shadowing; T1021.001, T1563.002, T1113)
+      T1021.001  Remote Desktop Protocol
+      T1113  Screen Capture
+      T1563.002  (look the name up on attack.mitre.org)
+  * Known bugs: missing updates and loose settings red team uses (T1190, T1068, T1210)
+      T1068  Exploitation for Privilege Escalation
+      T1190  Exploit Public-Facing Application
+      T1210  (look the name up on attack.mitre.org)
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 14:37 UTC  runnervm97w80  first30: service Spooler set from Disabled to Automatic
+  2026-12-14 14:37 UTC  runnervm97w80  first30: SOS: started service Spooler (now: Running)
+  2026-12-14 14:37 UTC  runnervm97w80  first30: time zone set to Pacific Standard Time (was UTC)
+  2026-12-14 14:38 UTC  runnervm97w80  first30: clock set once from time.windows.com (it was 0 seconds off)
+  2026-12-14 14:38 UTC  runnervm97w80  first30: time sync: follows time.windows.com (w32tm /config /manualpeerlist)
+  2026-12-14 14:39 UTC  runnervm97w80  first30: disabled account f30a
+  2026-12-14 14:39 UTC  runnervm97w80  first30: enabled account f30a
+  2026-12-14 14:40 UTC  runnervm97w80  first30: removed f30b from local Administrators
+  2026-12-14 14:40 UTC  runnervm97w80  first30: new password for local account on this box f30a
+  2026-12-14 14:40 UTC  runnervm97w80  first30: new password for local account on this box f30a
+  2026-12-14 14:40 UTC  runnervm97w80  first30: REMOVED account f30a. Details: C:\ProgramData\bk\incidents\account_f30a_1214-064058.txt
+  2026-12-14 14:41 UTC  runnervm97w80  first30: replaced this script with a fresh download (fingerprint a3457ab0530f8e72b2946431fd3526c025a25461f36cbcd3166d2198c9bab915)
+  2026-12-14 14:46 UTC  runnervm97w80  first30: made the baseline (seal 8636-8970-bc05)
+  2026-12-14 14:47 UTC  runnervm97w80  first30: turned on spam protection: AllowRemoteRPC 0, RDP Shadow 0 (undo: first30.ps1 undo-quiet)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+[ok] saved: C:\ProgramData\bk\reports\report_runnervm97w80_20261214-064800.txt   (open it in Notepad to copy from it)

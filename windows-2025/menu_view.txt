@@ -1,0 +1,332 @@
+first30.ps1  host=runnervm97w80  role=server  mode=menu  vault=C:\ProgramData\bk
+
+======================================================================
+first30 on runnervm97w80 (Microsoft Windows Server 2025 Datacenter, role server)   06:41
+[!] No baseline yet: start with choice 1.
+Your networks: not set (choice N)
+Learn mode: ON (each check shows where to click and the command behind it)
+Reminders: 3 open (R)
+Protected addresses: none yet. Add the scoring engine and Black Team box (P).
+----------------------------------------------------------------------
+  1  Start of game: snapshot, baseline, config copies, every check  (read only; saves copies)
+  2  Hunt: what changed? Run every 30 minutes                       (read only)
+  3  Find C2: programs calling out (takes 30 seconds)               (read only)
+  4  Trace an address: where has it shown up?                      (read only)
+  5  Save evidence: copy a suspicious file safely                   (the original is not touched)
+  6  Write a team note: what you changed and why
+  7  Show the team notes
+  8  Block an address, in and out                                  CHANGES the firewall
+  9  Unblock an address                                            CHANGES the firewall
+ 10  Plant a bait file                                             CHANGES: adds one file + its auditing
+ 11  Stop pop-up spam and RDP screen watching                      CHANGES 2 registry settings
+ 12  Turn on the logging the hunt needs, and the Game Day view     CHANGES audit settings only
+ 14  Harden this box, one step at a time (each step asks first)    CHANGES (undo-harden puts it back)
+ 15  Known bugs: missing updates and loose settings                (read only)
+ 16  Domain check: is AD / the DC the real problem?                (read only)
+ 17  AD rescue: restore, enable, unlock users, krbtgt (on a DC)    CHANGES AD (each step asks)
+ 18  Kick someone off: end their session and block them           CHANGES
+ 19  Restore settings or web files from the start-of-game copies   CHANGES (the bad copy is saved)
+ 20  Find where a password is written down                       (read only)
+ 21  Incident facts for a report (your team writes the report)    (read only; saves a facts file)
+ 22  Log port scanners (tripwire)                                 CHANGES firewall logging only
+ 23  Shared plumbing: what breaks if you change a password        (read only; do this FIRST)
+ 24  AD weak spots, each with its fix (on a DC)                    (read only)
+ 25  Plant a decoy file (more bait; several allowed)              CHANGES: adds one file + its auditing
+ 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)
+ 27  Scrub a leaked password out of PowerShell history            CHANGES history files
+ 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)
+ 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes
+ 30  Where am I: this box's name, system, addresses, networks, who is logged in   (read only)
+ 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account
+ 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)
+ 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)
+ 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes
+ 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file
+ 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)
+ 37  Logs: the important ones, most important first, each one named   (read only)
+  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time
+  S  SOS: something is wrong RIGHT NOW (start here when unsure)
+  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says
+  R  Reminders: PCRs to file, reports to write, what you were doing
+  P  Protect addresses that must never be blocked (scoring engine, Black Team box)
+  U  Undo the hardening steps
+  N  Set your team's networks (from the packet)
+  L  Learn mode on/off
+  Q  Quit
+30
+
+==== where am I ====
+  Box:        runnervm97w80   (role: server)
+  System:     Microsoft Windows Server 2025 Datacenter   build 26100
+  Up since:   12/14/2026 06:33:45
+  Domain:     WORKGROUP   (a workgroup: this box is NOT joined to a domain)
+  You are:    runnervm97w80\runneradmin
+  Addresses and networks:
+    Ethernet 3   10.1.0.100/20
+    vEthernet (nat)   172.20.192.1/20
+  Gateway:    10.1.0.1
+  DNS:        168.63.129.16
+  Logged in right now:
+     USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+    >runneradmin           console             2  Active      none   12/14/2026 6:34 AM
+  Why: say these out loud when you ask for help: which box, which system, which address. A name in the logged-in list that is not your team is the first thing to report.
+  Next: someone you do not know is logged in: first30.ps1 kick   A full picture of the box: first30.ps1 recon
+v
+
+==== where am I ====
+  Box:        runnervm97w80   (role: server)
+  System:     Microsoft Windows Server 2025 Datacenter   build 26100
+  Up since:   12/14/2026 06:33:45
+  Domain:     WORKGROUP   (a workgroup: this box is NOT joined to a domain)
+  You are:    runnervm97w80\runneradmin
+  Addresses and networks:
+    Ethernet 3   10.1.0.100/20
+    vEthernet (nat)   172.20.192.1/20
+  Gateway:    10.1.0.1
+  DNS:        168.63.129.16
+  Logged in right now:
+     USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+    >runneradmin           console             2  Active      none   12/14/2026 6:34 AM
+  Why: say these out loud when you ask for help: which box, which system, which address. A name in the logged-in list that is not your team is the first thing to report.
+  Next: someone you do not know is logged in: first30.ps1 kick   A full picture of the box: first30.ps1 recon
+-- end --
+
+
+======================================================================
+first30 on runnervm97w80 (Microsoft Windows Server 2025 Datacenter, role server)   06:42
+[!] No baseline yet: start with choice 1.
+Your networks: not set (choice N)
+Learn mode: ON (each check shows where to click and the command behind it)
+Reminders: 3 open (R)
+Protected addresses: none yet. Add the scoring engine and Black Team box (P).
+----------------------------------------------------------------------
+  1  Start of game: snapshot, baseline, config copies, every check  (read only; saves copies)
+  2  Hunt: what changed? Run every 30 minutes                       (read only)
+  3  Find C2: programs calling out (takes 30 seconds)               (read only)
+  4  Trace an address: where has it shown up?                      (read only)
+  5  Save evidence: copy a suspicious file safely                   (the original is not touched)
+  6  Write a team note: what you changed and why
+  7  Show the team notes
+  8  Block an address, in and out                                  CHANGES the firewall
+  9  Unblock an address                                            CHANGES the firewall
+ 10  Plant a bait file                                             CHANGES: adds one file + its auditing
+ 11  Stop pop-up spam and RDP screen watching                      CHANGES 2 registry settings
+ 12  Turn on the logging the hunt needs, and the Game Day view     CHANGES audit settings only
+ 14  Harden this box, one step at a time (each step asks first)    CHANGES (undo-harden puts it back)
+ 15  Known bugs: missing updates and loose settings                (read only)
+ 16  Domain check: is AD / the DC the real problem?                (read only)
+ 17  AD rescue: restore, enable, unlock users, krbtgt (on a DC)    CHANGES AD (each step asks)
+ 18  Kick someone off: end their session and block them           CHANGES
+ 19  Restore settings or web files from the start-of-game copies   CHANGES (the bad copy is saved)
+ 20  Find where a password is written down                       (read only)
+ 21  Incident facts for a report (your team writes the report)    (read only; saves a facts file)
+ 22  Log port scanners (tripwire)                                 CHANGES firewall logging only
+ 23  Shared plumbing: what breaks if you change a password        (read only; do this FIRST)
+ 24  AD weak spots, each with its fix (on a DC)                    (read only)
+ 25  Plant a decoy file (more bait; several allowed)              CHANGES: adds one file + its auditing
+ 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)
+ 27  Scrub a leaked password out of PowerShell history            CHANGES history files
+ 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)
+ 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes
+ 30  Where am I: this box's name, system, addresses, networks, who is logged in   (read only)
+ 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account
+ 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)
+ 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)
+ 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes
+ 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file
+ 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)
+ 37  Logs: the important ones, most important first, each one named   (read only)
+  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time
+  S  SOS: something is wrong RIGHT NOW (start here when unsure)
+  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says
+  R  Reminders: PCRs to file, reports to write, what you were doing
+  P  Protect addresses that must never be blocked (scoring engine, Black Team box)
+  U  Undo the hardening steps
+  N  Set your team's networks (from the packet)
+  L  Learn mode on/off
+  Q  Quit
+
+
+======================================================================
+first30 on runnervm97w80 (Microsoft Windows Server 2025 Datacenter, role server)   06:42
+[!] No baseline yet: start with choice 1.
+Your networks: not set (choice N)
+Learn mode: ON (each check shows where to click and the command behind it)
+Reminders: 3 open (R)
+Protected addresses: none yet. Add the scoring engine and Black Team box (P).
+----------------------------------------------------------------------
+  1  Start of game: snapshot, baseline, config copies, every check  (read only; saves copies)
+  2  Hunt: what changed? Run every 30 minutes                       (read only)
+  3  Find C2: programs calling out (takes 30 seconds)               (read only)
+  4  Trace an address: where has it shown up?                      (read only)
+  5  Save evidence: copy a suspicious file safely                   (the original is not touched)
+  6  Write a team note: what you changed and why
+  7  Show the team notes
+  8  Block an address, in and out                                  CHANGES the firewall
+  9  Unblock an address                                            CHANGES the firewall
+ 10  Plant a bait file                                             CHANGES: adds one file + its auditing
+ 11  Stop pop-up spam and RDP screen watching                      CHANGES 2 registry settings
+ 12  Turn on the logging the hunt needs, and the Game Day view     CHANGES audit settings only
+ 14  Harden this box, one step at a time (each step asks first)    CHANGES (undo-harden puts it back)
+ 15  Known bugs: missing updates and loose settings                (read only)
+ 16  Domain check: is AD / the DC the real problem?                (read only)
+ 17  AD rescue: restore, enable, unlock users, krbtgt (on a DC)    CHANGES AD (each step asks)
+ 18  Kick someone off: end their session and block them           CHANGES
+ 19  Restore settings or web files from the start-of-game copies   CHANGES (the bad copy is saved)
+ 20  Find where a password is written down                       (read only)
+ 21  Incident facts for a report (your team writes the report)    (read only; saves a facts file)
+ 22  Log port scanners (tripwire)                                 CHANGES firewall logging only
+ 23  Shared plumbing: what breaks if you change a password        (read only; do this FIRST)
+ 24  AD weak spots, each with its fix (on a DC)                    (read only)
+ 25  Plant a decoy file (more bait; several allowed)              CHANGES: adds one file + its auditing
+ 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)
+ 27  Scrub a leaked password out of PowerShell history            CHANGES history files
+ 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)
+ 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes
+ 30  Where am I: this box's name, system, addresses, networks, who is logged in   (read only)
+ 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account
+ 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)
+ 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)
+ 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes
+ 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file
+ 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)
+ 37  Logs: the important ones, most important first, each one named   (read only)
+  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time
+  S  SOS: something is wrong RIGHT NOW (start here when unsure)
+  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says
+  R  Reminders: PCRs to file, reports to write, what you were doing
+  P  Protect addresses that must never be blocked (scoring engine, Black Team box)
+  U  Undo the hardening steps
+  N  Set your team's networks (from the packet)
+  L  Learn mode on/off
+  Q  Quit
+v
+
+==== where am I ====
+  Box:        runnervm97w80   (role: server)
+  System:     Microsoft Windows Server 2025 Datacenter   build 26100
+  Up since:   12/14/2026 06:33:45
+  Domain:     WORKGROUP   (a workgroup: this box is NOT joined to a domain)
+  You are:    runnervm97w80\runneradmin
+  Addresses and networks:
+    Ethernet 3   10.1.0.100/20
+    vEthernet (nat)   172.20.192.1/20
+  Gateway:    10.1.0.1
+  DNS:        168.63.129.16
+  Logged in right now:
+     USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+    >runneradmin           console             2  Active      none   12/14/2026 6:34 AM
+  Why: say these out loud when you ask for help: which box, which system, which address. A name in the logged-in list that is not your team is the first thing to report.
+  Next: someone you do not know is logged in: first30.ps1 kick   A full picture of the box: first30.ps1 recon
+-- end --
+q
+
+======================================================================
+first30 on runnervm97w80 (Microsoft Windows Server 2025 Datacenter, role server)   06:42
+[!] No baseline yet: start with choice 1.
+Your networks: not set (choice N)
+Learn mode: ON (each check shows where to click and the command behind it)
+Reminders: 3 open (R)
+Protected addresses: none yet. Add the scoring engine and Black Team box (P).
+----------------------------------------------------------------------
+  1  Start of game: snapshot, baseline, config copies, every check  (read only; saves copies)
+  2  Hunt: what changed? Run every 30 minutes                       (read only)
+  3  Find C2: programs calling out (takes 30 seconds)               (read only)
+  4  Trace an address: where has it shown up?                      (read only)
+  5  Save evidence: copy a suspicious file safely                   (the original is not touched)
+  6  Write a team note: what you changed and why
+  7  Show the team notes
+  8  Block an address, in and out                                  CHANGES the firewall
+  9  Unblock an address                                            CHANGES the firewall
+ 10  Plant a bait file                                             CHANGES: adds one file + its auditing
+ 11  Stop pop-up spam and RDP screen watching                      CHANGES 2 registry settings
+ 12  Turn on the logging the hunt needs, and the Game Day view     CHANGES audit settings only
+ 14  Harden this box, one step at a time (each step asks first)    CHANGES (undo-harden puts it back)
+ 15  Known bugs: missing updates and loose settings                (read only)
+ 16  Domain check: is AD / the DC the real problem?                (read only)
+ 17  AD rescue: restore, enable, unlock users, krbtgt (on a DC)    CHANGES AD (each step asks)
+ 18  Kick someone off: end their session and block them           CHANGES
+ 19  Restore settings or web files from the start-of-game copies   CHANGES (the bad copy is saved)
+ 20  Find where a password is written down                       (read only)
+ 21  Incident facts for a report (your team writes the report)    (read only; saves a facts file)
+ 22  Log port scanners (tripwire)                                 CHANGES firewall logging only
+ 23  Shared plumbing: what breaks if you change a password        (read only; do this FIRST)
+ 24  AD weak spots, each with its fix (on a DC)                    (read only)
+ 25  Plant a decoy file (more bait; several allowed)              CHANGES: adds one file + its auditing
+ 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)
+ 27  Scrub a leaked password out of PowerShell history            CHANGES history files
+ 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)
+ 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes
+ 30  Where am I: this box's name, system, addresses, networks, who is logged in   (read only)
+ 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account
+ 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)
+ 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)
+ 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes
+ 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file
+ 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)
+ 37  Logs: the important ones, most important first, each one named   (read only)
+  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time
+  S  SOS: something is wrong RIGHT NOW (start here when unsure)
+  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says
+  R  Reminders: PCRs to file, reports to write, what you were doing
+  P  Protect addresses that must never be blocked (scoring engine, Black Team box)
+  U  Undo the hardening steps
+  N  Set your team's networks (from the packet)
+  L  Learn mode on/off
+  Q  Quit
+
+
+======================================================================
+first30 on runnervm97w80 (Microsoft Windows Server 2025 Datacenter, role server)   06:42
+[!] No baseline yet: start with choice 1.
+Your networks: not set (choice N)
+Learn mode: ON (each check shows where to click and the command behind it)
+Reminders: 3 open (R)
+Protected addresses: none yet. Add the scoring engine and Black Team box (P).
+----------------------------------------------------------------------
+  1  Start of game: snapshot, baseline, config copies, every check  (read only; saves copies)
+  2  Hunt: what changed? Run every 30 minutes                       (read only)
+  3  Find C2: programs calling out (takes 30 seconds)               (read only)
+  4  Trace an address: where has it shown up?                      (read only)
+  5  Save evidence: copy a suspicious file safely                   (the original is not touched)
+  6  Write a team note: what you changed and why
+  7  Show the team notes
+  8  Block an address, in and out                                  CHANGES the firewall
+  9  Unblock an address                                            CHANGES the firewall
+ 10  Plant a bait file                                             CHANGES: adds one file + its auditing
+ 11  Stop pop-up spam and RDP screen watching                      CHANGES 2 registry settings
+ 12  Turn on the logging the hunt needs, and the Game Day view     CHANGES audit settings only
+ 14  Harden this box, one step at a time (each step asks first)    CHANGES (undo-harden puts it back)
+ 15  Known bugs: missing updates and loose settings                (read only)
+ 16  Domain check: is AD / the DC the real problem?                (read only)
+ 17  AD rescue: restore, enable, unlock users, krbtgt (on a DC)    CHANGES AD (each step asks)
+ 18  Kick someone off: end their session and block them           CHANGES
+ 19  Restore settings or web files from the start-of-game copies   CHANGES (the bad copy is saved)
+ 20  Find where a password is written down                       (read only)
+ 21  Incident facts for a report (your team writes the report)    (read only; saves a facts file)
+ 22  Log port scanners (tripwire)                                 CHANGES firewall logging only
+ 23  Shared plumbing: what breaks if you change a password        (read only; do this FIRST)
+ 24  AD weak spots, each with its fix (on a DC)                    (read only)
+ 25  Plant a decoy file (more bait; several allowed)              CHANGES: adds one file + its auditing
+ 26  Fence in a service your team installed (lock-svc)            CHANGES that service (auto-undo if it fails)
+ 27  Scrub a leaked password out of PowerShell history            CHANGES history files
+ 28  Report: every address, evidence, blocks, findings with MITRE IDs  (read only; saves a file)
+ 29  One account: look, disable, enable, new password, remove     CHANGES only if you say yes
+ 30  Where am I: this box's name, system, addresses, networks, who is logged in   (read only)
+ 31  New admin account for your team (name, password, admin group)   CHANGES: adds one account
+ 32  Install Windows updates in the background, or see how they are going   CHANGES (ask your lead)
+ 33  Services: what is DOWN, what listens, what runs; pick one to fix   (read only until you say yes)
+ 34  Clock and time zone: check it, sync it from a time server, set the zone   CHANGES only if you say yes
+ 35  Fresh copy of this script: destroy this file and download a clean one   CHANGES this script file
+ 36  Cheat sheet: the commands for THIS box, by topic; pick one and it is ready in a shell   (read only)
+ 37  Logs: the important ones, most important first, each one named   (read only)
+  T  A plain PowerShell (type exit to come back)        V  View the last result again, one screen at a time
+  S  SOS: something is wrong RIGHT NOW (start here when unsure)
+  E  A command or an error you do not understand: the script checks the line, runs it, and explains what it says
+  R  Reminders: PCRs to file, reports to write, what you were doing
+  P  Protect addresses that must never be blocked (scoring engine, Black Team box)
+  U  Undo the hardening steps
+  N  Set your team's networks (from the packet)
+  L  Learn mode on/off
+  Q  Quit
+q

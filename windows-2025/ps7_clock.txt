@@ -1,0 +1,18 @@
+first30.ps1  host=runnervm97w80  role=server  mode=clock  vault=C:\ProgramData\bk
+
+==== the clock: Kerberos and AD logins break when it is more than 5 minutes off ====
+  UTC now:   2026-12-14 14:48:40    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 06:48:40    time zone: Pacific Standard Time
+  time source: VM IC Time Synchronization Provider
+    Stratum: 4 (secondary reference - syncd by (S)NTP)
+    Last Successful Sync Time: 12/14/2026 6:48:29 AM
+    Source: VM IC Time Synchronization Provider
+  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on.
+  By hand: w32tm /query /status     w32tm /query /source     tzutil /g     (click: the clock in the taskbar, Adjust date and time)
+
+   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)
+   2  Keep the clock in sync from now on, also after a reboot
+   3  Set the time zone
+   4  Set the clock by hand (type the time from your phone)
+
+  Nothing changed.

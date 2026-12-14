@@ -1,0 +1,34 @@
+== What changed on 9724df8e7f56 since snap-20261214-143925     14:39:27
+   + is new since then, - is gone since then
+
+[!] Accounts and passwords: CHANGED
+    + account f30bad uid 1000 shell /bin/sh
+    + f30bad: no password login
+
+[!] SSH keys (log in with no password): CHANGED
+    + /root/.ssh/authorized_keys: lyNotARealKey000 planted@test
+
+[!] Firewall rules: CHANGED
+    + -A INPUT -s 203.0.113.77/32 -j DROP
+    + -A INPUT -s 198.51.100.9/32 -j ACCEPT
+    + -A FORWARD -d 203.0.113.77/32 -j DROP
+    + -A FORWARD -s 203.0.113.77/32 -j DROP
+    + -A FORWARD -d 198.51.100.9/32 -j ACCEPT
+    + -A FORWARD -s 198.51.100.9/32 -j ACCEPT
+    + -A OUTPUT -d 203.0.113.77/32 -j DROP
+    + -A OUTPUT -d 198.51.100.9/32 -j ACCEPT
+
+[!] Port forwards and address rewrites: CHANGED
+    + -A PREROUTING -p tcp -m tcp --dport 2222 -j DNAT --to-destination 10.0.0.9:22
+[ok] Routes: the same
+[ok] Open ports on the router itself: the same
+[ok] Timed jobs and start-up scripts: the same
+
+[!] Configuration files: CHANGED
+    + /etc/passwd 2348949809
+    + /etc/group 2755731505
+    - /etc/passwd 689948097
+    - /etc/group 2753703400
+
+5 kinds of change. For each one: did we do it (menu N shows our notes)? If not, write down the time,
+tell your lead, and put it back (menu 11, or by hand). A changed password mark means someone set a new password.

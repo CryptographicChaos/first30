@@ -1,0 +1,16 @@
+== Where am I
+  Box:        ip-10-0-141-11
+  System:     Ubuntu 24.04.5 LTS   kernel 7.0.0-1018-aws
+  Up since:   2026-12-14 14:36:10
+  You are:    root (came in as runner)
+  Addresses and networks:
+    enp39s0   10.0.141.11/20
+    docker0   172.17.0.1/16
+  Gateway:    10.0.128.1 (enp39s0)
+  DNS:        127.0.0.53 
+  Logged in right now:
+    runner   pts/1        Dec 14 14:36
+  Last logins:
+    reboot   system boot  Mon Dec 14 14:36   still running      7.0.0-1018-aws
+  Why: say these out loud when you ask for help: which box, which system, which address. A name in the logged-in list that is not your team is the first thing to report.
+  Next: someone you do not know is logged in: sh first30.sh kick   A full picture of the box: sh first30.sh recon

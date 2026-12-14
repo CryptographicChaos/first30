@@ -1,0 +1,27 @@
+== What changed on freebsd since snap-20261214-143825     14:38:27
+   + is new since then, - is gone since then
+
+[!] Accounts and passwords: CHANGED
+    + account f30bad uid 1001 shell /bin/sh
+    + f30bad: no password login
+
+[!] SSH keys (log in with no password): CHANGED
+    + /root/.ssh/authorized_keys: lyNotARealKey000 planted@test
+[ok] Firewall rules: the same
+
+[!] Port forwards and address rewrites: CHANGED
+    + rdr pass inet proto tcp from any to any port = 2222 -> 10.0.0.9 port 22
+[ok] Routes: the same
+[ok] Open ports on the router itself: the same
+[ok] Timed jobs and start-up scripts: the same
+
+[!] Configuration files: CHANGED
+    + /etc/pf.conf 2223141411
+    + /etc/passwd 3325279007
+    + /etc/group 1708562834
+    - /etc/pf.conf 906502502
+    - /etc/passwd 733058636
+    - /etc/group 719954790
+
+4 kinds of change. For each one: did we do it (menu N shows our notes)? If not, write down the time,
+tell your lead, and put it back (menu 11, or by hand). A changed password mark means someone set a new password.

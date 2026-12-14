@@ -1,0 +1,9 @@
+first30.ps1  host=runnervm7itno  role=server  mode=why  vault=C:\ProgramData\bk
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+

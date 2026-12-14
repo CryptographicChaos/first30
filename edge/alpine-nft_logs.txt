@@ -1,0 +1,40 @@
+== Logs on 6f95212c6ee8, the most important first. Reading them...
+
+  1  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  2  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  3  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: A
+=================== SETTINGS FILES in /etc: last changed first
+   a file changed during the game that we did not touch
+total 176
+-rw-r--r--    1 root     root           525 Dec 14 14:38 group
+-rw-r--r--    1 root     root           743 Dec 14 14:38 passwd
+-rw-r-----    1 root     shadow         288 Dec 14 14:38 shadow
+drwxr-xr-x    1 root     root          4096 Dec 14 14:38 apk
+drwxr-xr-x    2 root     root          4096 Dec 14 14:38 nftables.d
+drwxr-xr-x   13 root     root          4096 Dec 14 14:38 terminfo
+-rw-r--r--    1 root     root           172 Dec 14 14:38 hosts
+-rw-r--r--    1 root     root           298 Dec 14 14:38 resolv.conf
+-rw-r--r--    1 root     root            13 Dec 14 14:38 hostname
+lrwxrwxrwx    1 root     root            12 Dec 14 14:38 mtab -> /proc/mounts
+drwxr-xr-x    2 root     root          4096 Nov  5 09:19 busybox-paths.d
+drwxr-xr-x    2 root     root          4096 Nov  5 09:19 crontabs
+drwxr-xr-x    2 root     root          4096 Nov  5 09:19 logrotate.d
+drwxr-xr-x    2 root     root          4096 Nov  5 09:19 modprobe.d
+drwxr-xr-x    2 root     root          4096 Nov  5 09:19 modules-load.d
+drwxr-xr-x    8 root     root          4096 Nov  5 09:19 network
+drwxr-xr-x    2 root     root          4096 Nov  5 09:19 opt
+lrwxrwxrwx    1 root     root            21 Nov  5 09:19 os-release -> ../usr/l
+ib/os-release
+-- line 22 of 92.   Enter = next screen   B = back   Q = stop -- q
+
+  1  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  2  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  3  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 

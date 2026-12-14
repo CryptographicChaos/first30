@@ -1,0 +1,7 @@
+== Saved copies on 9724df8e7f56 (the first one is the start of the game):
+   1  /root/edge30/snap-20261214-143925
+Number of the copy to use (Enter cancels): 1
+  In it: FINGERPRINTS.txt etc.tgz facts ip6tables.save iptables.save nft.ruleset 
+  Before anything is put back, the router as it is NOW is saved too, so this can be undone.
+  CHANGES: replace the WHOLE running firewall with the saved one? Blocks and allows added since then are gone. Type yes to go ahead (anything else skips): yes
+  The saved firewall is back.

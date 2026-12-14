@@ -1,0 +1,7 @@
+first30.ps1  host=runnervm97w80  role=server  mode=kick  vault=C:\ProgramData\bk
+
+==== kick someone off this box ====
+  Logged on right now:
+     USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+    >runneradmin           console             2  Active      none   12/14/2026 6:34 AM
+

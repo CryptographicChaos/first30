@@ -1,0 +1,38 @@
+first30.ps1  host=runnervm7itno  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+12
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  (Get-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server").fDenyTSConnections   0 = Remote Desktop is on, 1 = off
+   2  (Get-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp").UserAuthentication   1 = Remote Desktop asks for the password BEFORE showing a screen (good)
+   3  Set-ItemProperty "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" UserAuthentication 1   turn that on
+   4  Get-Service WinRM,TermService,sshd -ErrorAction SilentlyContinue   the three ways in from far away, and whether each runs
+   5  winrm enumerate winrm/config/listener   is PowerShell remoting listening, and on what
+   6  Get-PSSessionConfiguration | Select Name,Permission   who may use PowerShell remoting
+
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

@@ -1,0 +1,3 @@
+
+== Shared plumbing: read this BEFORE you change any password
+  ok: no Vault, Keycloak, LDAP binds, domain join or containers found here

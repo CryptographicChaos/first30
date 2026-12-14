@@ -1,0 +1,32 @@
+===== FACTS for 2737293f8730  (copy what you need; your team writes the words) =====
+Box:        2737293f8730     OS: openSUSE Leap 15.6     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 15:07:53 UTC     local: 2026-12-14 15:07:53 UTC
+Baseline:   seal 6748-66bf-9d71   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  default gateway:      DNS: 10.0.0.2 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (from /root/bk/hunt_2737293f8730_1214-150701.txt)
+  * Logs: cleared, cut short, or switched off (T1070.002, T1562.006)
+      T1070.002  Clear Linux or Mac System Logs
+      T1562.006  Indicator Blocking
+  * auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+      T1562.001  Disable or Modify Tools
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 15:07 UTC  2737293f8730  first30: made the baseline (seal 6748-66bf-9d71)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_2737293f8730_1214-150753.txt

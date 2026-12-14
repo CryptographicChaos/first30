@@ -1,0 +1,29 @@
+
+== The clock: Kerberos and AD logins break when it is more than 5 minutes off (T1070.006, T1529)
+  UTC now:   2026-12-14 14:45:29    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 06:45:29 PST    time zone: Etc/UTC
+  time service running: chronyd chrony
+    Reference ID    : A9FEA97B (169.254.169.123)
+    System time     : 0.000002386 seconds fast of NTP time
+    Leap status     : Normal
+  synchronized with a time server: yes
+  By hand: date -u ; timedatectl ; chronyc tracking   (the DC is the clock for the whole domain)
+  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on.
+
+   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)
+   2  Keep the clock in sync from now on, also after a reboot
+   3  Set the time zone
+   4  Set the clock by hand (type the time from your phone)
+   Enter  nothing
+
+Choice:
+1
+
+Address or name of the time server (on a domain: the DC's address). Enter cancels:
+time.cloudflare.com
+
+Set this box's clock from time.cloudflare.com now? Type yes to go ahead (anything else skips):
+yes
+  Clock set. UTC was 2026-12-14 14:45:32, and is now 2026-12-14 14:45:39.
+  Command used: chronyd -q 'server time.cloudflare.com iburst'
+  Next: compare with your phone. On a domain: menu 16 shows how far this clock is from the DC.

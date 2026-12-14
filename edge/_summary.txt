@@ -1,0 +1,121 @@
+=== alpine-iptables (alpine:3.22)
+PASS  alpine-iptables: the script parses with this router's own shell (2)
+        kind of device: linux     its firewall: iptables     this script saves into: /root/edge30
+PASS  alpine-iptables: the start-of-game save made a copy
+PASS  alpine-iptables: hunt right after the save says nothing changed
+PASS  alpine-iptables: blocking the protected address is refused
+PASS  alpine-iptables: the blocked address is in the router's firewall
+PASS  alpine-iptables: the protected address has an allow rule
+PASS  alpine-iptables: hunt sees the planted account
+PASS  alpine-iptables: hunt sees the planted SSH key
+PASS  alpine-iptables: hunt sees the planted port forward
+PASS  alpine-iptables: typing 0 at the unblock list unblocks nothing
+PASS  alpine-iptables: unblock took the address out again
+PASS  alpine-iptables: logs lists named logs
+PASS  alpine-iptables: the screen-at-a-time reader never shows more than a screen, and loses nothing
+PASS  alpine-iptables: the menu fits 80 columns, and 0 in the logs list is refused
+PASS  alpine-iptables: long output is shown one full screen at a time, wide lines counted (ok)
+PASS  alpine-iptables: the cheat sheet lists firewall commands for this router
+PASS  alpine-iptables: putting the first saved copy back removed the planted port forward
+PASS  alpine-iptables: fresh copy replaced a changed script with the clean one
+=== alpine-nft (alpine:3.22)
+PASS  alpine-nft: the script parses with this router's own shell (2)
+        kind of device: linux     its firewall: nft     this script saves into: /root/edge30
+PASS  alpine-nft: the start-of-game save made a copy
+PASS  alpine-nft: hunt right after the save says nothing changed
+PASS  alpine-nft: blocking the protected address is refused
+PASS  alpine-nft: the blocked address is in the router's firewall
+PASS  alpine-nft: the protected address has an allow rule
+PASS  alpine-nft: hunt sees the planted account
+PASS  alpine-nft: hunt sees the planted SSH key
+PASS  alpine-nft: hunt sees the planted port forward
+PASS  alpine-nft: typing 0 at the unblock list unblocks nothing
+PASS  alpine-nft: unblock took the address out again
+PASS  alpine-nft: logs lists named logs
+PASS  alpine-nft: the screen-at-a-time reader never shows more than a screen, and loses nothing
+PASS  alpine-nft: the menu fits 80 columns, and 0 in the logs list is refused
+PASS  alpine-nft: long output is shown one full screen at a time, wide lines counted (ok)
+PASS  alpine-nft: the cheat sheet lists firewall commands for this router
+PASS  alpine-nft: putting the first saved copy back removed the planted port forward
+PASS  alpine-nft: fresh copy replaced a changed script with the clean one
+=== debian-iptables (debian:12)
+PASS  debian-iptables: the script parses with this router's own shell (3)
+        kind of device: linux     its firewall: iptables     this script saves into: /root/edge30
+PASS  debian-iptables: the start-of-game save made a copy
+PASS  debian-iptables: hunt right after the save says nothing changed
+PASS  debian-iptables: blocking the protected address is refused
+PASS  debian-iptables: the blocked address is in the router's firewall
+PASS  debian-iptables: the protected address has an allow rule
+PASS  debian-iptables: hunt sees the planted account
+PASS  debian-iptables: hunt sees the planted SSH key
+PASS  debian-iptables: hunt sees the planted port forward
+PASS  debian-iptables: typing 0 at the unblock list unblocks nothing
+PASS  debian-iptables: unblock took the address out again
+PASS  debian-iptables: logs lists named logs
+PASS  debian-iptables: the screen-at-a-time reader never shows more than a screen, and loses nothing
+PASS  debian-iptables: the menu fits 80 columns, and 0 in the logs list is refused
+PASS  debian-iptables: long output is shown one full screen at a time, wide lines counted (ok)
+PASS  debian-iptables: the cheat sheet lists firewall commands for this router
+PASS  debian-iptables: putting the first saved copy back removed the planted port forward
+PASS  debian-iptables: fresh copy replaced a changed script with the clean one
+=== openwrt (openwrt/rootfs:latest)
+PASS  openwrt: the script parses with this router's own shell (2)
+        kind of device: openwrt     its firewall: nft     this script saves into: /root/edge30
+PASS  openwrt: the start-of-game save made a copy
+PASS  openwrt: hunt right after the save says nothing changed
+PASS  openwrt: blocking the protected address is refused
+PASS  openwrt: the blocked address is in the router's firewall
+PASS  openwrt: the protected address has an allow rule
+PASS  openwrt: hunt sees the planted account
+PASS  openwrt: hunt sees the planted SSH key
+PASS  openwrt: hunt sees the planted port forward
+PASS  openwrt: typing 0 at the unblock list unblocks nothing
+PASS  openwrt: unblock took the address out again
+PASS  openwrt: logs lists named logs
+PASS  openwrt: the screen-at-a-time reader never shows more than a screen, and loses nothing
+PASS  openwrt: the menu fits 80 columns, and 0 in the logs list is refused
+PASS  openwrt: long output is shown one full screen at a time, wide lines counted (ok)
+PASS  openwrt: the cheat sheet lists firewall commands for this router
+PASS  openwrt: putting the first saved copy back removed the planted port forward
+PASS  openwrt: fresh copy replaced a changed script with the clean one
+      openwrt live rules after block: ---live--- 		meta l4proto tcp ip saddr 203.0.113.77 counter packets 0 bytes 0 drop comment "!fw4: edge30-block-in-203.0.113.77" 		meta l4proto udp ip saddr 203.0.113.77 counter packets 0 bytes 0 drop 
+=== vyos (container made from the VyOS rolling ISO)
+      router service: active   system: degraded
+      A op wrapper as root: sudo: unable to resolve host 87b11919c7da: System error
+      B showCfg --show-commands: Configuration under specified path is empty
+      C config.boot + vyos-config-to-commands: set interfaces loopback lo
+      D what the script got: set interfaces loopback lo
+      E show version as root in vbash: vbash: cannot set terminal process group (-1): Inappropriate ioctl for device
+      vyos ready: 1   vyos-2026.12.14-0021-rolling-generic-amd64.iso
+        kind of device: vyos     its firewall: nft     this script saves into: /config/edge30
+PASS  vyos: recognised as VyOS
+PASS  vyos: the save holds the configuration as set commands
+        saved: the running configuration as set commands   (by hand: show configuration commands)
+        saved: accounts, keys, rules, port forwards, routes, open ports and start-up jobs as text, for hunt
+        This is the FIRST copy. Hunt (menu 3) compares against it, and menu 11 can put it back.
+      
+        Next: copy it OFF this router. A copy that lives only here dies with the router.
+              from another box of ours:   scp -r root@<this router>:/config/edge30/snap-20261214-144327 .
+PASS  vyos: hunt right after the save says nothing changed
+      block tries needed: 6
+      == Block an address: to the router, through it, and back out to it
+         [!] No protected addresses yet. Do menu 7 for the scoring engine FIRST, so it can never be blocked by mistake.
+        Block 203.0.113.77 on 87b11919c7da? Everything behind this router loses that address too. Type yes to go ahead (anything else skips): yes
+        the router said: Configuration system temporarily locked due to another commit in progress
+        Another change is being committed on this router right now. Wait a minute, then try again.
+        It could NOT be blocked. Read the error above, and check the firewall (menu 5).
+FAIL  vyos: block committed a blackhole route (seen in the router's own route table)
+PASS  vyos: the script only says Blocked when the route is really there
+PASS  vyos: unblock removed it
+PASS  vyos: logs lists named logs
+=== routeros (MikroTik CHR in a virtual machine, over SSH)
+      routeros 7.25.3 reachable: 1   kvm: -enable-kvm
+PASS  routeros: collect saved the router's answers
+PASS  routeros: the collect is cut into named parts
+PASS  routeros: it holds the whole configuration (export)
+PASS  routeros: the router refused none of the commands
+PASS  routeros: block put the address on the router's own list
+PASS  routeros: the two drop rules exist
+PASS  routeros: hunt shows the raw rules changed
+PASS  routeros: logs came back, logins first
+PASS  routeros: unblock took it off the list

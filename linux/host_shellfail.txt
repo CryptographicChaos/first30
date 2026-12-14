@@ -1,0 +1,12 @@
+== A plain shell on ip-10-0-141-11
+  You are leaving the menu for a moment. Type your commands as usual.
+  To come BACK, type:  exit
+< for the menu] /home/runner/work/first30/first30 # sysemctl restart ssh
+Command 'sysemctl' not found, did you mean:
+  command 'systemctl' from deb systemd (255.4-1ubuntu8.16)
+  command 'systemctl' from deb systemctl (1.4.4181-1.1)
+Try: apt install <deb name>
+  (that did not work. Type exit, then E in the menu: the script explains why.)
+< for the menu] /home/runner/work/first30/first30 # exit
+exit
+  Back in first30.

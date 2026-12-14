@@ -1,0 +1,6 @@
+first30.ps1  host=runnervm7itno  role=server  mode=newadmin  vault=C:\ProgramData\bk
+
+==== a new admin account for your team ====
+  Why: your own named account means the built-in Administrator can stay unused, and the logs show WHO did what.
+
+  Cancelled.

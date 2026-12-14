@@ -1,0 +1,34 @@
+== Logs on ip-10-0-141-11, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed, from where   (60 lines)
+  2  ACCOUNT CHANGES: accounts, passwords and groups changed   (17 lines)
+  3  ROOT POWER: every command run with sudo, su or doas   (37 lines)
+  4  SERVICES: what failed, crashed or was killed   (16 lines)
+  5  DATABASE: errors and refused logins   (1 lines)
+  6  DNS SERVER   (1 lines)
+  7  TIMED JOBS that ran (cron)   (16 lines)
+  8  FIREWALL: what it dropped or logged   (1 lines)
+  9  KERNEL: the newest messages   (40 lines)
+  10  EVERYTHING: the newest lines of the main log   (60 lines)
+  11  OUR OWN NOTES: what the team changed and when   (3 lines)
+  (a long list: what each log tells you is shown when you open it)
+
+Number to read one, A for all of them in this order, Enter to go back:
+0
+  There is no number 0.
+
+  1  LOGINS: who got in and who failed, from where   (60 lines)
+  2  ACCOUNT CHANGES: accounts, passwords and groups changed   (17 lines)
+  3  ROOT POWER: every command run with sudo, su or doas   (37 lines)
+  4  SERVICES: what failed, crashed or was killed   (16 lines)
+  5  DATABASE: errors and refused logins   (1 lines)
+  6  DNS SERVER   (1 lines)
+  7  TIMED JOBS that ran (cron)   (16 lines)
+  8  FIREWALL: what it dropped or logged   (1 lines)
+  9  KERNEL: the newest messages   (40 lines)
+  10  EVERYTHING: the newest lines of the main log   (60 lines)
+  11  OUR OWN NOTES: what the team changed and when   (3 lines)
+  (a long list: what each log tells you is shown when you open it)
+
+Number to read one, A for all of them in this order, Enter to go back:
+

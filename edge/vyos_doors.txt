@@ -1,0 +1,23 @@
+== Doors into 87b11919c7da itself: every port it listens on
+   (by hand: ss -tulnp)
+  tcp port 2601   only from the router itself   program: zebra   <- routing daemon console
+  tcp port 2602   only from the router itself   program: ripd
+  tcp port 2604   only from the router itself   program: ospfd   <- routing daemon console
+  tcp port 2605   only from the router itself   program: bgpd   <- routing daemon console
+  tcp port 2608   only from the router itself   program: isisd
+  tcp port 2609   only from the router itself   program: babeld
+  tcp port 2610   only from the router itself   program: nhrpd
+  tcp port 2612   only from the router itself   program: ldpd
+  tcp port 2616   only from the router itself   program: staticd
+  tcp port 2617   only from the router itself   program: bfdd
+  tcp port 2618   only from the router itself   program: fabricd
+  tcp port 2621   only from the router itself   program: pathd
+  tcp port 2623   only from the router itself   program: mgmtd
+  tcp port 2603   only from the router itself   program: ripngd
+  tcp port 2606   only from the router itself   program: ospf6d
+  tcp port 2622   only from the router itself   program: pim6d
+-- Services in the configuration   (by hand: show configuration commands | match service)
+
+Telnet, FTP, TFTP and SNMP with a default community are the ones to raise with your lead first.
+Do NOT close the admin doors on the outside by yourself: the people who run the game may need them,
+and a locked-out router means a reset. Strong passwords, and watching who is connected, come first.

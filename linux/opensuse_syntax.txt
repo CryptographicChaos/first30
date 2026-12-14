@@ -1,0 +1,4 @@
+NAME="openSUSE Leap"
+VERSION="15.6"
+sh -n ok
+bash -n ok

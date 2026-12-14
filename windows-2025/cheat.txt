@@ -1,0 +1,76 @@
+first30.ps1  host=runnervm97w80  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+5
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  ipconfig /all   this box's addresses, gateway and DNS servers
+   2  Get-NetTCPConnection -State Listen | Sort LocalPort | Select LocalAddress,LocalPort,@{n="Program";e={(Get-Process -Id $_.OwningProcess).ProcessName}}   every open port and the program behind it
+   3  netstat -ano | findstr LISTENING   every open port and the pid behind it (works everywhere)
+   4  netstat -ano | findstr ESTABLISHED   connections open right now
+   5  tasklist /fi "PID eq <pid>"   the program behind a pid
+   6  route print   routes (0.0.0.0 is the way out)
+   7  arp -a   machines seen on the local network
+   8  Get-Content C:\Windows\System32\drivers\etc\hosts   names set by hand (a redirect can hide here)
+   9  Test-NetConnection <address> -Port <port>   is a port reachable from here?
+  10  nslookup <name>   does a name resolve, and through which DNS server?
+  11  ipconfig /flushdns   forget remembered names
+  12  netsh interface portproxy show all   port forwards on this box (should be empty)
+  13  netsh winhttp show proxy   is traffic sent through a proxy? (should say Direct access)
+1
+
+  What it does: this box's addresses, gateway and DNS servers
+
+==== A plain PowerShell on runnervm97w80 ====
+  You are leaving the menu for a moment. Type your commands as usual.
+  To come BACK, type:  exit
+
+  The command:   ipconfig /all
+  It is ready: press the UP ARROW and it appears. Change any <part>, then press Enter.
+  (If the Up arrow does nothing on this box, type it as shown above.)
+
+  (that did not work. Type exit, then E in the menu: the script explains why.)
+[first30 shell: type exit for the menu] D:\a\first30\first30>   Back in first30.
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  ipconfig /all   this box's addresses, gateway and DNS servers
+   2  Get-NetTCPConnection -State Listen | Sort LocalPort | Select LocalAddress,LocalPort,@{n="Program";e={(Get-Process -Id $_.OwningProcess).ProcessName}}   every open port and the program behind it
+   3  netstat -ano | findstr LISTENING   every open port and the pid behind it (works everywhere)
+   4  netstat -ano | findstr ESTABLISHED   connections open right now
+   5  tasklist /fi "PID eq <pid>"   the program behind a pid
+   6  route print   routes (0.0.0.0 is the way out)
+   7  arp -a   machines seen on the local network
+   8  Get-Content C:\Windows\System32\drivers\etc\hosts   names set by hand (a redirect can hide here)
+   9  Test-NetConnection <address> -Port <port>   is a port reachable from here?
+  10  nslookup <name>   does a name resolve, and through which DNS server?
+  11  ipconfig /flushdns   forget remembered names
+  12  netsh interface portproxy show all   port forwards on this box (should be empty)
+  13  netsh winhttp show proxy   is traffic sent through a proxy? (should say Direct access)
+exit
+  Type one of the numbers.
+
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

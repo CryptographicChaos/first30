@@ -1,0 +1,14 @@
+first30.ps1  host=runnervm7itno  role=server  mode=notes  vault=C:\ProgramData\bk
+  2026-12-14 14:37 UTC  runnervm7itno  first30: service Spooler set from Disabled to Automatic
+  2026-12-14 14:37 UTC  runnervm7itno  first30: SOS: started service Spooler (now: Running)
+  2026-12-14 14:37 UTC  runnervm7itno  first30: time zone set to Pacific Standard Time (was UTC)
+  2026-12-14 14:37 UTC  runnervm7itno  first30: clock set once from time.windows.com (it was 0 seconds off)
+  2026-12-14 14:38 UTC  runnervm7itno  first30: time sync: follows time.windows.com (w32tm /config /manualpeerlist)
+  2026-12-14 14:39 UTC  runnervm7itno  first30: disabled account f30a
+  2026-12-14 14:39 UTC  runnervm7itno  first30: enabled account f30a
+  2026-12-14 14:39 UTC  runnervm7itno  first30: removed f30b from local Administrators
+  2026-12-14 14:40 UTC  runnervm7itno  first30: new password for local account on this box f30a
+  2026-12-14 14:40 UTC  runnervm7itno  first30: new password for local account on this box f30a
+  2026-12-14 14:40 UTC  runnervm7itno  first30: REMOVED account f30a. Details: C:\ProgramData\bk\incidents\account_f30a_1214-064053.txt
+  2026-12-14 14:41 UTC  runnervm7itno  first30: replaced this script with a fresh download (fingerprint a3457ab0530f8e72b2946431fd3526c025a25461f36cbcd3166d2198c9bab915)
+  2026-12-14 14:45 UTC  runnervm7itno  first30: made the baseline (seal bd79-9e5f-ca38)

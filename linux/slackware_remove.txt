@@ -1,0 +1,29 @@
+== Account: f30t
+  f30t:x:1000:1000::/home/f30t:/bin/bash
+  uid=1000(f30t) gid=1000(f30t) groups=1000(f30t)
+  password state: L (P = has a password, L = locked, NP = NO password)  last changed 12/14/2026
+  last logins:    
+  running now:    
+  SSH keys:       none
+  timed jobs:     0 lines in its crontab
+  home folder:    /home/f30t  (made 2026-12-14 15:15)
+  Why: check it is not ours before you act: is it in the packet, does the scoreboard log in with it, did a teammate make it? An account made before the game started is usually part of the environment.
+
+   1  Lock it and end its sessions        (can be undone)
+   2  Take it out of the admin groups     (can be undone)
+   3  Move its SSH keys and timed jobs to the vault   (kept as evidence)
+   4  REMOVE the account                  (its files are saved in the vault first; cannot be undone simply)
+   Enter  nothing
+
+Choice:
+4
+  This saves /home/f30t into the vault, then deletes the account and its home folder.
+  Do choice 1 first if you are not sure. A locked account can be unlocked. A removed one cannot.
+
+Is f30t confirmed NOT ours (not in the packet, not scored), and did your lead say go? Type yes to go ahead (anything else skips):
+yes
+  Saving /home/f30t into the vault first (a large home folder takes a minute)...
+  Removed. Evidence saved in /root/bk/quarantine/user_f30t_1214-151515
+  Looking for files it still owns elsewhere (up to 20 seconds)...
+  Something created it. Run the hunt now and look for what would create it again.
+  Facts for the report: /root/bk/incidents/facts_94e7da2e5c96_1214-151517.txt

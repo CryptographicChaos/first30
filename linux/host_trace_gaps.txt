@@ -1,0 +1,6 @@
+29s were spent in: ++1797259377 tar czf /root/bk/quarantine/user_f30u_1214-144254/home.tgz /home/f30u
+20s were spent in: +++1797259407 head -40
+++1797259427 say '  Facts for the report: /root/bk/incidents/facts_ip-10-0-141-11_1214-144256.txt'
+++1797259427 printf '%s\n' '  Facts for the report: /root/bk/incidents/facts_ip-10-0-141-11_1214-144256.txt'
+++1797259427 FACTS=
++++1797259427 rm -f /root/bk/.unitmd5.6610 /root/bk/.pkgfiles.6610 /root/bk/.c2samples.6610 /root/bk/.ptab.6610 /root/bk/.stamp_new.6610 /root/bk/.trace.6610 '/root/bk/.v5_*.6610' /root/bk/.hooks.6610

@@ -1,0 +1,9 @@
+Unable to find image 'alpine:3.22' locally
+3.22: Pulling from library/alpine
+710f3da1112f: Pulling fs layer
+710f3da1112f: Verifying Checksum
+710f3da1112f: Download complete
+710f3da1112f: Pull complete
+Digest: sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+Status: Downloaded newer image for alpine:3.22
+08175b851159c635ba22fe386b1bc0eecf585916f7b2f456a98fa3c92c31e74b

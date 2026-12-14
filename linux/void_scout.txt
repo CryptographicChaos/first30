@@ -1,0 +1,77 @@
+== Scout report for 106a285028fe: a linux device   Mon Dec 14 15:17:33 UTC 2026
+   Read only. For devices the main checks were not built for. Every section shows its plain command,
+   so you can run it yourself on the next odd device.
+
+== What is this device
+   (by hand: uname -a ; cat /etc/*release)
+  Linux 106a285028fe 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 GNU/Linux
+  NAME="Void"
+  ID="void"
+  PRETTY_NAME="Void Linux"
+  HOME_URL="https://voidlinux.org/"
+  DOCUMENTATION_URL="https://docs.voidlinux.org/"
+  LOGO="void-logo"
+  ANSI_COLOR="0;38;2;71;128;97"
+  
+  tools here: ps sha256sum 
+
+== Accounts: root-level ones, and every account that can log in
+   (by hand: awk -F: '$3 == 0' /etc/passwd ; grep -v -E 'nologin|false' /etc/passwd)
+  root-level: root
+
+== Listening ports (what can be reached from the network)
+   (by hand: sockstat -4l (BSD), ss -tulnp, or netstat -an | grep LISTEN)
+
+== Running programs
+   (by hand: ps aux   (BusyBox: ps w))
+  USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+  root           1  0.0  0.0   2540  1568 ?        Ss   15:16   0:00 sleep 7200
+  root        3388  0.0  0.0   4804  3952 pts/0    Ss+  15:16   0:00 /bin/sh /w/first30.sh services
+  root        3398  0.0  0.0   4804  3396 pts/0    S+   15:16   0:00 /bin/sh /w/first30.sh services
+  root        3399  0.0  0.0   4804  3248 pts/0    S+   15:16   0:00 /bin/sh /w/first30.sh services
+  root        3402  0.0  0.0   3040  2132 pts/0    S+   15:16   0:00 sed -e s/[^[:print:][:blank:]]/?/g -e s/^==.*/?[1;36m&?[0m/ -e s/^-- .*/?[1m&?[0m/ -e s/^  ok
+  root        3578  0.0  0.0   4804  4044 pts/2    Ss+  15:17   0:00 /bin/sh /w/first30.sh findpass
+  root        3588  0.0  0.0   4804  3408 pts/2    S+   15:17   0:00 /bin/sh /w/first30.sh findpass
+  root        3589  0.0  0.0   4804  3276 pts/2    S+   15:17   0:00 /bin/sh /w/first30.sh findpass
+  root        3592  0.0  0.0   2908  2016 pts/2    S+   15:17   0:00 sed -e s/[^[:print:][:blank:]]/?/g -e s/^==.*/?[1;36m&?[0m/ -e s/^-- .*/?[1m&?[0m/ -e s/^  ok
+  root        3601 25.0  0.0   4804  3984 pts/1    Ss+  15:17   0:00 /bin/sh /w/first30.sh scout
+  root        3611  0.0  0.0   4804  3220 pts/1    S+   15:17   0:00 /bin/sh /w/first30.sh scout
+  root        3612  0.0  0.0   4804  3216 pts/1    S+   15:17   0:00 /bin/sh /w/first30.sh scout
+  root        3615  0.0  0.0   2908  1988 pts/1    S+   15:17   0:00 sed -e s/[^[:print:][:blank:]]/?/g -e s/^==.*/?[1;36m&?[0m/ -e s/^-- .*/?[1m&?[0m/ -e s/^  ok
+  root        3620  0.0  0.0   4804  3348 pts/1    S+   15:17   0:00 /bin/sh /w/first30.sh scout
+  root        3621  0.0  0.0   2548  1676 pts/1    S+   15:17   0:00 tee /root/bk/scout_106a285028fe_1214-151733.txt
+  root        3640  0.0  0.0   4804  2960 pts/1    S+   15:17   0:00 /bin/sh /w/first30.sh scout
+  root        3641  0.0  0.0   3440  1912 pts/1    S+   15:17   0:00 grep -v -E [[:space:]]\[[^]]+\][[:space:]]*$
+  root        3642  0.0  0.0   4260  3240 pts/1    R+   15:17   0:00 ps aux
+  root        3643  0.0  0.0   2552  1540 pts/1    S+   15:17   0:00 head -45
+  root        3644  0.0  0.0   2552  1596 pts/1    S+   15:17   0:00 cut -c1-160
+  root        3645  0.0  0.0   2776  1844 pts/1    S+   15:17   0:00 sed s/^/  /
+
+== Starts at boot
+   (by hand: depends on the device: see the list below)
+
+== Scheduled jobs
+   (by hand: crontab -l ; cat /etc/crontab ; ls /etc/cron.d /etc/crontabs /var/cron/tabs)
+
+== SSH keys that let someone in without a password
+   (by hand: find / -name 'authorized_keys*')
+
+== Firewall and port forwards (NAT)
+   (by hand: pfctl -sr / -sn (BSD), iptables -S / -t nat -S, nft list ruleset, uci show firewall)
+
+== Files changed in the last day
+   (by hand: find /etc /root /home /tmp -xdev -type f -mtime -1)
+  /etc/hosts
+  /etc/hostname
+  /etc/resolv.conf
+
+== Network setup
+   (by hand: ifconfig -a or ip addr ; netstat -rn or ip route)
+
+== Your first 30 minutes on this linux device (commands to type yourself)
+   Before anything: do NOT block the scoring engine or the Black Team box, and write down the default
+   settings you change. A router or firewall reset costs points (see your packet).
+  The main script works here: sh first30.sh all, then the hunt every 30 minutes.
+  Then write what you did: sh first30.sh note "..."  (or on paper, if this script cannot run here).
+
+Saved: /root/bk/scout_106a285028fe_1214-151733.txt

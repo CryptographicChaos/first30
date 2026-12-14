@@ -1,0 +1,66 @@
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 10
+== Logs on freebsd, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed   (60 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  3  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  4  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  5  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 0
+  There is no number 0.
+
+  1  LOGINS: who got in and who failed   (60 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  3  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  4  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  5  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: q

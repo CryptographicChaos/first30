@@ -1,0 +1,5 @@
+== Logs on 08175b851159, the most important first. Reading them...
+
+  1  OUR OWN NOTES: what the team changed and when   (1 lines)
+       tells our changes apart from theirs
+

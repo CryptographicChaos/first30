@@ -1,0 +1,64 @@
+== Logs on 87b11919c7da, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed   (60 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  CONFIGURATION CHANGES: every commit, who made it and when   (4 lines)
+       a commit you did not make is someone else changing the router
+  3  FIREWALL: what it dropped or logged   (1 lines)
+       who is knocking, on which port (only when the rules log)
+  4  VPN: who connected from outside   (1 lines)
+       a VPN login is a way straight into the inside network
+  5  DHCP and DNS: which machines asked for an address or a name   (19 lines)
+       a machine you do not know that got an address is on your network
+  6  LINKS AND ROUTING: links up or down, gateways, daemons   (40 lines)
+       explains an outage that is not an attack
+  7  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  8  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  9  THIS SCRIPT: what we changed and when   (4 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: A
+=================== LOGINS: who got in and who failed
+   a guessed password or a stolen key shows here first. Accepted = they are in.
+Dec 14 14:43:14 87b11919c7da sudo[1386]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:14 87b11919c7da sudo[1533]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:14 87b11919c7da sudo[1651]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:14 87b11919c7da sudo[1811]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:15 87b11919c7da sudo[1971]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:19 87b11919c7da systemd[1]: rsyslog.service: Failed with result 'e
+xit-code'.
+Dec 14 14:43:19 87b11919c7da systemd[1]: Failed to start System Logging Service
+.
+Dec 14 14:43:27 87b11919c7da sudo[2134]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:27 87b11919c7da sudo[2269]:     root : unable to resolve host 87b1
+1919c7da: System error
+Dec 14 14:43:27 87b11919c7da sudo[2388]:     root : unable to resolve host 87b1
+1919c7da: System error
+-- line 22 of 403.   Enter = next screen   B = back   Q = stop -- q
+
+  1  LOGINS: who got in and who failed   (60 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  CONFIGURATION CHANGES: every commit, who made it and when   (4 lines)
+       a commit you did not make is someone else changing the router
+  3  FIREWALL: what it dropped or logged   (1 lines)
+       who is knocking, on which port (only when the rules log)
+  4  VPN: who connected from outside   (1 lines)
+       a VPN login is a way straight into the inside network
+  5  DHCP and DNS: which machines asked for an address or a name   (19 lines)
+       a machine you do not know that got an address is on your network
+  6  LINKS AND ROUTING: links up or down, gateways, daemons   (40 lines)
+       explains an outage that is not an attack
+  7  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  8  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  9  THIS SCRIPT: what we changed and when   (4 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 

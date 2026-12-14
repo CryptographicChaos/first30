@@ -1,0 +1,11 @@
+distro: alpine   file: /usr/bin/less
+owner while the file is there: [less]
+command while the file is there: [apk fix -r less]
+owner after the file is deleted: [less]
+command after the file is deleted: [apk fix -r less]
+exit code: 0
+fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86_64/APKINDEX.tar.gz
+(1/1) Reinstalling less (679-r0)
+Executing busybox-1.37.0-r20.trigger
+OK: 8 MiB in 20 packages
+RESULT: the deleted file is back

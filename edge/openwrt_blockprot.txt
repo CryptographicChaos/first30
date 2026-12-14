@@ -1,0 +1,2 @@
+== Block an address: to the router, through it, and back out to it
+  REFUSED: 198.51.100.9 is on the protected list (menu 7). It is never blocked.

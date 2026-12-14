@@ -1,0 +1,11 @@
+== Known bugs: the full check (settings, versions, slower searches). Read only.
+   For each one: what it is, why red team wants it, and the fix. 'OPEN' = the changelog does not list
+   the fix; 'MAYBE' = this box has no changelog to check (look the version up).
+  1. accounts in the disk group: root,adm
+     Why: the disk group is the same as root: disk members can read or change any file.
+     Fix: if your team does not need it: gpasswd -d <account> disk
+  Kernel: 7.0.0-1018-aws, built 2026-11-12. Older than 2 years? Expect public root exploits for it.
+
+  How to patch one package: apt-get install --only-upgrade <package> | dnf upgrade <package> | zypper up <package>
+                            pacman -Syu (Arch updates everything together) | apk upgrade <package> | slackpkg upgrade <package>
+  only works if the box's repos are reachable. Ask your lead before upgrading anything that runs a scored service.

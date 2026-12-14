@@ -1,0 +1,4 @@
+NAME="AlmaLinux"
+VERSION="8.10 (Cerulean Leopard)"
+sh -n ok
+bash -n ok

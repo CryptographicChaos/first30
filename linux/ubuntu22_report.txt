@@ -1,0 +1,35 @@
+===== FACTS for 2b112a670f13  (copy what you need; your team writes the words) =====
+Box:        2b112a670f13     OS: Ubuntu 22.04.5 LTS     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 15:21:42 UTC     local: 2026-12-14 15:21:42 UTC
+Baseline:   seal 8924-3e7d-00f7   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  default gateway:      DNS: 10.0.0.2 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (from /root/bk/hunt_2b112a670f13_1214-152050.txt)
+  * Hooks that run a program on an event: udev, generators, network, package, motd, git (T1546, T1547)
+      T1546  Event Triggered Execution
+      T1547  Boot or Logon Autostart Execution
+  * Known bugs: loose settings and old versions red team breaks in with (T1190, T1068)
+      T1068  Exploitation for Privilege Escalation
+      T1190  Exploit Public-Facing Application
+  * auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+      T1562.001  Disable or Modify Tools
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 15:20 UTC  2b112a670f13  first30: made the baseline (seal 8924-3e7d-00f7)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_2b112a670f13_1214-152142.txt

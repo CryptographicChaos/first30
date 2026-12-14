@@ -1,0 +1,11 @@
+== Known bugs: the full check (settings, versions, slower searches). Read only.
+   For each one: what it is, why red team wants it, and the fix. 'OPEN' = the changelog does not list
+   the fix; 'MAYBE' = this box has no changelog to check (look the version up).
+  1. glibc 2.34: OPEN for Looney Tunables (CVE-2023-4911)
+     Why: any account becomes root through a SUID program and one environment variable.
+     Fix: update glibc (libc6), then reboot when your lead says so.
+  Kernel: 7.0.0-1018-aws, built 2026-11-12. Older than 2 years? Expect public root exploits for it.
+
+  How to patch one package: apt-get install --only-upgrade <package> | dnf upgrade <package> | zypper up <package>
+                            pacman -Syu (Arch updates everything together) | apk upgrade <package> | slackpkg upgrade <package>
+  only works if the box's repos are reachable. Ask your lead before upgrading anything that runs a scored service.

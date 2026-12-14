@@ -1,0 +1,64 @@
+first30.ps1  host=runnervm97w80  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+19
+
+== SOMETHING IS WRONG: pick what you see. Every time: note the time, save evidence first, disable instead of deleting.
+   1  An account nobody knows                             10  A timed task nobody wrote
+   2  A name you do not know in an admin group            11  A setting keeps changing back
+   3  Everyone is locked out, or passwords stopped working12  Defender is off or finds nothing
+   4  A service will not start                            13  The Security log is empty
+   5  The web site shows an error                         14  A share nobody made, or one everyone can write
+   6  A strange file in the web folder                    15  Domain logins fail on every box at once
+   7  A program you do not know, or the CPU is pinned     16  You blocked yourself with the firewall
+   8  An open port you do not know                        17  The box is beyond saving
+   9  It keeps coming back                                
+4
+
+== A service will not start
+  Tell your lead before you restart a scored service.
+
+The steps, in order. Pick one: it is put on the Up arrow of a shell, ready to change and run. Then you come back here for the next.
+   1  D:\a\first30\first30\first30.ps1 services   DO: pick the service. It shows what Windows logged and offers the fix
+   2  sc.exe qc <service>   LOOK: its program, start type and account. Is the program file still there?
+   3  Get-WinEvent -FilterHashtable @{LogName="System";ProviderName="Service Control Manager";Level=1,2,3} -MaxEvents 10 | Format-List TimeCreated,Message   LOOK: why it failed
+   4  Set-Service <service> -StartupType Automatic   DO: when it was set to Disabled
+   5  Start-Service <service>   THEN: start it
+
+
+== SOMETHING IS WRONG: pick what you see. Every time: note the time, save evidence first, disable instead of deleting.
+   1  An account nobody knows                             10  A timed task nobody wrote
+   2  A name you do not know in an admin group            11  A setting keeps changing back
+   3  Everyone is locked out, or passwords stopped working12  Defender is off or finds nothing
+   4  A service will not start                            13  The Security log is empty
+   5  The web site shows an error                         14  A share nobody made, or one everyone can write
+   6  A strange file in the web folder                    15  Domain logins fail on every box at once
+   7  A program you do not know, or the CPU is pinned     16  You blocked yourself with the firewall
+   8  An open port you do not know                        17  The box is beyond saving
+   9  It keeps coming back                                
+
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

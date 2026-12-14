@@ -1,0 +1,44 @@
+
+== Cheat sheet for 9724df8e7f56 (Debian GNU/Linux 12 (bookworm), firewall: iptables)
+   Only commands this router has are listed.
+   1  Look around: what it is, who is on it
+   2  Accounts, passwords and keys
+   3  Firewall and port forwards
+   4  Network, routes, other machines
+   5  Logs
+   6  Save the configuration and put it back
+   7  LOCKED OUT: get back in at the console
+Topic number (Enter goes back): 3
+
+  1  iptables -S
+        every rule, in order
+  2  iptables -L -n -v --line-numbers
+        rules with numbers and packet counts
+  3  iptables -t nat -S
+        port forwards and address rewrites
+  4  iptables-save > /root/fw.before
+        save a copy BEFORE changing anything
+  5  iptables -I INPUT 1 -s <scoring address> -j ACCEPT ; iptables -I FORWARD 1 -s <scoring address> -j ACCEPT
+        allow the scoring engine first, to the router and through it
+  6  iptables -I FORWARD 1 -s <bad address> -j DROP
+        block one address from reaching the boxes behind
+  7  iptables -D FORWARD <number>
+        delete one rule by its number
+  8  iptables -t nat -D PREROUTING <number>
+        delete one port forward by its number
+  9  iptables-restore < /root/fw.before
+        put the saved rules back
+  10  sh edge30.sh block <bad address>
+        this script: block it the way this router does it
+Number of a command to get it ready in a shell (Enter goes back): 
+
+== Cheat sheet for 9724df8e7f56 (Debian GNU/Linux 12 (bookworm), firewall: iptables)
+   Only commands this router has are listed.
+   1  Look around: what it is, who is on it
+   2  Accounts, passwords and keys
+   3  Firewall and port forwards
+   4  Network, routes, other machines
+   5  Logs
+   6  Save the configuration and put it back
+   7  LOCKED OUT: get back in at the console
+Topic number (Enter goes back): 

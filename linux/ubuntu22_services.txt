@@ -1,0 +1,13 @@
+== Services on 2b112a670f13: what is down, what to check, what runs
+  Looking at every service (this can take up to half a minute)...
+  STOPPED, but set to start at boot (1):
+    procps   stopped
+  Listening: 
+  Running normally: 0 services (they are in the list below)
+  Why: the scoreboard checks a port from outside, so a closed port or a stopped service scores red. A service that no package installed is where red team hides: look at it before anyone restarts it.
+  Next: pick the one that is down and SOS walks you through it. For a CHECK FIRST service, SOS shows where its program came from before it offers anything.
+  The list has EVERY service: first what is DOWN, FAILED or STOPPED, then what to CHECK FIRST, then what runs, then what is not running.
+
+Work on one of them? Pick it, and SOS walks you through it.
+   1  procps   stopped
+Type a NUMBER and press Enter.   Enter = cancel.   0 = cancel.   Or type a service name or port number.

@@ -1,0 +1,239 @@
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 5
+== The firewall on freebsd (pf)
+-- State   (by hand: pfctl -si)
+  Status: Enabled for 0 days 00:00:44           Debug: Urgent
+  
+  State Table                          Total             Rate
+-- Port forwards and address rewrites   (by hand: pfctl -sn)
+  rdr pass inet proto tcp from any to any port = 2222 -> 10.0.0.9 port 22
+-- Rules, in the order they are read: 2 block, 1 pass   (by hand: pfctl -sr)
+  block drop quick from <edge30_bad> to any
+  block drop quick from any to <edge30_bad>
+  pass all flags S/SA keep state
+-- Tables (lists of addresses the rules use)   (by hand: pfctl -sT ; pfctl -t N
+AME -T show)
+  edge30_bad
+
+Read it like this: a forward to port 22, 23, 80, 443 or 3389 of an inside box i
+s a way in from outside. Is it in the packet?
+A pass or ACCEPT rule from anywhere to anywhere near the top makes every rule u
+nder it useless.
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on freebsd   (FreeBSD 15.2-RELEASE, firewall: pf)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: q

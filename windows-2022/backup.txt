@@ -1,0 +1,20 @@
+first30.ps1  host=runnervm7itno  role=server  mode=backup  vault=C:\ProgramData\bk
+
+==== saving a snapshot of this box ====
+  saved in C:\ProgramData\bk\20261214-064532
+
+==== backup: config copies ====
+  saved config\firewall.wfw
+  saved config\hosts
+  saved config\run_hklm.reg, run_hkcu.reg, lsa.reg, winlogon.reg
+  saved config\tasks.xml
+  saved config\wwwroot (the web site)
+  saved config\applicationHost.config (IIS settings)
+  saved config\services_reg (7 core service settings; put one back with: reg import <file>, then restart the box or the service)
+  saved config\services.csv and config\services_reg (240 services: start type, program, account, full settings)
+  saved config\reg_*.reg (file shares, policy settings, Remote Desktop settings, program debugger hooks)
+  saved config\apps (4 folders and files: scheduled tasks, SSH server, logon scripts, IIS settings, every IIS site, and app configs that are on this box)
+  NOT in this backup: databases (SQL Server, MySQL) and Active Directory itself. A lead takes a proper dump; deleted AD users come back with menu 17.
+[ok] backup written to C:\ProgramData\bk\20261214-064532
+[ok] baseline created at C:\ProgramData\bk\baseline
+[ok] baseline seal: bd79-9e5f-ca38   <- WRITE THIS ON PAPER, with the box name

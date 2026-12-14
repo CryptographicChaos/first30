@@ -1,0 +1,2 @@
+first30.ps1  host=runnervm7itno  role=server  mode=bait  vault=C:\ProgramData\bk
+[!] Usage: first30.ps1 bait -Path C:\Users\Public\Documents\<a believable name only your team knows>

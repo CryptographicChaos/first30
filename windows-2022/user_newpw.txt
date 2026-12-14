@@ -1,0 +1,25 @@
+first30.ps1  host=runnervm7itno  role=server  mode=user  vault=C:\ProgramData\bk
+
+==== one account: look at it, disable it, or remove it ====
+  local account f30a   enabled=True   description: 
+  in Administrators: False
+  Why: check it is not ours before you act: is it in the packet, does the scoreboard log in with it, did a teammate make it? An account made before the game started is usually part of the environment.
+
+   1  Disable it and log it off          (can be undone)
+   2  Take it out of the admin groups    (can be undone)
+   3  REMOVE the account                 (its details are saved in the vault first; hard to undo)
+   4  Set a new password for it
+   5  Enable it and clear a lockout      (undo of choice 1)
+  Choice (Enter for nothing): 4
+
+==== a new password for one account ====
+  Why: one account at a time, so you always know which change broke a login.
+  f30a is a local account on this box.
+  STOP if the scoring engine or a service logs in as this account: file a PCR FIRST, or the check fails.
+  Not sure what uses it? Menu 23 (shared plumbing) shows what breaks.
+  Set a new password for f30a now? Type yes to go ahead (anything else skips): yes
+New password for f30a (hidden; 14+ characters, upper, lower, number, symbol): (hidden)
+Type it again: (hidden)
+[ok] new password set for f30a
+  Write it on paper. Pass it by voice only.
+  Next: test it before you rely on it: open a second window with   runas /user:runnervm7itno\f30a cmd

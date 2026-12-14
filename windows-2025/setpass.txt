@@ -1,0 +1,13 @@
+first30.ps1  host=runnervm97w80  role=server  mode=setpass  vault=C:\ProgramData\bk
+
+==== a new password for one account ====
+  Why: one account at a time, so you always know which change broke a login.
+  f30a is a local account on this box.
+  STOP if the scoring engine or a service logs in as this account: file a PCR FIRST, or the check fails.
+  Not sure what uses it? Menu 23 (shared plumbing) shows what breaks.
+  Set a new password for f30a now? Type yes to go ahead (anything else skips): yes
+New password for f30a (hidden; 14+ characters, upper, lower, number, symbol): (hidden)
+Type it again: (hidden)
+[ok] new password set for f30a
+  Write it on paper. Pass it by voice only.
+  Next: test it before you rely on it: open a second window with   runas /user:runnervm97w80\f30a cmd

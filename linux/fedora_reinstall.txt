@@ -1,0 +1,11 @@
+distro: fedora   file: /usr/bin/gzip
+owner while the file is there: [gzip]
+command while the file is there: [dnf reinstall gzip]
+owner after the file is deleted: [gzip]
+command after the file is deleted: [dnf reinstall gzip]
+exit code: 0
+[2/4] Prepare transaction               100% | 200.0   B/s |   2.0   B |  00m00s
+[3/4] Reinstalling gzip-0:1.14-4.fc45.x 100% |  14.7 MiB/s | 407.2 KiB |  00m00s
+[4/4] Removing gzip-0:1.14-4.fc45.x86_6 100% | 727.0   B/s |  40.0   B |  00m00s
+Complete!
+RESULT: the deleted file is back

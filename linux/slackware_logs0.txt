@@ -1,0 +1,13 @@
+== Logs on 94e7da2e5c96, the most important first. Reading them...
+
+  1  OUR OWN NOTES: what the team changed and when   (3 lines)
+       tells our changes apart from theirs
+
+Number to read one, A for all of them in this order, Enter to go back:
+0
+  There is no number 0.
+
+  1  OUR OWN NOTES: what the team changed and when   (3 lines)
+       tells our changes apart from theirs
+
+Number to read one, A for all of them in this order, Enter to go back:

@@ -1,0 +1,17 @@
+== OpenWrt: OpenWrt SNAPSHOT     2026-12-14 14:40:57 GMT
+  kind of device: openwrt     its firewall: nft     this script saves into: /root/edge30
+  kernel: Linux 7.0.0-1020-azure     up: 4 min,  load average: 0.33, 0.20, 0.08
+
+-- Addresses of this router   (by hand: ip -br a)
+  br-lan   192.168.1.1/24
+  br-lan   fdab:8225:1207::1/60
+
+-- The way out   (by hand: ip route)
+  default gateway: NONE (this router has no way out)
+  it passes traffic between its networks: yes (it is acting as a router)
+  name servers: 168.63.129.16 
+
+-- Logged in right now   (by hand: who)
+  (who shows nobody; that does not count web page logins)
+
+-- No saved configuration yet. Do menu 2 before you change anything.

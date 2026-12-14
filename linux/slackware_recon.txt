@@ -1,0 +1,294 @@
+Baseline saved: /root/bk/baseline_94e7da2e5c96.txt
+Baseline seal: c206-ca8b-990f   <- WRITE THIS ON PAPER, with the box name
+
+== 94e7da2e5c96: Slackware 15.0 x86_64
+        inet 172.17.0.2  netmask 255.255.0.0  broadcast 172.17.255.255
+        inet 127.0.0.1  netmask 255.0.0.0
+== Listening ports, the program, and the account it runs as (scored ones stay open)
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+== Root-level accounts (only root should be here)
+  root
+== Admin groups
+  wheel:x:10:root
+
+== Self-check: can this box fool this script? (T1574.006, T1014)
+  ok: no preloaded libraries, and no links in the vault
+  Cannot check this script's own tools against packages here: Slackware 15.0 x86_64 has no checksum database.
+  Run it from another box instead: ssh root@<box> 'sh -s hunt' < first30.sh
+
+== Shared plumbing: read this BEFORE you change any password
+  ok: no Vault, Keycloak, LDAP binds, domain join or containers found here
+
+== Traps for this script: hidden mounts and planted links (T1564, T1574)
+  ok: no hiding mounts, and the key files are real files
+
+== The clock: Kerberos and AD logins break when it is more than 5 minutes off (T1070.006, T1529)
+  UTC now:   2026-12-14 15:12:34    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 15:12:34 UTC    time zone: 
+  no time service is running: the clock drifts, and anyone with root can set it.
+  By hand: date -u ; timedatectl ; chronyc tracking   (the DC is the clock for the whole domain)
+
+== Every address on this box: write ALL of them in the packet documentation (T1557, T1090)
+                                      
+  ok: one address per network card, and nothing new
+
+== Remote-access tools (T1219: a way back in that survives password changes)
+  ok: none found by name, folder or port
+
+== Connections out of this box right now (T1071; for a 30-second watch: sh first30.sh c2)
+  ok: no connections out of this box right now
+
+== UDP, tunnels and port forwards (T1572, T1090, T1095)
+  ok: no odd UDP programs, no forwards through SSH, no new tunnel devices
+
+== Programs running from a deleted file, a temp folder or a hidden folder (T1070.004, T1564.001)
+  ok: none
+
+== Running programs that no package installed (T1036.005, T1543)
+  /bin/bash   (pid 60, account root, 5 running, file date 2022-01-04 22:00)
+  Some are real apps installed by hand (k3s, Vault, a CI runner). Check each one's date and what it is.
+  Next: for one you do not know: sh first30.sh evidence <program>, then ask your lead before stopping it.
+
+== Programs running from memory instead of a file (T1620, T1055)
+  ok: every program runs from a real file
+
+== Services running a program that no package installed (T1543.002, T1036.005)
+  Red team gives fake services normal-looking names such as dbus-resolver, kworker-gc, sshd-session.
+  ok: no systemd here
+
+== Programs dressed up as kernel threads (T1036.004)
+  ok: none
+
+== Shells wired to the network, and web servers starting shells (T1059.004, T1505.003)
+  ok: no shells talking straight to the network, and no web server running a shell right now
+
+== Terminal spam and screen watching (wall, write, tracing, console readers; T1056, T1113)
+  ok: no one is sending to terminals, tracing programs, or reading console screens
+  Spam protection is not on. Turn it on: sh first30.sh quiet   (menu 11)
+
+== Programs that read raw network traffic (BPFDoor-style backdoors and sniffers; T1205.002, T1040)
+  ok: nothing is reading raw network traffic
+
+== LD_PRELOAD, and libraries loaded into sshd (T1574.006)
+  ok: none
+
+== PAM lines that run a program or hand out passwords (T1556.003)
+  ok: none
+
+== PAM lines that let a login skip the password, and PAM lines that changed (T1556.003)
+  lines that skip the password:
+  /etc/pam.d/system-auth:30:account     sufficient    pam_succeed_if.so uid < 100 quiet   <- a condition replaces the password
+  Next: PAM runs top to bottom. A 'sufficient' line that passes ends the check. If your team did not add it: copy the file to evidence, remove the line, and test a NEW login before you close this one.
+  note: PAM allows empty passwords (nullok) AND an account has none: see the accounts check.
+
+== Program files that no longer match their package (T1554, T1556.003, T1574)
+   Catches a swapped pam_deny.so, sshd, sudo, auditd or login. Config files you edited show as CONFIG.
+  Cannot check here: Slackware 15.0 x86_64 keeps no file checksums for its packages.
+  By hand: compare important programs with a clean box of the same version: sha256sum /usr/sbin/sshd
+
+== sudo rules beyond the usual admins, and every NOPASSWD rule (T1548.003)
+  ok: only the usual admin rules
+
+== polkit and D-Bus rules that give root without a password (T1548, T1543)
+  ok: no password-free polkit rules outside the packaged ones, and nothing changed
+
+== Accounts: root-level, no password, system accounts that can log in (T1136, T1098)
+  NO password at all: root
+  system account with a login shell: operator (/bin/bash)
+  Next: ask your team. To lock an account you do not know: usermod -L <name> and usermod -s /usr/sbin/nologin <name>
+  wheel group: root   (can become root with sudo)
+  disk group: root,adm   (can read any file straight off the disk)
+
+== Groups: new ones, deleted ones, and membership changes since the first look (T1098, T1136)
+  ok: no group was added, deleted or changed since the first look
+
+== Accounts with a password inside /etc/passwd itself (T1098, T1068)
+  ok: every account keeps its password in /etc/shadow
+
+== File shares that hand out the system (T1098.004, T1078)
+  ok: no Samba file shares are set up here
+
+== SSH keys, and keys in unusual places (T1098.004)
+  no SSH key files
+  Every key above: does your team know it? A planted key survives every password change.
+
+== SSH server settings that open a back door (T1098.004, T1556)
+  ok: no sshd on this box
+
+== SSH settings hidden inside Match blocks (T1098.004; sshd -T does not show these)
+  ok: no sshd on this box
+
+== Who is logged in now, and who logged in recently (T1078 Valid Accounts, T1110)
+  no SSH logins in the recent log
+  Tip: tell the script your networks so outside addresses get marked: sh first30.sh nets 10.1.1.0/24
+
+== Scheduled jobs and auto-starts that download, decode or call out (T1053, T1105, T1059.004)
+  ok: no scheduled job downloads, decodes or opens a connection
+
+== Startup scripts on this box (it uses slackware, not systemd; T1037, T1543)
+  starts at boot (rc.* files that can run): rc.elogind rc.local rc.setterm 
+  7 startup files looked at.
+  /etc/rc.d/rc.local   (file date 07-26 19:51)
+      marked: not-from-a-package
+  /etc/rc.d/rc.cgconfig   (file date 08-02 17:39)
+      marked: not-from-a-package
+  /etc/rc.d/rc.cgred   (file date 08-02 17:39)
+      marked: not-from-a-package
+  /etc/rc.d/rc.elogind   (file date 03-03 19:25)
+      marked: not-from-a-package
+  /etc/rc.d/rc.local   (file date 07-26 19:51)
+      marked: not-from-a-package
+  /etc/rc.d/rc.serial   (file date 02-15 18:37)
+      marked: not-from-a-package
+  /etc/rc.d/rc.setterm   (file date 01-08 18:50)
+      marked: not-from-a-package
+  Next: read each marked file. A line your team did not add: copy the file to evidence, then remove the line.
+  By hand: ls -la /etc/rc.d/rc.*   (an x means it starts at boot; chmod -x /etc/rc.d/rc.<name> stops it)
+
+== Hooks that run a program on an event: udev, generators, network, package, motd, git (T1546, T1547)
+  ok: every hook file came from a package, and none changed
+
+== Shell startup files that hijack commands or hide history (T1546.004, T1070.003)
+  ok: no command hijacks and no history tricks in the shell startup files
+
+== Locked files and hidden file content (chattr +i, T1222.002; content filters, T1014)
+  ok: no locked files, file sizes match what reading them gives, and permissions are safe
+
+== Web shells (T1505.003: a page that runs commands)
+  ok: no web root on this box
+
+== Web shells outside the usual folders, and well-known shell kits (T1505.003)
+  ok: no web folder on this box
+
+== Files in temp folders (a dropper spot; T1105, T1564.001)
+  ok: temp folders are empty
+
+== Rootkit checks: things hidden from normal tools (T1014)
+  ok: no hidden processes, ports or kernel modules
+  kernel modules from outside the distribution (VirtualBox, ZFS or NVIDIA drivers show here too):
+    nf_conntrack_netlink (file not under /lib/modules)
+    veth (file not under /lib/modules)
+    tcp_diag (file not under /lib/modules)
+    udp_diag (file not under /lib/modules)
+    inet_diag (file not under /lib/modules)
+    cls_bpf (file not under /lib/modules)
+    sch_ingress (file not under /lib/modules)
+    xt_conntrack (file not under /lib/modules)
+    xt_MASQUERADE (file not under /lib/modules)
+    bridge (file not under /lib/modules)
+    xt_set (file not under /lib/modules)
+    ip_set (file not under /lib/modules)
+    nft_chain_nat (file not under /lib/modules)
+    nf_nat (file not under /lib/modules)
+    xt_addrtype (file not under /lib/modules)
+    nft_compat (file not under /lib/modules)
+    nf_tables (file not under /lib/modules)
+    xfrm_user (file not under /lib/modules)
+    xfrm_algo (file not under /lib/modules)
+    zram (file not under /lib/modules)
+    842_decompress (file not under /lib/modules)
+    842_compress (file not under /lib/modules)
+    lz4hc_compress (file not under /lib/modules)
+    lz4_compress (file not under /lib/modules)
+    qrtr (file not under /lib/modules)
+    overlay (file not under /lib/modules)
+    cfg80211 (file not under /lib/modules)
+    8021q (file not under /lib/modules)
+    garp (file not under /lib/modules)
+    mrp (file not under /lib/modules)
+    stp (file not under /lib/modules)
+    llc (file not under /lib/modules)
+    binfmt_misc (file not under /lib/modules)
+    nls_iso8859_1 (file not under /lib/modules)
+    skx_edac_common (file not under /lib/modules)
+    nfit (file not under /lib/modules)
+    kvm_intel (file not under /lib/modules)
+    kvm (file not under /lib/modules)
+    i2c_piix4 (file not under /lib/modules)
+    i2c_smbus (file not under /lib/modules)
+    ppdev (file not under /lib/modules)
+    input_leds (file not under /lib/modules)
+    irqbypass (file not under /lib/modules)
+    parport_pc (file not under /lib/modules)
+    ptp_vmclock (file not under /lib/modules)
+    parport (file not under /lib/modules)
+    mac_hid (file not under /lib/modules)
+    serio_raw (file not under /lib/modules)
+    sch_fq_codel (file not under /lib/modules)
+    nf_conntrack (file not under /lib/modules)
+    nf_defrag_ipv6 (file not under /lib/modules)
+    nf_defrag_ipv4 (file not under /lib/modules)
+    dm_multipath (file not under /lib/modules)
+    msr (file not under /lib/modules)
+    efi_pstore (file not under /lib/modules)
+    nfnetlink (file not under /lib/modules)
+    dmi_sysfs (file not under /lib/modules)
+    ip_tables (file not under /lib/modules)
+    x_tables (file not under /lib/modules)
+    autofs4 (file not under /lib/modules)
+    btrfs (file not under /lib/modules)
+    libblake2b (file not under /lib/modules)
+    dm_snapshot (file not under /lib/modules)
+    dm_bufio (file not under /lib/modules)
+    raid10 (file not under /lib/modules)
+    raid456 (file not under /lib/modules)
+    async_raid6_recov (file not under /lib/modules)
+    async_memcpy (file not under /lib/modules)
+    async_pq (file not under /lib/modules)
+    async_xor (file not under /lib/modules)
+    async_tx (file not under /lib/modules)
+    xor (file not under /lib/modules)
+    raid6_pq (file not under /lib/modules)
+    raid1 (file not under /lib/modules)
+    raid0 (file not under /lib/modules)
+    linear (file not under /lib/modules)
+    ena (file not under /lib/modules)
+    psmouse (file not under /lib/modules)
+    ghash_clmulni_intel (file not under /lib/modules)
+    aesni_intel (file not under /lib/modules)
+  kernel taint now: 0 (0 = clean)
+
+== Logs: cleared, cut short, or switched off (T1070.002, T1562.006)
+  ok: logs are there, still growing, and none is thrown away
+
+== CI/CD runners and containers (the organizers said to expect more CI)
+  ok: no CI runner with a host label, and no container with host-level access
+
+== Ransomware signs: locked files and ransom notes (T1486)
+  ok: none
+
+== Known bugs: loose settings and old versions red team breaks in with (T1190, T1068)
+  1. accounts in the disk group: root,adm
+     Why: the disk group is the same as root: disk members can read or change any file.
+     Fix: if your team does not need it: gpasswd -d <account> disk
+  Next: fix what is safe now (settings); for old versions, write it down and ask your lead about updating.
+  Why: red team scans for exactly these first. A fixed setting is one less way in, and it shows in your incident reports.
+
+== auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+  NOT installed. Set it up: sh first30.sh auditd
+
+======================================================================
+SUMMARY: 6 things to look at (top first):
+  - Running programs that no package installed (T1036.005, T1543)
+  - PAM lines that let a login skip the password, and PAM lines that changed (T1556.003)
+  - Accounts: root-level, no password, system accounts that can log in (T1136, T1098)
+  - Startup scripts on this box (it uses slackware, not systemd; T1037, T1543)
+  - Known bugs: loose settings and old versions red team breaks in with (T1190, T1068)
+  - auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+For each one: write down the time and what you see (sh first30.sh note "..."), tell your lead,
+and save evidence before you delete anything (sh first30.sh evidence <file>).
+
+== Your first 30 minutes
+  1. Write the baseline seal above on paper, with the box name.
+  2. Change passwords (your lead has the plan), then: sh first30.sh note "changed passwords for ..."
+  3. Go through every finding above with your lead.
+  4. Stop terminal spam: sh first30.sh quiet
+  5. Optional: plant a bait file BEFORE step 6: sh first30.sh bait /root/<a name only your team knows>
+  6. Turn on and lock the audit log: sh first30.sh auditd
+  7. Look for C2: sh first30.sh c2
+  8. Hunt every 30 minutes: sh first30.sh hunt   (or run sh first30.sh for the menu)
+  Also: protect the scoring engine and Black Team box (sh first30.sh protect <address>), look at the
+  known bugs (menu 15), harden one step at a time (menu 14), and turn on the tripwire (menu 22).
+  Something wrong at any point: sh first30.sh sos   (menu S).
+
+Full details: /root/bk/info_94e7da2e5c96_1214-151234.txt

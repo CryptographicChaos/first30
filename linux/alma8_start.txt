@@ -1,0 +1,8 @@
+Unable to find image 'almalinux:8' locally
+8: Pulling from library/almalinux
+451a768cf333: Pulling fs layer
+451a768cf333: Download complete
+451a768cf333: Pull complete
+Digest: sha256:768bedc30fe0a536adb0a65d2eddb7caad364e514fbddd0ae9e026975f590342
+Status: Downloaded newer image for almalinux:8
+ae51928e673261871bcfe0178102076bfc00dab23f9ce0d985f3bc49ff6a8c14

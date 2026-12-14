@@ -1,0 +1,9 @@
+== Known bugs: the full check (settings, versions, slower searches). Read only.
+   For each one: what it is, why red team wants it, and the fix. 'OPEN' = the changelog does not list
+   the fix; 'MAYBE' = this box has no changelog to check (look the version up).
+  1. accounts in the docker group: runner
+     Why: the docker group is the same as root: docker members can read or change any file.
+     Fix: if your team does not need it: gpasswd -d <account> docker
+  2. accounts in the lxd group: ubuntu
+     Why: the lxd group is the same as root: lxd members can read or change any file.
+     Fix: if your team does not need it: gpasswd -d <account> lxd

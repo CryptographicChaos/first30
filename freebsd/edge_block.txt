@@ -1,0 +1,5 @@
+== Block an address: to the router, through it, and back out to it
+  Block 203.0.113.77 on freebsd? Everything behind this router loses that address too. Type yes to go ahead (anything else skips): yes
+  Blocked: 203.0.113.77.   Undo: menu 9, or  sh edge30.sh unblock 203.0.113.77
+  How: added to the pf table edge30_bad, which the rules already block, and its open connections were cut.
+  It is in a table in memory. It survives a rule reload, but not a reboot.

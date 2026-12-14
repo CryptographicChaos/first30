@@ -1,0 +1,44 @@
+
+== Cheat sheet for freebsd (FreeBSD 15.2-RELEASE, firewall: pf)
+   Only commands this router has are listed.
+   1  Look around: what it is, who is on it
+   2  Accounts, passwords and keys
+   3  Firewall and port forwards
+   4  Network, routes, other machines
+   5  Logs
+   6  Save the configuration and put it back
+   7  LOCKED OUT: get back in at the console
+Topic number (Enter goes back): 3
+
+  1  pfctl -sr
+        the rules, in order
+  2  pfctl -sn
+        port forwards and address rewrites
+  3  pfctl -si
+        is the firewall on, and its counters
+  4  pfctl -ss | head -40
+        connections open right now
+  5  pfctl -sT
+        tables (lists of addresses the rules use)
+  6  pfctl -t <table> -T show
+        the addresses in one table
+  7  pfctl -k <bad address>
+        cut every open connection from one address
+  8  pfctl -nf /etc/pf.conf
+        TEST the rule file for mistakes (loads nothing)
+  9  pfctl -f /etc/pf.conf
+        load the rule file
+  10  sh edge30.sh block <bad address>
+        this script: block it the way this router does it
+Number of a command to get it ready in a shell (Enter goes back): 
+
+== Cheat sheet for freebsd (FreeBSD 15.2-RELEASE, firewall: pf)
+   Only commands this router has are listed.
+   1  Look around: what it is, who is on it
+   2  Accounts, passwords and keys
+   3  Firewall and port forwards
+   4  Network, routes, other machines
+   5  Logs
+   6  Save the configuration and put it back
+   7  LOCKED OUT: get back in at the console
+Topic number (Enter goes back): 

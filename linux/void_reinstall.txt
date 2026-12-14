@@ -1,0 +1,11 @@
+distro: void   file: /usr/bin/gzip
+owner while the file is there: [gzip]
+command while the file is there: [xbps-install -S -y -f gzip]
+owner after the file is deleted: [gzip]
+command after the file is deleted: [xbps-install -S -y -f gzip]
+exit code: 0
+gzip-1.15_1: configuring ...
+gzip-1.15_1: installed successfully.
+
+1 downloaded, 1 installed, 0 updated, 1 configured, 0 removed, 0 on hold.
+RESULT: the deleted file is back

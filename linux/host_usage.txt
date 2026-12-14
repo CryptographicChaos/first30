@@ -1,0 +1,61 @@
+first30.sh - run it with no mode for the menu:  sudo sh first30.sh
+
+Usage: sh first30.sh MODE
+  recon         inventory + baseline (read only)
+  backup        tar of configs, web roots, homes, cron (skips what is missing)
+  all           recon, then backup
+  hunt          what changed since the last hunt, plus every check (run every 30 minutes)
+  c2            programs calling out to a C2 server (watches for 30 seconds)
+  trace IP      where an address shows up in the logs, first and last time
+  evidence F    copy a suspicious file (or /proc/<pid>/exe) into the vault with its fingerprint
+  note "text"   add a line to the team notes;  notes  shows them
+  nets NETS     save your team's networks, like: nets 10.1.1.0/24 192.168.1.0/24
+  block IP      cut an address off, in and out (no IP: put the saved blocks back)
+  unblock IP    remove a block
+  bait FILE     plant a bait file (before auditd)
+  auditd        install (if needed), set up and lock auditd, the audit log
+  ssh           turn off root login over SSH, with safety checks;  undo-ssh  puts it back
+  quiet         stop terminal spam: wall and write off, terminals and console screens 600;  undo-quiet
+
+More modes:
+  sos           something is wrong right now: walks you through it (menu S)
+  why "error"   explain an error message and the next step
+  harden        hardening, one step at a time, each step asks;  undo-harden
+  bugs          known bugs: old versions and loose settings (read only)
+  domain        is AD / the DC the real problem? (read only)
+  ad            AD rescue over LDAP: restore, enable, unlock users, set passwords
+  kick X        end a session (address, account or pts/N) and block the address
+  restore PATH  put a file or folder back from the start-of-game backup
+  findpass      find where a password is written down
+  facts X       incident facts and proof for an address, account or file
+  trip on|off   tripwire ports that log scanners (no option: who touched them)
+  protect IPs   addresses block and kick must never touch;  unprotect IPs
+  reminders     PCRs to file, reports to write, what you were doing
+  scout         odd device or not Linux: what is it, and what to check first
+
+And:
+  plumbing      what breaks if you change a password: Vault, Keycloak, LDAP binds, domain join (read only)
+  decoy FILE [login|admin]   plant another bait file; the hunt reports when anyone reads it
+  lock-svc SVC [ACCOUNT]     fence in a service your team installed;  undo-lock-svc SVC
+  scrub         remove a leaked password from history files (change the password first)
+  fw-restore    put back the firewall rules saved by the last backup
+  report        one block for the packet and for incident reports: every address, evidence with
+                fingerprints, blocked addresses, and the latest findings with MITRE ATT&CK names
+
+  services      what is down, what listens and what runs; pick one and SOS walks you through it
+  where         this box's name, system, addresses, networks and who is logged in
+  newadmin      make a new admin account for your team (asks for the name and password)
+  update [status|again]   install package updates in the background, or see how they are going
+  why last      find the newest errors this box logged and explain them (no typing)
+  view          read the last menu result again, one screen at a time
+  clock         the clock and the time zone: check, sync once from a server, keep in sync, set the zone
+  refresh       destroy this script file and download a clean copy (shows the fingerprint to compare)
+  cheat         the commands for THIS box, by topic; the one you pick is put ready in a shell
+  logs          the important logs, most important first, each one named
+  shell         a plain shell that comes back to the menu when you type exit
+  color         turn colour off or on
+  kit [again]   copy the scored programs' own files and the network driver to the vault (backup does this too)
+  users         users and groups: lock, unlock, new password, remove with files, group members, delete a group
+  user [NAME]   one account: everything about it, then lock it, clean it, or remove it (asks first)
+Learn mode for any mode: sh first30.sh learn hunt
+Run it from your own machine so no copy sits on the box:  ssh root@<box> 'sh -s hunt' < first30.sh

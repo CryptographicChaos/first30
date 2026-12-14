@@ -1,0 +1,33 @@
+== Services on 08175b851159: what is down, what to check, what runs
+  Looking at every service (this can take up to half a minute)...
+  ok: nothing failed, no port closed since the start, nothing stopped that should run, and every running service came from a package
+  Listening: 
+  Running normally: 1 services (they are in the list below)
+  Why: the scoreboard checks a port from outside, so a closed port or a stopped service scores red. A service that no package installed is where red team hides: look at it before anyone restarts it.
+  Next: all looks up from here. If the scoreboard still shows red: the firewall, the password the check logs in with, or the content of the page.
+  The list has EVERY service: first what is DOWN, FAILED or STOPPED, then what to CHECK FIRST, then what runs, then what is not running.
+
+Work on one of them? Pick it, and SOS walks you through it.
+   1  nginx   running
+nginx
+Type a NUMBER and press Enter.   Enter = cancel.   0 = cancel.   Or type a service name or port number.
+
+== A scored service is down
+  The service: /etc/init.d/nginx
+  status:  * status: started
+  config test (nginx -t): nginx: the configuration file /etc/nginx/nginx.conf syntax is ok nginx: configuration file /etc/nginx/nginx.conf test is successful 
+  The service looks healthy on this box.
+
+yes
+yes
+yes
+Restart /etc/init.d/nginx now? (if it is SSH, keep this session open) Type yes to go ahead (anything else skips):
+  now: status: started
+  The restart did NOT work. What it said:
+     * Stopping nginx ...
+     * start-stop-daemon: 1 process refused to stop
+     * Failed to stop nginx
+                                                      [ !! ]
+     * ERROR: nginx failed to stop
+  Next: read the lines above: they name the file or the reason. Menu E explains an error you type in.
+  Check the scoreboard in 1-2 minutes (the checks run every couple of minutes).

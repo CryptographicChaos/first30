@@ -1,0 +1,8 @@
+== Saving this router's configuration into /config/edge30/snap-20261214-144327
+  saved: /config/config.boot (the configuration it boots with)
+  saved: the running configuration as set commands   (by hand: show configuration commands)
+  saved: accounts, keys, rules, port forwards, routes, open ports and start-up jobs as text, for hunt
+  This is the FIRST copy. Hunt (menu 3) compares against it, and menu 11 can put it back.
+
+  Next: copy it OFF this router. A copy that lives only here dies with the router.
+        from another box of ours:   scp -r root@<this router>:/config/edge30/snap-20261214-144327 .

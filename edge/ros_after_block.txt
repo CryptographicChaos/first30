@@ -1,0 +1,11 @@
+Columns: LIST, ADDRESS, CREATION-TIME
+# LIST        ADDRESS       CREATION-TIME      
+;;; edge30
+0 edge30-bad  203.0.113.77  2026-12-14 14:48:04
+
+0  ;;; edge30-in
+   chain=prerouting action=drop src-address-list=edge30-bad
+ 
+1  ;;; edge30-out
+   chain=prerouting action=drop dst-address-list=edge30-bad
+

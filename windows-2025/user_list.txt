@@ -1,0 +1,12 @@
+first30.ps1  host=runnervm97w80  role=server  mode=user  vault=C:\ProgramData\bk
+
+==== one account: look at it, disable it, or remove it ====
+  Local Administrators: runnervm97w80\f30b, runnervm97w80\runneradmin
+  local account: DefaultAccount   enabled=False
+  local account: f30a   enabled=True
+  local account: f30b   enabled=True
+  local account: Guest   enabled=False
+  local account: runneradmin   enabled=True
+  local account: WDAGUtilityAccount   enabled=False
+  Look closely at one: first30.ps1 user -Text <name>
+  Why: a name you did not expect in an admin group is as bad as a new account. Operators groups and DnsAdmins can all become Domain Admin.

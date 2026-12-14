@@ -1,0 +1,21 @@
+== 87b11919c7da: VyOS     2026-12-14 14:43:13 UTC
+  kind of device: vyos     its firewall: nft     this script saves into: /config/edge30
+  Version:          VyOS 2026.12.14-0021-rolling
+  Release train:    rolling
+  Release flavor:   generic
+  
+  Built by:         autobuild@vyos.net
+  Built on:         Mon 14 Dec 2026 00:21 UTC
+
+-- Addresses of this router   (by hand: ip -br a)
+  eth0   172.17.0.2/16
+
+-- The way out   (by hand: ip route)
+  default gateway: 172.17.0.1 
+  it passes traffic between its networks: yes (it is acting as a router)
+  name servers: 
+
+-- Logged in right now   (by hand: who)
+  (who shows nobody; that does not count web page logins)
+
+-- No saved configuration yet. Do menu 2 before you change anything.

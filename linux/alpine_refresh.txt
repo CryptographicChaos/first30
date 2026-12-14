@@ -1,0 +1,16 @@
+== A fresh copy of this script
+  Why: if anyone could have changed this file, do not trust it. This destroys the copy on disk and downloads a clean one.
+  from: https://raw.githubusercontent.com/CryptographicChaos/first30/main/first30.sh
+  to:   /root/f.sh
+  fingerprint of the copy on disk now: 64997f19ca4a3d5c5f31de9f0572bb808ac3115b2ec25ad9daf39dce206cb0c4
+
+yes
+Download a clean copy? Type yes to go ahead (anything else skips):
+  fingerprint of the NEW copy:         a69a77464aeefc7a4263ca8b1c2d7bf2fb5eb2df5522ba5cadb2aff5a2e6384c
+  They are DIFFERENT. Either the script was updated since you downloaded it, or the copy on disk was changed here.
+  Compare the new fingerprint with the one your lead has. The first 8 and the last 8 characters are enough.
+
+yes
+Does it match? Destroy the old copy and put the new one in its place? Type yes to go ahead (anything else skips):
+  Done. The old copy is destroyed and the clean one is in its place.
+  Next: quit this one (Q in the menu) and start the clean copy:  sh /root/f.sh

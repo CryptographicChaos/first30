@@ -1,0 +1,60 @@
+== A router with only its own command line, worked on from runnervmdxvd2 over SSH
+  Routers set up before:
+   1  routeros-127.0.0.1
+Number to use one, or N for a new one (Enter cancels): 1
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 3
+  Collecting again to compare with collect-20261214-144750.txt...
+  Connecting to admin@127.0.0.1. Type the password when ssh asks (this script never sees it).
+  Saved: /home/runner/e30/remote/routeros-127.0.0.1/collect-20261214-144809.txt   (107 lines, fingerprint de1ba14c76780a46)
+  It holds the whole configuration, so it is also your backup, and it is already OFF the router.
+
+== What changed on 127.0.0.1   (+ is new, - is gone)
+[!] Accounts: CHANGED
+    +      address="" last-logged-in=2026-12-14 14:48:05
+    -      address="" last-logged-in=2026-12-14 14:47:42
+[ok] Admin doors: which are on and from where: the same
+[ok] Interfaces and addresses: the same
+[ok] Firewall rules: the same
+[ok] Port forwards and address rewrites: the same
+[!] Raw rules and address lists: CHANGED
+    + 0  ;;; edge30-in
+    +    chain=prerouting action=drop src-address-list=edge30-bad
+    +  
+    + 1  ;;; edge30-out
+    +    chain=prerouting action=drop dst-address-list=edge30-bad
+[ok] Timed jobs (a back door hides here): the same
+[ok] Scripts kept on the router: the same
+[ok] Proxy and SOCKS (should be off): the same
+[!] Whole configuration (this is your backup): CHANGED
+    + # 2026-12-14 14:48:09 by RouterOS 7.25.3
+    + /ip firewall address-list
+    + add address=203.0.113.77 comment=edge30 list=edge30-bad
+    + /ip firewall raw
+    + add action=drop chain=prerouting comment=edge30-in src-address-list=\
+    +     edge30-bad
+    + add action=drop chain=prerouting comment=edge30-out dst-address-list=\
+    +     edge30-bad
+    - # 2026-12-14 14:47:50 by RouterOS 7.25.3
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 

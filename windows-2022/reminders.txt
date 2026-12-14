@@ -1,0 +1,8 @@
+first30.ps1  host=runnervm7itno  role=server  mode=reminders  vault=C:\ProgramData\bk
+
+==== reminders: things not done yet ====
+  1. 06:39 | Incident report: account f30a was disabled (say why it was not ours)
+  2. 06:40 | PCR: password changed for f30a on runnervm7itno (if the scoring engine uses it)
+  3. 06:40 | Incident report: account f30a was removed
+  4. 06:46 | known bugs on runnervm7itno: 4 found at 06:46. Fix or write up the open ones.
+

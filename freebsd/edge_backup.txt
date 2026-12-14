@@ -1,0 +1,8 @@
+== Saving this router's configuration into /root/edge30/snap-20261214-143825
+  saved: /etc and /usr/local/etc (every configuration file)
+  saved: the pf rules as they run now
+  saved: accounts, keys, rules, port forwards, routes, open ports and start-up jobs as text, for hunt
+  This is the FIRST copy. Hunt (menu 3) compares against it, and menu 11 can put it back.
+
+  Next: copy it OFF this router. A copy that lives only here dies with the router.
+        from another box of ours:   scp -r root@<this router>:/root/edge30/snap-20261214-143825 .

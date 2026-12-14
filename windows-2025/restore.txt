@@ -1,0 +1,13 @@
+first30.ps1  host=runnervm97w80  role=server  mode=restore  vault=C:\ProgramData\bk
+
+==== restore from the start-of-game copies ====
+  Copies from 06:46 are in C:\ProgramData\bk\baseline\config
+   1  Windows Firewall rules      (all rules go back to the start-of-game set)
+   2  The hosts file
+   3  Startup programs (the Run keys) and the Winlogon settings
+   4  Every Group Policy object   (domain controller)
+   5  One file or folder of the web site
+   6  IIS settings (applicationHost.config)
+   7  Another saved folder or file: scheduled tasks, SSH server, logon scripts, other web sites, app configs
+   8  A service that was changed, disabled or deleted
+

@@ -1,0 +1,12 @@
+== Where am I
+  Box:        ae51928e6732
+  System:     AlmaLinux 8.10 (Cerulean Leopard)   kernel 7.0.0-1018-aws
+  Up since:   
+  You are:    root
+  Addresses and networks:
+  Gateway:    
+  DNS:        10.0.0.2 
+  Logged in right now:
+    (who shows nobody; a session without a terminal does not show here)
+  Why: say these out loud when you ask for help: which box, which system, which address. A name in the logged-in list that is not your team is the first thing to report.
+  Next: someone you do not know is logged in: sh first30.sh kick   A full picture of the box: sh first30.sh recon

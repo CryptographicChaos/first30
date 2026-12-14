@@ -1,0 +1,7 @@
+first30.ps1  host=runnervm97w80  role=server  mode=scrub  vault=C:\ProgramData\bk
+
+==== scrub a password out of the PowerShell history files ====
+  FIRST change that password. Someone may have read it already. Scrubbing only stops the NEXT reader.
+  Why: this removes only the lines that contain the password. The rest of the history stays, because history is also evidence of what red team typed.
+
+  Change it first, then run this again. Nothing changed.

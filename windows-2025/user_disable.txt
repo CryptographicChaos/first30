@@ -1,0 +1,15 @@
+first30.ps1  host=runnervm97w80  role=server  mode=user  vault=C:\ProgramData\bk
+
+==== one account: look at it, disable it, or remove it ====
+  local account f30a   enabled=True   description: 
+  in Administrators: False
+  Why: check it is not ours before you act: is it in the packet, does the scoreboard log in with it, did a teammate make it? An account made before the game started is usually part of the environment.
+
+   1  Disable it and log it off          (can be undone)
+   2  Take it out of the admin groups    (can be undone)
+   3  REMOVE the account                 (its details are saved in the vault first; hard to undo)
+   4  Set a new password for it
+   5  Enable it and clear a lockout      (undo of choice 1)
+1
+yes
+    disabled. Undo: net user f30a /active:yes

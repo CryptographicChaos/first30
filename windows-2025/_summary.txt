@@ -1,0 +1,159 @@
+os: Microsoft Windows Server 2025 Datacenter  10.0.26100.0
+ps: 5.1.26100.33822
+PASS  parses with no errors (0)
+PASS  setup: the two test accounts exist
+PASS  setup: the first test password works
+setup: users f30a f30b made, Spooler stopped and disabled, service f30odd made with a program in C:\Users\Public
+--- new options, Windows PowerShell 5.1
+where            exit=0 sec=3 timeout=False lines=18 errlines=0
+services_list    exit=0 sec=6 timeout=False lines=31 errlines=0
+services_fix     exit=0 sec=5 timeout=False lines=42 errlines=0
+PASS  services: Spooler set back to Automatic (is Auto)
+PASS  services: Spooler started (is Running)
+services_odd     exit=0 sec=2 timeout=False lines=37 errlines=0
+PASS  services: the service in C:\Users\Public is listed
+clock_show       exit=0 sec=1 timeout=False lines=18 errlines=0
+clock_zone       exit=0 sec=1 timeout=False lines=26 errlines=0
+PASS  clock: time zone changed from UTC to Pacific Standard Time
+clock_sync       exit=0 sec=37 timeout=False lines=22 errlines=0
+clock_follow     exit=0 sec=23 timeout=False lines=26 errlines=0
+PASS  clock: w32time now follows time.windows.com
+clock_bad        exit=0 sec=19 timeout=False lines=20 errlines=0
+user_list        exit=0 sec=19 timeout=False lines=12 errlines=0
+user_disable     exit=0 sec=19 timeout=False lines=15 errlines=0
+PASS  user: f30a disabled
+user_enable      exit=0 sec=19 timeout=False lines=15 errlines=0
+PASS  user: f30a enabled again
+user_admin       exit=0 sec=19 timeout=False lines=15 errlines=0
+PASS  user: f30b taken out of Administrators
+setpass          exit=0 sec=19 timeout=False lines=13 errlines=0
+PASS  setpass: old password no longer works
+PASS  setpass: new password works
+user_newpw       exit=0 sec=19 timeout=False lines=25 errlines=0
+PASS  user choice 4: new password works
+user_remove      exit=0 sec=19 timeout=False lines=17 errlines=0
+PASS  user: f30a removed
+refresh          exit=0 sec=19 timeout=False lines=14 errlines=0
+PASS  refresh: the copy was replaced by the download
+menu             exit=0 sec=22 timeout=False lines=322 errlines=0
+menu_view        exit=0 sec=20 timeout=False lines=332 errlines=0
+PASS  view: V after a menu choice shows the result again in screens
+cheat            exit=0 sec=38 timeout=False lines=76 errlines=0
+PASS  cheat: lists commands for a topic
+PASS  cheat: the shell opened and came back
+PASS  cheat: by-symptom, numbers and locked-out pages show
+whyE             exit=0 sec=16 timeout=False lines=120 errlines=1
+      Cannot find path 'C:\no-such-file-here' because it does not exist.
+PASS  E: names a mistyped Linux command, and the Windows way to do it
+PASS  E: sees a mistyped option and lists the real ones
+PASS  E: sees a placeholder left in the line
+PASS  E: runs a command and explains its error
+PASS  E: a command that works is reported as working
+PASS  E: explains a typed error message
+      == What that means
+        1. That path, file or name does not exist: a typing slip, the wrong folder, or it was deleted.
+         1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+        ---------------- what it says ----------------
+        Result: it ran, and nothing in its answer is an error.
+         1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+      ==== what this error means ====
+        1. Access denied: the account lacks the right, or you are not elevated (not Run as administrator).
+         1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+cheat19          exit=0 sec=4 timeout=False lines=90 errlines=0
+PASS  cheat 19: lists what you see, then steps to pick
+c19_1            exit=0 sec=4 timeout=False lines=62 errlines=0
+c19_2            exit=0 sec=4 timeout=False lines=61 errlines=0
+c19_3            exit=0 sec=4 timeout=False lines=60 errlines=0
+c19_4            exit=0 sec=3 timeout=False lines=64 errlines=0
+c19_5            exit=0 sec=3 timeout=False lines=63 errlines=0
+c19_6            exit=0 sec=3 timeout=False lines=62 errlines=0
+c19_7            exit=0 sec=3 timeout=False lines=63 errlines=0
+c19_8            exit=0 sec=3 timeout=False lines=64 errlines=0
+c19_9            exit=0 sec=3 timeout=False lines=64 errlines=0
+c19_10           exit=0 sec=3 timeout=False lines=61 errlines=0
+c19_11           exit=0 sec=4 timeout=False lines=61 errlines=0
+c19_12           exit=0 sec=3 timeout=False lines=63 errlines=0
+c19_13           exit=0 sec=3 timeout=False lines=61 errlines=0
+c19_14           exit=0 sec=4 timeout=False lines=61 errlines=0
+c19_15           exit=0 sec=3 timeout=False lines=62 errlines=0
+c19_16           exit=0 sec=4 timeout=False lines=62 errlines=0
+      cheat 19 steps listed per item on this box (item=lines, the item list itself included): 1=41 2=41 3=40 4=43 5=43 6=41 7=43 8=44 9=43 10=41 11=40 12=43 13=40 14=41 15=41 16=42
+shellfail        exit=0 sec=6 timeout=False lines=17 errlines=4
+      sysemctl-nope : The term 'sysemctl-nope' is not recognized as the name of a cmdlet, function, script file, or operable 
+      At line:1 char:1
+          + CategoryInfo          : ObjectNotFound: (sysemctl-nope:String) [], CommandNotFoundException
+          + FullyQualifiedErrorId : CommandNotFoundException
+PASS  the script's shell remembers the command that failed, with what it said
+logs             exit=0 sec=5 timeout=False lines=383 errlines=0
+PASS  logs: lists named logs with line counts
+PASS  logs: failed logons are found, and come first
+PASS  logs: account and group changes are found
+PASS  logs: A shows them all, each under its name
+      logs found on this box: FAILED LOGONS; WHO TRIED THE MOST; LOGONS THAT GOT IN; ACCOUNT AND GROUP CHANGES; LOGS WIPED or auditing changed   (4 lines); SERVICES INSTALLED   (20 lines); SERVICES THAT FAILED, crashed or would not start   (5 lines); TIMED TASKS made, changed or removed   (20 lines); POWERSHELL THAT RAN; REMOTE DESKTOP; PROGRAMS STARTED (only when that auditing is on)   (30 lines); DEFENDER; SYSTEM; APPLICATION; OUR OWN NOTES; fe80
+cheat_t1         exit=0 sec=3 timeout=False lines=46 errlines=0
+cheat_t2         exit=0 sec=5 timeout=False lines=30 errlines=0
+cheat_t3         exit=0 sec=4 timeout=False lines=41 errlines=0
+cheat_t4         exit=0 sec=3 timeout=False lines=44 errlines=0
+cheat_t5         exit=0 sec=3 timeout=False lines=45 errlines=0
+cheat_t6         exit=0 sec=4 timeout=False lines=47 errlines=0
+cheat_t7         exit=0 sec=3 timeout=False lines=40 errlines=0
+cheat_t8         exit=0 sec=4 timeout=False lines=42 errlines=0
+cheat_t9         exit=0 sec=3 timeout=False lines=43 errlines=0
+cheat_t10        exit=0 sec=4 timeout=False lines=46 errlines=0
+cheat_t11        exit=0 sec=4 timeout=False lines=39 errlines=0
+cheat_t12        exit=0 sec=3 timeout=False lines=41 errlines=0
+cheat_t13        exit=0 sec=3 timeout=False lines=40 errlines=0
+cheat_t14        exit=0 sec=5 timeout=False lines=42 errlines=0
+cheat_t16        exit=0 sec=5 timeout=False lines=41 errlines=0
+cheat_t17        exit=0 sec=4 timeout=False lines=45 errlines=0
+cheat_t18        exit=0 sec=4 timeout=False lines=35 errlines=0
+      cheat sheet lines listed per topic on this box: 1=34 2=20 3=29 4=32 5=33 6=34 7=28 8=30 9=31 10=34 11=27 12=29 13=28 14=30 16=29 17=33 18=23
+INFO  up arrow probe could not run with no keyboard here: Exception calling "AddToHistory" with "1" argument(s): "Object reference not set to an instance of an object."
+--- every other mode, Windows PowerShell 5.1, Enter at every question
+sos              exit=0 sec=3 timeout=False lines=26 errlines=0
+recon            exit=0 sec=76 timeout=False lines=266 errlines=0
+backup           exit=0 sec=16 timeout=False lines=20 errlines=0
+hunt             exit=0 sec=19 timeout=False lines=250 errlines=0
+c2               exit=0 sec=28 timeout=False lines=23 errlines=0
+audit            exit=0 sec=1 timeout=False lines=6 errlines=0
+bugs             exit=0 sec=3 timeout=False lines=18 errlines=0
+plumbing         exit=0 sec=2 timeout=False lines=5 errlines=0
+domain           exit=0 sec=1 timeout=False lines=1 errlines=0
+facts            exit=0 sec=1 timeout=False lines=4 errlines=0
+notes            exit=0 sec=1 timeout=False lines=14 errlines=0
+nets             exit=0 sec=1 timeout=False lines=2 errlines=0
+reminders        exit=0 sec=2 timeout=False lines=8 errlines=0
+why              exit=0 sec=1 timeout=False lines=9 errlines=0
+kick             exit=0 sec=2 timeout=False lines=7 errlines=0
+newadmin         exit=0 sec=1 timeout=False lines=6 errlines=0
+update           exit=0 sec=1 timeout=False lines=9 errlines=0
+trip             exit=0 sec=2 timeout=False lines=5 errlines=0
+bait             exit=0 sec=1 timeout=False lines=2 errlines=0
+quiet            exit=0 sec=1 timeout=False lines=9 errlines=0
+restore          exit=0 sec=1 timeout=False lines=13 errlines=0
+scrub            exit=0 sec=1 timeout=False lines=7 errlines=0
+decoy            exit=0 sec=1 timeout=False lines=7 errlines=0
+lock-svc         exit=0 sec=1 timeout=False lines=5 errlines=0
+protect          exit=0 sec=1 timeout=False lines=5 errlines=0
+ad               exit=0 sec=1 timeout=False lines=5 errlines=0
+advuln           exit=0 sec=1 timeout=False lines=2 errlines=0
+harden           exit=0 sec=2 timeout=False lines=75 errlines=0
+report           exit=0 sec=3 timeout=False lines=124 errlines=0
+block            exit=0 sec=1 timeout=False lines=4 errlines=0
+unblock          exit=0 sec=1 timeout=False lines=4 errlines=0
+trace            exit=0 sec=1 timeout=False lines=2 errlines=0
+evidence         exit=0 sec=1 timeout=False lines=2 errlines=0
+note             exit=0 sec=1 timeout=False lines=2 errlines=0
+undo-quiet       exit=0 sec=1 timeout=False lines=3 errlines=0
+undo-harden      exit=0 sec=1 timeout=False lines=4 errlines=0
+unprotect        exit=0 sec=1 timeout=False lines=1 errlines=0
+undo-lock-svc    exit=0 sec=1 timeout=False lines=2 errlines=0
+all              exit=0 sec=24 timeout=False lines=292 errlines=0
+--- PowerShell 7
+ps7_where        exit=0 sec=3 timeout=False lines=18 errlines=0
+ps7_services     exit=0 sec=2 timeout=False lines=31 errlines=0
+ps7_clock        exit=0 sec=1 timeout=False lines=18 errlines=0
+ps7_user         exit=0 sec=2 timeout=False lines=11 errlines=0
+ps7_recon        exit=0 sec=21 timeout=False lines=271 errlines=0
+ps7_hunt         exit=0 sec=19 timeout=False lines=253 errlines=0
+ps7_audit        exit=0 sec=1 timeout=False lines=6 errlines=0

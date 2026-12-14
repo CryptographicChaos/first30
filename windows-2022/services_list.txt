@@ -1,0 +1,46 @@
+first30.ps1  host=runnervm7itno  role=server  mode=services  vault=C:\ProgramData\bk
+
+==== Services on runnervm7itno: what is down, what to check, what runs ====
+  Why: the scoreboard checks a port from outside, so a stopped service or a closed port scores red. A service whose program sits in an odd folder is where red team hides.
+  docker  (Docker Engine)
+      FAILED: it stopped with error 1066
+  Apache  (Apache)
+      DISABLED: Windows is told never to start it. Red team does this to scored services
+  nginx  (nginx)
+      DISABLED: Windows is told never to start it. Red team does this to scored services
+  postgresql-x64-14  (postgresql-x64-14 - PostgreSQL Server 14)
+      DISABLED: Windows is told never to start it. Red team does this to scored services
+  Spooler  (Print Spooler)
+      DISABLED: Windows is told never to start it. Red team does this to scored services
+  cbdhsvc_906dd  (Clipboard User Service_906dd)
+      STOPPED: it is set to start at boot, but it is not running
+  DPS  (Diagnostic Policy Service)
+      STOPPED: it is set to start at boot, but it is not running
+  f30odd  (f30odd)
+      STOPPED: it is set to start at boot, but it is not running
+  MSDTC  (Distributed Transaction Coordinator)
+      STOPPED: it is set to start at boot, but it is not running
+  UALSVC  (User Access Logging Service)
+      STOPPED: it is set to start at boot, but it is not running
+  RdAgent  (RdAgent)
+      CHECK FIRST (running): its program is in an unusual place (C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WaAppAgent.exe)
+  WindowsAzureGuestAgent  (Windows Azure Guest Agent)
+      CHECK FIRST (running): its program is in an unusual place (C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WindowsAzureGuestAgent.exe)
+  Running normally: 88 services
+  Listening (port=program): 80=System  135=svchost  139=System  445=System  1801=mqsvc  2103=mqsvc  2105=mqsvc  2107=mqsvc  2179=vmms  3389=svchost  5985=System  5986=System  47001=System  49664=lsass  49665=wininit  49666=svchost  49667=svchost  49668=svchost  54055=mqsvc  54529=services
+  By hand: Get-Service | Where-Object Status -ne Running     Get-CimInstance Win32_Service | Select Name,State,StartMode,PathName     (click: services.msc)
+
+Which one do you want to look at and fix?
+   1  docker   FAILED: it stopped with error 1066
+   2  Apache   DISABLED: Windows is told never to start it. Red team does this to scored services
+   3  nginx   DISABLED: Windows is told never to start it. Red team does this to scored services
+   4  postgresql-x64-14   DISABLED: Windows is told never to start it. Red team does this to scored services
+   5  Spooler   DISABLED: Windows is told never to start it. Red team does this to scored services
+   6  cbdhsvc_906dd   STOPPED: it is set to start at boot, but it is not running
+   7  DPS   STOPPED: it is set to start at boot, but it is not running
+   8  f30odd   STOPPED: it is set to start at boot, but it is not running
+   9  MSDTC   STOPPED: it is set to start at boot, but it is not running
+  10  UALSVC   STOPPED: it is set to start at boot, but it is not running
+  11  RdAgent   CHECK FIRST (running): its program is in an unusual place (C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WaAppAgent.exe)
+  12  WindowsAzureGuestAgent   CHECK FIRST (running): its program is in an unusual place (C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WindowsAzureGuestAgent.exe)
+

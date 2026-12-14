@@ -1,0 +1,32 @@
+===== FACTS for f213c046a576  (copy what you need; your team writes the words) =====
+Box:        f213c046a576     OS: Debian GNU/Linux 12 (bookworm)     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 14:55:26 UTC     local: 2026-12-14 14:55:26 UTC
+Baseline:   seal 3f16-d9aa-700c   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  default gateway:      DNS: 10.0.0.2 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (from /root/bk/hunt_f213c046a576_1214-145434.txt)
+  * Hooks that run a program on an event: udev, generators, network, package, motd, git (T1546, T1547)
+      T1546  Event Triggered Execution
+      T1547  Boot or Logon Autostart Execution
+  * auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+      T1562.001  Disable or Modify Tools
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 14:54 UTC  f213c046a576  first30: made the baseline (seal 3f16-d9aa-700c)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_f213c046a576_1214-145526.txt

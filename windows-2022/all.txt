@@ -1,0 +1,281 @@
+first30.ps1  host=runnervm7itno  role=server  mode=all  vault=C:\ProgramData\bk
+
+==== saving a snapshot of this box ====
+  saved in C:\ProgramData\bk\20261214-064713
+
+==== backup: config copies ====
+  saved config\firewall.wfw
+  saved config\hosts
+  saved config\run_hklm.reg, run_hkcu.reg, lsa.reg, winlogon.reg
+  saved config\tasks.xml
+  saved config\wwwroot (the web site)
+  saved config\applicationHost.config (IIS settings)
+  saved config\services_reg (7 core service settings; put one back with: reg import <file>, then restart the box or the service)
+  saved config\services.csv and config\services_reg (240 services: start type, program, account, full settings)
+  saved config\reg_*.reg (file shares, policy settings, Remote Desktop settings, program debugger hooks)
+  saved config\apps (4 folders and files: scheduled tasks, SSH server, logon scripts, IIS settings, every IIS site, and app configs that are on this box)
+  NOT in this backup: databases (SQL Server, MySQL) and Active Directory itself. A lead takes a proper dump; deleted AD users come back with menu 17.
+[ok] backup written to C:\ProgramData\bk\20261214-064713
+baseline already exists at C:\ProgramData\bk\baseline (left as it is)
+baseline seal: bd79-9e5f-ca38   (it must match your paper)
+
+==== recon: runnervm7itno  role=server ====
+OS: Microsoft Windows Server 2022 Datacenter
+
+Local administrators:
+  runnervm7itno\installer | User | Local
+  runnervm7itno\runneradmin | User | Local
+
+Enabled local users:
+  f30b
+  installer
+  runneradmin
+
+Listening ports, the program, and the account it runs as (scored ones stay open):
+Proto  Port Address   PID Process      Service                 Account                    
+-----  ---- -------   --- -------      -------                 -------                    
+TCP      80 ::          4 System                               SYSTEM (kernel)            
+TCP     135 ::        608 svchost.exe  RpcEptMapper, RpcSs     NT AUTHORITY\NetworkService
+TCP     135 0.0.0.0   608 svchost.exe  RpcEptMapper, RpcSs     NT AUTHORITY\NetworkService
+TCP     139 10.1.0.7    4 System                               SYSTEM (kernel)            
+TCP     445 ::          4 System                               SYSTEM (kernel)            
+TCP    1801 ::       3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    1801 0.0.0.0  3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2103 ::       3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2103 0.0.0.0  3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2105 ::       3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2105 0.0.0.0  3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2107 ::       3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2107 0.0.0.0  3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP    2179 ::       1856 vmms.exe     vmms                    LocalSystem                
+TCP    2179 0.0.0.0  1856 vmms.exe     vmms                    LocalSystem                
+TCP    3389 ::       1124 svchost.exe  TermService             NT Authority\NetworkService
+TCP    3389 0.0.0.0  1124 svchost.exe  TermService             NT Authority\NetworkService
+TCP    5985 ::          4 System                               SYSTEM (kernel)            
+TCP    5986 ::          4 System                               SYSTEM (kernel)            
+TCP   47001 ::          4 System                               SYSTEM (kernel)            
+TCP   49664 ::        864 lsass.exe    KeyIso, SamSs, VaultSvc LocalSystem                
+TCP   49664 0.0.0.0   864 lsass.exe    KeyIso, SamSs, VaultSvc LocalSystem                
+TCP   49665 ::        716 wininit.exe                          NT AUTHORITY\SYSTEM        
+TCP   49665 0.0.0.0   716 wininit.exe                          NT AUTHORITY\SYSTEM        
+TCP   49666 ::       1360 svchost.exe  EventLog                NT AUTHORITY\LocalService  
+TCP   49666 0.0.0.0  1360 svchost.exe  EventLog                NT AUTHORITY\LocalService  
+TCP   49667 ::       1880 svchost.exe  Schedule                LocalSystem                
+TCP   49667 0.0.0.0  1880 svchost.exe  Schedule                LocalSystem                
+TCP   49668 ::       2512 svchost.exe  SessionEnv              localSystem                
+TCP   49668 0.0.0.0  2512 svchost.exe  SessionEnv              localSystem                
+TCP   54055 ::       3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP   54055 0.0.0.0  3636 mqsvc.exe    MSMQ                    NT Authority\NetworkService
+TCP   54529 ::        836 services.exe                         NT AUTHORITY\SYSTEM        
+TCP   54529 0.0.0.0   836 services.exe                         NT AUTHORITY\SYSTEM        
+TCP   54631 ::       7328 spoolsv.exe  Spooler                 LocalSystem                
+TCP   54631 0.0.0.0  7328 spoolsv.exe  Spooler                 LocalSystem                
+UDP     123 ::       4996 svchost.exe  W32Time                 NT AUTHORITY\LocalService  
+UDP     123 0.0.0.0  4996 svchost.exe  W32Time                 NT AUTHORITY\LocalService  
+UDP     137 10.1.0.7    4 System                               SYSTEM (kernel)            
+UDP     138 10.1.0.7    4 System                               SYSTEM (kernel)
+
+==== Self-check: can this box fool this script? (T1546.013, T1574) ====
+[ok] the commands this script uses are the real Windows ones, and only Administrators and SYSTEM can open the vault
+
+==== Shared plumbing: read this BEFORE you change any password ====
+  IIS logs in as: IUSR. After a password change, update it in IIS Manager (Application Pools > Advanced Settings > Identity), or the site answers 503.
+  Rule: when many services fail at once, look for the ONE shared cause before fixing each.
+
+==== The clock and every address on this box (Kerberos breaks at 5 minutes off; T1070.006) ====
+  UTC now:   2026-12-14 14:47:24    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 06:47:24    time zone: Pacific Standard Time
+  time comes from: VM IC Time Synchronization Provider
+  Addresses on this box (write ALL of them in the packet documentation):
+    10.1.0.7/20         Ethernet 3   primary
+[ok] the time service is running, nobody changed the clock, and the addresses are the same
+
+==== Defenses switched off under this script: AMSI, event tracing, module paths (T1562.001, T1562.006, T1574) ====
+[!] the event log "Microsoft-Windows-TaskScheduler/Operational" is turned OFF
+[!] PowerShell also loads modules from C:\\Modules\az_15.6.1 (not a normal place)
+[!] PowerShell also loads modules from C:\Users\packer\Documents\WindowsPowerShell\Modules (not a normal place)
+  Next: these do not happen by accident. Note each one (it is an incident), put it back, and then run the hunt again, because results before the fix may have been blinded.
+
+==== Remote-access tools (T1219: a way back in that survives password changes) ====
+[ok] none found by name, service, task or port
+
+==== Connections out of this box right now (T1071; for a 30-second watch use menu 3 or: first30.ps1 c2) ====
+Program                     PID To                     Marked                         Path                                                                                  
+-------                     --- --                     ------                         ----                                                                                  
+hosted-compute-agent       5852 140.82.113.23:443      user-or-temp-folder not-signed C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent                         
+Runner.Worker.exe          1376 20.85.130.105:443      not-signed                     C:\actions-runner\cached\2.338.2\bin\Runner.Worker.exe                                
+Runner.Worker.exe          1376 140.82.112.22:443      not-signed                     C:\actions-runner\cached\2.338.2\bin\Runner.Worker.exe                                
+Runner.Listener.exe        4272 20.85.130.105:443 (x2) not-signed                     C:\actions-runner\cached\2.338.2\bin\Runner.Listener.exe                              
+WindowsAzureGuestAgent.exe 3512 168.63.129.16:80                                      C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WindowsAzureGuestAgent.exe
+WindowsAzureGuestAgent.exe 3512 168.63.129.16:32526                                   C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WindowsAzureGuestAgent.exe
+MpDefenderCoreService.exe  3472 52.123.128.14:443                                                                                                                           
+WaAppAgent.exe             3400 168.63.129.16:32526                                   C:\WindowsAzure\GuestAgent_2.7.41491.1243_2026-12-07_211127\WaAppAgent.exe
+  Next: write down the program, address and time. Save the program (evidence), then block the address (menu 8).
+
+==== UDP programs, port forwards, tunnels and named pipes (T1572, T1090, T1095, T1570) ====
+[!] named pipes used by remote-control tools (PsExec, Cobalt Strike, Sliver and others): Winsock2\CatalogChangeListener-360-0, Winsock2\CatalogChangeListener-260-0, Winsock2\CatalogChangeListener-2cc-0, Winsock2\CatalogChangeListener-37c-0, Winsock2\CatalogChangeListener-550-0, Winsock2\CatalogChangeListener-758-0, Winsock2\CatalogChangeListener-9d0-0, Winsock2\CatalogChangeListener-e34-0
+    psexesvc alone can be a teammate using PsExec: ask first. The others are C2 defaults.
+  Next: note the program and the time. Save the program (menu 5), then stop it (menu S, choice 4) and block the address it talks to (menu 8).
+
+==== Running programs that are not signed, or run from a user or temp folder (T1036, T1204) ====
+Program                                                       Running PIDs Why                                    
+-------                                                       ------- ---- ---                                    
+C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent       1 5852 user-or-temp-folder signature:NotSigned
+C:\Users\RUNNER~1\AppData\Local\Temp\provjobd.exe4208860187         1 6556 user-or-temp-folder signature:NotSigned
+C:\actions-runner\cached\2.338.2\bin\Runner.Listener.exe            1 4272 signature:NotSigned                    
+C:\actions-runner\cached\2.338.2\bin\Runner.Worker.exe              1 1376 signature:NotSigned
+  Some are real programs a person installed. Check each one: what is it, and who put it there?
+  Next: for one nobody knows: save evidence (menu 5), then ask your lead before stopping it.
+
+==== Well-known tools running under a different file name (T1036.003) ====
+[ok] no renamed admin or attack tools are running
+
+==== Suspicious command lines, and shells started by servers (T1059.001, T1218, T1505.003) ====
+[ok] no encoded or download-style command lines, and no server starting a shell right now
+
+==== Services from odd places, unsigned, or hidden from the services list (T1543.003, T1564) ====
+[!] check these services:
+  Apache (Stopped, Disabled) -> "C:\tools\Apache24\bin\httpd.exe" -k runservice   [signature:NotSigned]
+  edgeupdate (Stopped, Auto) -> "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" /svc   [signature:Missing]
+  edgeupdatem (Stopped, Manual) -> "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" /medsvc   [signature:Missing]
+  MongoDB (Stopped, Disabled) -> "C:\Program Files\MongoDB\Server\7.0\bin\mongod.exe" --config "C:\Program Files\MongoDB\Server\7.0\bin\mongod.cfg" --service   [signature:NotSigned]
+  nginx (Stopped, Disabled) -> C:\ProgramData\Chocolatey\lib\NSSM\tools\nssm.exe   [user-or-temp-folder signature:NotSigned]
+  postgresql-x64-14 (Stopped, Disabled) -> "C:\Program Files\PostgreSQL\14\bin\pg_ctl.exe" runservice -N "postgresql-x64-14" -D "C:\PostgreSQL\14\data" -w   [signature:NotSigned]
+  f30odd (Stopped, Auto) -> C:\Users\Public\f30odd.exe   [user-or-temp-folder signature:Missing]
+  Next: sc.exe qc <name> shows it. sc.exe sdshow <name> shows its permissions. Save the program (evidence) before you stop it.
+
+==== Kernel drivers that are not signed or not in the drivers folder (T1014, T1543.003) ====
+[!] check these drivers:
+  KtlLogger -> C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code\KtlLogger.sys   [outside System32]
+  LeasLayr -> C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code\LeasLayr.sys   [outside System32]
+  (VirtualBox, VMware or Hyper-V guest drivers are signed; an unsigned driver is the warning sign.)
+  Next: tell your lead. A bad driver means the box cannot be trusted: plan to restore it.
+
+==== Scheduled tasks that download, decode, or run from user or temp folders (T1053.005) ====
+[!] check these tasks:
+  \HostedComputeAgent (Running): C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent   [user-or-temp-folder]
+  \primer (Ready): C:\ProgramData\GitHub\Primer\primer.exe   [user-or-temp-folder]
+  Next: Task Scheduler > find the task > Actions tab. If nobody on your team made it: export it for evidence, then disable it.
+
+==== Logon-screen backdoors, password stealers and other auto-start spots (T1546, T1547, T1556.002) ====
+[!] check these:
+  utilman.exe is really "utilman2.exe" inside (a swapped program, T1546.008)
+  Magnify.exe is really "ScreenMagnifier.exe" inside (a swapped program, T1546.008)
+  Narrator.exe is really "SR.exe" inside (a swapped program, T1546.008)
+  BootExecute runs: autocheck autochk /q /v * (before Windows starts)
+  Next: export the registry key for evidence (reg export), then remove the value with your lead. Some need a reboot to unload.
+  Files in Startup folders (they run at logon):
+    C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\Service Fabric Local Cluster Manager.lnk
+
+==== WMI subscriptions that run commands (T1546.003) ====
+[ok] no WMI subscription runs a command or a script
+
+==== PowerShell profiles (T1546.013: code that runs every time PowerShell starts) ====
+[ok] no PowerShell profile files
+
+==== Defender: on, no exclusions, and what it caught (T1562.001) ====
+[!] real-time protection is OFF
+[!] Defender exclusions (Defender never scans these):
+    * C:\
+    * D:\
+  Next: turn protection back on, remove exclusions your team did not add, and look at every file Defender named.
+
+==== Firewall (T1562.004: the firewall turned off, or block rules that break scored services) ====
+[ok] the firewall is on for every profile
+
+==== Rootkit checks: things hidden from normal tools (T1014, T1564) ====
+[ok] processes and listening ports look the same both ways (hidden services are checked under Services)
+
+==== Accounts: Guest, no password needed, the built-in Administrator (T1078.001, T1098) ====
+[!] check these accounts:
+  f30b can have an EMPTY password (PasswordRequired = False)
+  Next: ask your lead. Disable an account nobody needs (lusrmgr.msc > right-click > Properties > Account is disabled).
+  built-in Administrator (RID 500): runneradmin   enabled=True
+  Administrators group: runnervm7itno\installer, runnervm7itno\runneradmin
+
+==== SSH keys that let someone log in with no password (T1098.004) ====
+[ok] no OpenSSH Server and no SSH key files
+
+==== Who is logged in now, and from where (T1078, T1021.001, T1021.002) ====
+  sessions on this box (quser):
+     USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+    >runneradmin           console             2  Active      none   12/14/2026 6:35 AM
+  Tip: save your networks so outside addresses get marked (menu N, or: first30.ps1 nets -OurNets 10.1.1.0/24)
+
+==== Pop-up spam and screen watching (msg.exe, RDP shadowing; T1021.001, T1563.002, T1113) ====
+[!] check these:
+  AllowRemoteRPC = 1: other machines can send pop-ups here (msg /server), and list or kick sessions
+  Next: run quiet (menu 11). Pop-ups that keep coming are from an admin on this box: find the session with quser, log it off, change that password.
+
+==== BITS jobs: background downloads (T1197) ====
+[ok] no BITS job downloads from outside Microsoft (0 jobs in total)
+
+==== Files hidden inside other files (alternate data streams, T1564.004) ====
+[ok] no hidden streams in Public, Temp, inetpub or PerfLogs
+
+==== Web shells (T1505.003: a page that runs commands) ====
+[ok] nothing that looks like a web shell in: C:\inetpub\wwwroot
+
+==== IIS modules and WMI providers: backdoors that load inside a trusted program (T1505.004, T1546.003) ====
+[ok] every IIS module is a signed Microsoft one, and no WMI provider loads from an odd folder
+
+==== File shares: hash-stealing trap files, and shares open to anyone (T1187, T1135) ====
+[ok] checked 0 shares: no trap files, no system folder open for writing
+
+==== Core services stopped, disabled or missing their program (T1489, T1485) ====
+[ok] the core services on this box are present and running
+
+==== Ransomware signs (T1486) and shadow copies (T1490) ====
+[ok] no locked files or ransom notes found
+  shadow copies on this box: 0   (hunt shows it if this number drops)
+
+==== Known bugs: missing updates and loose settings red team uses (T1190, T1068, T1210) ====
+  1. auto-logon password stored in the registry (account runneradmin)
+     Why: the password sits in plain text in Winlogon (DefaultPassword).
+     Fix: remove DefaultPassword (and AutoAdminLogon) from HKLM\...\Winlogon, then change that password (PCR if scored).
+  2. LocalAccountTokenFilterPolicy = 1 (remote UAC filtering is off)
+     Why: any LOCAL administrator account gets full admin rights over the network (SMB, WMI, WinRM), so one local admin password or hash runs commands here from another box.
+     Fix: ask your lead first: if the scoreboard logs in with a local admin over WinRM or SMB, it needs this. If not: Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" LocalAccountTokenFilterPolicy 0   (no restart needed; the built-in Administrator is not affected either way)
+  3. service program anyone can change: Apache -> C:\tools\Apache24\bin\httpd.exe
+     Why: a normal account swaps the file and it runs as the service (often SYSTEM) at the next start.
+     Fix: icacls "C:\tools\Apache24\bin\httpd.exe" /remove:g Users Everyone "Authenticated Users"   (save evidence first)
+  4. unquoted service path: EpicOnlineServices -> C:\Program Files (x86)\Epic Games\Epic Online Services\service\EpicOnlineServicesHost.exe
+     Why: Windows tries C:\Program.exe first for C:\Program Files\...: a planted file there runs as SYSTEM.
+     Fix: add quotes: sc.exe config EpicOnlineServices binPath= "\"<full path>\" <arguments>"
+  Windows build 20348.5870, newest update installed: 2026-12-08
+  Next: fix the settings now (most have a menu 14 step). Missing updates: write them down and ask your lead before patching.
+  Why: red team scans for exactly these first. Each one fixed is one less way in, and it belongs in your report.
+
+==== Windows auditing (T1562.002: with auditing off, there is nothing to hunt) ====
+[ok] logons, new processes, account and group changes, and audit policy changes are all audited
+  Security log: 33084 events, up to 20 MB
+
+======================================================================
+[!] SUMMARY: 12 things to look at (top first):
+  - Defenses switched off under this script: AMSI, event tracing, module paths (T1562.001, T1562.006, T1574)
+  - Connections out of this box right now (T1071; for a 30-second watch use menu 3 or: first30.ps1 c2)
+  - UDP programs, port forwards, tunnels and named pipes (T1572, T1090, T1095, T1570)
+  - Running programs that are not signed, or run from a user or temp folder (T1036, T1204)
+  - Services from odd places, unsigned, or hidden from the services list (T1543.003, T1564)
+  - Kernel drivers that are not signed or not in the drivers folder (T1014, T1543.003)
+  - Scheduled tasks that download, decode, or run from user or temp folders (T1053.005)
+  - Logon-screen backdoors, password stealers and other auto-start spots (T1546, T1547, T1556.002)
+  - Defender: on, no exclusions, and what it caught (T1562.001)
+  - Accounts: Guest, no password needed, the built-in Administrator (T1078.001, T1098)
+  - Pop-up spam and screen watching (msg.exe, RDP shadowing; T1021.001, T1563.002, T1113)
+  - Known bugs: missing updates and loose settings red team uses (T1190, T1068, T1210)
+For each one: write down the time and what you see (menu 6, or: first30.ps1 note -Text "..."), tell your lead,
+and save evidence before you delete anything (menu 5, or: first30.ps1 evidence -Path <file>).
+
+
+==== your first 30 minutes ====
+  1. Write the baseline seal above on paper, with the box name.
+  2. Change passwords (your lead has the plan), then write a note (menu 6).
+  3. Go through every finding above with your lead.
+  4. Stop pop-up spam and RDP screen watching (menu 11).
+  5. Optional: plant a bait file (menu 10).
+  6. Look for C2 (menu 3).
+  7. Hunt every 30 minutes (menu 2).
+  Also: protect the scoring engine and Black Team box (menu P), turn on logging (menu 12), read the
+  shared plumbing before any password change (menu 23), and look at the known bugs (menu 15).
+  On a DC: menu 24 lists every AD weak spot with its fix. Something wrong at any point: menu S.

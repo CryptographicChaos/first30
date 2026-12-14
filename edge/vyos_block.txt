@@ -1,0 +1,6 @@
+== Block an address: to the router, through it, and back out to it
+   [!] No protected addresses yet. Do menu 7 for the scoring engine FIRST, so it can never be blocked by mistake.
+  Block 203.0.113.77 on 87b11919c7da? Everything behind this router loses that address too. Type yes to go ahead (anything else skips): yes
+  the router said: Configuration system temporarily locked due to another commit in progress
+  Another change is being committed on this router right now. Wait a minute, then try again.
+  It could NOT be blocked. Read the error above, and check the firewall (menu 5).

@@ -1,0 +1,16 @@
+== 6f95212c6ee8: Alpine Linux v3.22     2026-12-14 14:38:08 UTC
+  kind of device: linux     its firewall: nft     this script saves into: /root/edge30
+  kernel: Linux 7.0.0-1020-azure     up: 1 min
+
+-- Addresses of this router   (by hand: ip -br a)
+  eth0   172.17.0.2/16
+
+-- The way out   (by hand: ip route)
+  default gateway: 172.17.0.1 
+  it passes traffic between its networks: yes (it is acting as a router)
+  name servers: 168.63.129.16 
+
+-- Logged in right now   (by hand: who)
+  (who shows nobody; that does not count web page logins)
+
+-- No saved configuration yet. Do menu 2 before you change anything.

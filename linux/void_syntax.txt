@@ -1,0 +1,4 @@
+NAME="Void"
+ID="void"
+sh -n ok
+dash -n ok

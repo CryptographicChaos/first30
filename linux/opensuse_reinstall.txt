@@ -1,0 +1,11 @@
+distro: opensuse-leap   file: /usr/bin/sed
+owner while the file is there: [sed]
+command while the file is there: [zypper --non-interactive install --force sed]
+owner after the file is deleted: [sed]
+command after the file is deleted: [zypper --non-interactive install --force sed]
+exit code: 0
+Retrieving: sed-4.9-150600.1.4.x86_64.rpm [..done (5.3 KiB/s)]
+
+Checking for file conflicts: [..done]
+(1/1) Installing: sed-4.9-150600.1.4.x86_64 [..done]
+RESULT: the deleted file is back

@@ -1,0 +1,16 @@
+== Doors into freebsd itself: every port it listens on
+   (by hand: sockstat -46l)
+  tcp4 port 22   on EVERY side, the outside too   program: sshd   <- SSH
+  tcp6 port 22   on EVERY side, the outside too   program: sshd   <- SSH
+  udp4 port 123   on EVERY side, the outside too   program: ntpd   <- NTP (time)
+  udp4 port 514   on EVERY side, the outside too   program: syslogd   <- syslog
+  udp4 port 123   only from the router itself   program: ntpd   <- NTP (time)
+  udp4 port 123   only on 192.168.122.10   program: ntpd   <- NTP (time)
+  udp6 port 123   on EVERY side, the outside too   program: ntpd   <- NTP (time)
+  udp6 port 514   on EVERY side, the outside too   program: syslogd   <- syslog
+  udp6 port 123   only from the router itself   program: ntpd   <- NTP (time)
+  udp6 port 123   only on [fe80::1%lo0]   program: ntpd   <- NTP (time)
+
+Telnet, FTP, TFTP and SNMP with a default community are the ones to raise with your lead first.
+Do NOT close the admin doors on the outside by yourself: the people who run the game may need them,
+and a locked-out router means a reset. Strong passwords, and watching who is connected, come first.

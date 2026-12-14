@@ -1,0 +1,41 @@
+first30.ps1  host=runnervm97w80  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+3
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  quser   who is logged on, with session numbers
+   2  qwinsta   every session, also the disconnected ones
+   3  logoff <session number>   log one session off
+   4  net session   who is connected to this box's shares
+   5  Get-SmbSession | Select ClientComputerName,ClientUserName,NumOpens   the same, with how many files each has open
+   6  Close-SmbSession -ClientComputerName <address> -Force   drop one of them
+   7  Get-WinEvent -FilterHashtable @{LogName="Security";Id=4624} -MaxEvents 20 | ForEach-Object { $_.TimeCreated.ToString("HH:mm:ss") + "  " + $_.Properties[5].Value + "  type " + $_.Properties[8].Value + "  from " + $_.Properties[18].Value }   the last 20 logons: who, how (2 console, 3 network, 10 Remote Desktop), from where
+   8  Get-WinEvent -FilterHashtable @{LogName="Security";Id=4625} -MaxEvents 20 | ForEach-Object { $_.TimeCreated.ToString("HH:mm:ss") + "  " + $_.Properties[5].Value + "  from " + $_.Properties[19].Value }   the last 20 FAILED logons
+   9  D:\a\first30\first30\first30.ps1 kick   this script: end a session AND block its address
+
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

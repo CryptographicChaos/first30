@@ -1,0 +1,48 @@
+== Logs on freebsd, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed   (60 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  3  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  4  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  5  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: A
+=================== LOGINS: who got in and who failed
+   a guessed password or a stolen key shows here first. Accepted = they are in.
+Dec 13 06:49:03 freebsd sshd-session[1876]: Received disconnect from 192.168.12
+2.1 port 40860:11: disconnected by user
+Dec 13 06:49:03 freebsd sshd-session[1876]: Disconnected from user root 192.168
+.122.1 port 40860
+Dec 13 06:49:03 freebsd sshd-session[1878]: Accepted publickey for root from 19
+2.168.122.1 port 40874 ssh2: ED25519 SHA256:y67Mxc9r6cm75kVPGq81pqB+1Pf2++3qegs
+Pfs7PCY0
+Dec 13 06:49:03 freebsd sshd-session[1880]: Received disconnect from 192.168.12
+2.1 port 40874:11: disconnected by user
+Dec 13 06:49:03 freebsd sshd-session[1880]: Disconnected from user root 192.168
+.122.1 port 40874
+Dec 13 06:49:03 freebsd sshd-session[1882]: Accepted publickey for root from 19
+2.168.122.1 port 40876 ssh2: ED25519 SHA256:y67Mxc9r6cm75kVPGq81pqB+1Pf2++3qegs
+Pfs7PCY0
+Dec 13 06:51:18 freebsd sshd-session[1884]: Received disconnect from 192.168.12
+2.1 port 40876:11: disconnected by user
+Dec 13 06:51:18 freebsd sshd-session[1884]: Disconnected from user root 192.168
+.122.1 port 40876
+Dec 13 06:51:19 freebsd sshd-session[2820]: Accepted publickey for root from 19
+2.168.122.1 port 49330 ssh2: ED25519 SHA256:y67Mxc9r6cm75kVPGq81pqB+1Pf2++3qegs
+-- line 22 of 303.   Enter = next screen   B = back   Q = stop -- q
+
+  1  LOGINS: who got in and who failed   (60 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES in /etc: last changed first   (20 lines)
+       a file changed during the game that we did not touch
+  3  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  4  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  5  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 

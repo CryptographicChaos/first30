@@ -1,0 +1,5 @@
+== Protect an address: the scoring engine, the black team box, your own jump box
+   A protected address is never blocked by this script, and is allowed first where the script can add the rule.
+  198.51.100.9: on the list, and an allow rule for it is now FIRST (to the router, and through it both ways).
+  This is live now. It is GONE after a reboot unless the rules are saved the way this box saves them:
+      iptables-save > the file this box loads at boot (look in /etc/iptables or /etc/sysconfig)

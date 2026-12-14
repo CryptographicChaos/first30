@@ -1,0 +1,24 @@
+== Account: f30t
+  f30t:x:1000:1000::/home/f30t:/bin/bash
+  uid=1000(f30t) gid=1000(f30t) groups=1000(f30t)
+  password state: P (P = has a password, L = locked, NP = NO password)  last changed 2026-12-14
+  last logins:    
+  running now:    
+  SSH keys:       none
+  timed jobs:     0 lines in its crontab
+  home folder:    /home/f30t  (made 2026-12-14 15:09)
+  Why: check it is not ours before you act: is it in the packet, does the scoreboard log in with it, did a teammate make it? An account made before the game started is usually part of the environment.
+
+   1  Lock it and end its sessions        (can be undone)
+   2  Take it out of the admin groups     (can be undone)
+   3  Move its SSH keys and timed jobs to the vault   (kept as evidence)
+   4  REMOVE the account                  (its files are saved in the vault first; cannot be undone simply)
+   Enter  nothing
+
+Choice:
+1
+
+Lock f30t and end its sessions? If the scoreboard logs in as f30t, that service goes red. Type yes to go ahead (anything else skips):
+yes
+  Locked and expired (expiring also stops SSH key logins). Sessions ended.
+  Undo: usermod -U f30t ; chage -E -1 f30t   (or menu 29, choice 2, then 1)

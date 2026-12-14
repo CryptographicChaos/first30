@@ -1,0 +1,9 @@
+== Saved copies on OpenWrt (the first one is the start of the game):
+   1  /root/edge30/snap-20261214-144057
+Number of the copy to use (Enter cancels): 1
+  In it: FINGERPRINTS.txt facts openwrt-backup.tar.gz uci-export.txt 
+  Before anything is put back, the router as it is NOW is saved too, so this can be undone.
+  CHANGES: put ALL saved settings back (sysupgrade -r)? Everything set since then is replaced. Type yes to go ahead (anything else skips): yes
+Mon Dec 14 14:42:00 GMT 2026 upgrade: Restoring config files...
+tar: can't remove old file etc/hosts: Resource busy
+  It could NOT be put back.

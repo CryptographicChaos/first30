@@ -1,0 +1,1 @@
+win=success nix=success bsd=success edge=success

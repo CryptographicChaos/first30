@@ -1,0 +1,45 @@
+first30.ps1  host=runnervm7itno  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+17
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Get-MpComputerStatus | Select AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated   is Defender on?
+   2  Get-MpPreference | Select -ExpandProperty ExclusionPath   folders Defender skips (an attacker adds their own folder here)
+   3  Remove-MpPreference -ExclusionPath "<folder>"   take one folder off that list
+   4  Set-MpPreference -DisableRealtimeMonitoring $false   turn live protection back on
+   5  Start-MpScan -ScanType QuickScan   quick virus scan
+   6  Start-MpScan -ScanPath <folder>   scan one folder
+   7  Get-MpThreatDetection | Select -First 10 InitialDetectionTime,ProcessName,Resources   what Defender caught lately
+   8  Get-SmbServerConfiguration | Select EnableSMB1Protocol,RequireSecuritySignature,EncryptData   file sharing: SMB1 should be False, signing True
+   9  Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Lsa | Select LmCompatibilityLevel,RestrictAnonymous,RunAsPPL,NoLMHash   logon hardening: 5, 1, 1, 1 are the strong values
+  10  (Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest).UseLogonCredential   1 = passwords sit in memory in plain text. Must be 0 or blank
+  11  (Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\System).EnableLUA   1 = the "run as admin" prompt (UAC) is on
+  12  secedit /export /cfg C:\secpol-now.txt   the whole local security policy as a text file
+  13  D:\a\first30\first30\first30.ps1 harden   this script: the hardening steps, each one asked and undoable
+
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

@@ -1,0 +1,63 @@
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+Choice:
+1
+
+The command, the way you typed it (Enter cancels):
+sysemctl restart ssh
+
+== The command:   sysemctl restart ssh
+  [!] There is no command called "sysemctl" on this box.
+      Names this box does have that are close (a typing slip?):  sysctl 
+
+  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).
+
+  Run it anyway, as it is, to see what it says? Type yes to go ahead (anything else skips):
+no
+
+Press Enter for the choices again:
+
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+Choice:
+1
+
+The command, the way you typed it (Enter cancels):
+ls -z /tmp
+
+== The command:   ls -z /tmp
+  The line reads fine: the quotes and brackets are in pairs, the shell can read it, and the command exists.
+
+  Run it now to see what it answers? It REALLY runs, with root's power. Type yes to go ahead (anything else skips):
+yes
+  ---------------- what it says ----------------
+ls: invalid option -- 'z'
+Try 'ls --help' for more information.
+  ----------------------------------------------
+  Result: it ended with code 2: it was used the wrong way (a wrong option, a missing word), or the shell could not read the line.
+== What that means
+  1. The program exists, but it does not know that option or word on THIS box. Options differ between systems (GNU, BusyBox, BSD).
+     Do this: see what it accepts here: <command> --help 2>&1 | head -n 20
+  How ls wants to be used:   ls --help 2>&1 | head -n 20
+
+Press Enter for the choices again:
+
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+Choice:
+

@@ -1,0 +1,2 @@
+/usr/share/cracklib/pw_dict.pwd.gz: No such file or directory
+BAD PASSWORD: The password fails the dictionary check - error loading dictionary

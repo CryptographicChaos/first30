@@ -1,0 +1,5 @@
+first30.ps1  host=runnervm7itno  role=server  mode=lock-svc  vault=C:\ProgramData\bk
+
+==== fence in a service your team installed ====
+  Usage: first30.ps1 lock-svc -Text <service name>      undo: first30.ps1 undo-lock-svc -Text <service name>
+  For a service YOUR TEAM added (a runner, an exporter, your own app). If red team breaks into it, they must not become SYSTEM.

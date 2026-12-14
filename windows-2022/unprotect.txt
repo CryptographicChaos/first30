@@ -1,0 +1,1 @@
+first30.ps1  host=runnervm7itno  role=server  mode=unprotect  vault=C:\ProgramData\bk

@@ -1,0 +1,8 @@
+== Domain check: is the DC (or Kerberos) the real problem?
+  Why: a Linux service that logs users in through AD goes red when AD breaks, even if nothing on this box changed.
+        When the DC falls it takes the Linux boxes with it. SSH on a joined box goes red when
+        its computer account is changed in AD, or when scored users are deleted on the DC.
+  This box is not joined to a domain: no realm, sssd, winbind or Kerberos settings were found.
+  By hand: realm list ; cat /etc/sssd/sssd.conf ; grep default_realm /etc/krb5.conf ; grep -i security /etc/samba/smb.conf
+  If services on OTHER boxes went red at once, the cause may still be the DC: run this on a joined box,
+  or check the users from here: sh first30.sh ad

@@ -1,0 +1,11 @@
+distro: rocky   file: /usr/bin/gzip
+owner while the file is there: [gzip]
+command while the file is there: [dnf reinstall gzip]
+owner after the file is deleted: [gzip]
+command after the file is deleted: [dnf reinstall gzip]
+exit code: 0
+Reinstalled:
+  gzip-1.12-2.el9_8.x86_64                                                      
+
+Complete!
+RESULT: the deleted file is back

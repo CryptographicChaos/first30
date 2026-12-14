@@ -1,0 +1,13 @@
+Unable to find image 'archlinux:latest' locally
+latest: Pulling from library/archlinux
+73459c552336: Pulling fs layer
+44f88817fda9: Pulling fs layer
+44f88817fda9: Verifying Checksum
+44f88817fda9: Download complete
+73459c552336: Verifying Checksum
+73459c552336: Download complete
+73459c552336: Pull complete
+44f88817fda9: Pull complete
+Digest: sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc
+Status: Downloaded newer image for archlinux:latest
+63d88465c603ce483a56e979de1749dce9a6042a762485b312e3c9a0b824b2a8

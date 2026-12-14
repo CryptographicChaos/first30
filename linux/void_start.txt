@@ -1,0 +1,11 @@
+Unable to find image 'ghcr.io/void-linux/void-glibc-full:latest' locally
+latest: Pulling from void-linux/void-glibc-full
+7e924d75dfd8: Pulling fs layer
+53576cf2b02d: Pulling fs layer
+53576cf2b02d: Download complete
+7e924d75dfd8: Download complete
+7e924d75dfd8: Pull complete
+53576cf2b02d: Pull complete
+Digest: sha256:7e81d4d41eb8c5e98faf52cc600f4ccebb51681562898809d8ced34ec572fd5d
+Status: Downloaded newer image for ghcr.io/void-linux/void-glibc-full:latest
+106a285028feaeb3fa68b83c45c630e06cb1237f466dfec2bfdd24ce98854b18

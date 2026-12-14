@@ -1,0 +1,65 @@
+== Scout report for ae51928e6732: a linux device   Mon Dec 14 15:25:49 UTC 2026
+   Read only. For devices the main checks were not built for. Every section shows its plain command,
+   so you can run it yourself on the next odd device.
+
+== What is this device
+   (by hand: uname -a ; cat /etc/*release)
+  Linux ae51928e6732 7.0.0-1018-aws #19~24.04.1-Ubuntu SMP PREEMPT Thu Nov 12 17:17:32 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+  NAME="AlmaLinux"
+  VERSION="8.10 (Cerulean Leopard)"
+  ID="almalinux"
+  ID_LIKE="rhel centos fedora"
+  VERSION_ID="8.10"
+  PLATFORM_ID="platform:el8"
+  PRETTY_NAME="AlmaLinux 8.10 (Cerulean Leopard)"
+  ANSI_COLOR="0;34"
+  tools here: systemctl journalctl sha256sum 
+
+== Accounts: root-level ones, and every account that can log in
+   (by hand: awk -F: '$3 == 0' /etc/passwd ; grep -v -E 'nologin|false' /etc/passwd)
+  root-level: root
+
+== Listening ports (what can be reached from the network)
+   (by hand: sockstat -4l (BSD), ss -tulnp, or netstat -an | grep LISTEN)
+
+== Running programs
+   (by hand: ps aux   (BusyBox: ps w))
+
+== Starts at boot
+   (by hand: depends on the device: see the list below)
+  autovt@.service        enabled
+  getty@.service         enabled
+  nis-domainname.service enabled
+  systemd-pstore.service enabled
+  ctrl-alt-del.target    enabled
+  reboot.target          enabled
+  remote-fs.target       enabled
+  runlevel6.target       enabled
+  dnf-makecache.timer    enabled
+  lrwxrwxrwx 1 root root 11 Oct 14  2023 /etc/init.d -> rc.d/init.d
+
+== Scheduled jobs
+   (by hand: crontab -l ; cat /etc/crontab ; ls /etc/cron.d /etc/crontabs /var/cron/tabs)
+
+== SSH keys that let someone in without a password
+   (by hand: find / -name 'authorized_keys*')
+
+== Firewall and port forwards (NAT)
+   (by hand: pfctl -sr / -sn (BSD), iptables -S / -t nat -S, nft list ruleset, uci show firewall)
+
+== Files changed in the last day
+   (by hand: find /etc /root /home /tmp -xdev -type f -mtime -1)
+  /etc/hosts
+  /etc/hostname
+  /etc/resolv.conf
+
+== Network setup
+   (by hand: ifconfig -a or ip addr ; netstat -rn or ip route)
+
+== Your first 30 minutes on this linux device (commands to type yourself)
+   Before anything: do NOT block the scoring engine or the Black Team box, and write down the default
+   settings you change. A router or firewall reset costs points (see your packet).
+  The main script works here: sh first30.sh all, then the hunt every 30 minutes.
+  Then write what you did: sh first30.sh note "..."  (or on paper, if this script cannot run here).
+
+Saved: /root/bk/scout_ae51928e6732_1214-152549.txt

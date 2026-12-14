@@ -1,0 +1,46 @@
+first30.ps1  host=runnervm7itno  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+10
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Get-ScheduledTask | Where-Object { $_.TaskPath -notlike "\Microsoft\*" } | Select TaskName,State,@{n="Runs";e={$_.Actions.Execute + " " + $_.Actions.Arguments}},@{n="As";e={$_.Principal.UserId}} | Format-List   timed tasks that are not Microsoft's
+   2  schtasks /query /fo LIST /v /tn "<task>"   everything about one task
+   3  Disable-ScheduledTask -TaskName "<task>"   switch a task off (can be undone)
+   4  Export-ScheduledTask -TaskName "<task>" | Out-File C:\task-saved.xml   save a task as evidence before you remove it
+   5  Get-CimInstance Win32_StartupCommand | Format-List Name,Command,Location,User   programs that start at logon
+   6  Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Run,HKLM:\Software\Microsoft\Windows\CurrentVersion\RunOnce,HKCU:\Software\Microsoft\Windows\CurrentVersion\Run   the registry's start-at-logon lists
+   7  Get-ItemProperty "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" | Select Userinit,Shell   must be userinit.exe, and explorer.exe. Anything more is a back door
+   8  Get-ItemProperty "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\*" | Where-Object Debugger | Select PSChildName,Debugger   a Debugger here hijacks a program (on sethc or utilman it is a back door at the logon screen)
+   9  Get-FileHash C:\Windows\System32\sethc.exe,C:\Windows\System32\utilman.exe,C:\Windows\System32\cmd.exe | Select Hash,Path   sethc or utilman with the SAME fingerprint as cmd.exe is a back door
+  10  Get-CimInstance -Namespace root\subscription -ClassName __EventConsumer   WMI triggers that run a program (normally one harmless entry, or none)
+  11  Get-CimInstance -Namespace root\subscription -ClassName __FilterToConsumerBinding   which WMI trigger fires which program
+  12  Get-ChildItem "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup","C:\Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup" -Force -ErrorAction SilentlyContinue   the Startup folders
+  13  Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Lsa | Select "Security Packages","Notification Packages","Authentication Packages"   add-ons loaded into the logon system (an unknown name steals passwords)
+  14  D:\a\first30\first30\first30.ps1 hunt   this script: checks all of these, and what changed since the start
+
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

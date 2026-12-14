@@ -1,0 +1,248 @@
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 5
+== The firewall on 6f95212c6ee8 (nft)
+-- Chains and what each does with traffic no rule matches   (by hand: nft list 
+ruleset)
+  inet filter / input:  type filter hook input priority filter; policy drop;
+  inet filter / forward:  type filter hook forward priority filter; policy drop
+;
+  ip nat / prerouting:  type nat hook prerouting priority dstnat; policy accept
+;
+  inet edge30 / pre:  type filter hook prerouting priority raw; policy accept;
+  inet edge30 / out:  type filter hook output priority raw; policy accept;
+-- Port forwards and address rewrites
+  tcp dport 2222 dnat to 10.0.0.9:22
+-- The whole rule set
+  table inet filter {
+  	chain input {
+  		type filter hook input priority filter; policy drop;
+  		ip saddr 198.51.100.9 accept comment "edge30-protect"
+  		iif "lo" accept
+  		ct state established,related accept
+  		tcp dport 22 accept
+  	}
+  
+-- line 22 of 65.   Enter = next screen   B = back   Q = stop -- 
+  	chain forward {
+  		type filter hook forward priority filter; policy drop;
+  		ip daddr 198.51.100.9 accept comment "edge30-protect"
+  		ip saddr 198.51.100.9 accept comment "edge30-protect"
+  		tcp dport 80 accept
+  	}
+  }
+  table ip nat {
+  	chain prerouting {
+  		type nat hook prerouting priority dstnat; policy accept;
+  		tcp dport 2222 dnat to 10.0.0.9:22
+  	}
+  }
+  table inet edge30 {
+  	set bad4 {
+  		type ipv4_addr
+  		flags interval
+  	}
+  
+  	set bad6 {
+  		type ipv6_addr
+  		flags interval
+-- line 44 of 65.   Enter = next screen   B = back   Q = stop -- 
+  	}
+  
+  	chain pre {
+  		type filter hook prerouting priority raw; policy accept;
+  		ip saddr @bad4 drop
+  		ip6 saddr @bad6 drop
+  		ip daddr @bad4 drop
+  		ip6 daddr @bad6 drop
+  	}
+  
+  	chain out {
+  		type filter hook output priority raw; policy accept;
+  		ip daddr @bad4 drop
+  		ip6 daddr @bad6 drop
+  	}
+  }
+
+Read it like this: a forward to port 22, 23, 80, 443 or 3389 of an inside box i
+s a way in from outside. Is it in the packet?
+A pass or ACCEPT rule from anywhere to anywhere near the top makes every rule u
+nder it useless.
+-- end --
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:38
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 
+
+======================================================================
+edge30 on 6f95212c6ee8   (Alpine Linux v3.22, firewall: nft)   14:39
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: q

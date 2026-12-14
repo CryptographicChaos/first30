@@ -1,0 +1,40 @@
+first30.ps1  host=runnervm97w80  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+7
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Get-Process | Sort CPU -Descending | Select -First 15 Name,Id,CPU,Path   what uses the CPU
+   2  Get-CimInstance Win32_Process | Sort ProcessId | Format-Table ProcessId,ParentProcessId,Name,CommandLine -Wrap   every program with its full command line and who started it
+   3  Get-CimInstance Win32_Process -Filter "ProcessId=<pid>" | Format-List Name,ExecutablePath,CommandLine,ParentProcessId,CreationDate   everything about one program
+   4  Get-Process | Where-Object { $_.Path -and $_.Path -notmatch "\\Windows\\|\\Program Files" } | Select Name,Id,Path   programs running from OUTSIDE Windows and Program Files
+   5  Get-AuthenticodeSignature <file>   is a program signed, and by whom
+   6  Get-FileHash <file>   a file's fingerprint
+   7  taskkill /PID <pid> /T /F   end a program and everything it started
+   8  D:\a\first30\first30\first30.ps1 evidence -Path <file>   this script: save a copy of the program first
+
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

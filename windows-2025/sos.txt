@@ -1,0 +1,26 @@
+first30.ps1  host=runnervm97w80  role=server  mode=sos  vault=C:\ProgramData\bk
+
+==== SOS: something is wrong right now ====
+q
+  Breathe. Pick the line that is closest. Nothing changes until you type yes.
+
+   1  One scored service is down (red on the scoreboard)
+   2  Many services went down together
+   3  Someone is on this box who should not be
+   4  A strange program is running
+   5  Users are locked out, disabled or deleted
+   6  Files or the web site were changed, or settings were wrecked
+   7  I am locked out or cannot log in
+   8  I do not know: run the fast check
+   E  Explain an error message
+   Q  Done: reminders, then back on track
+q
+
+  Before you go back:
+   1. Write a note of what happened and what you did (menu 6). Your teammates read it.
+   2. PCR for every scored password that changed.
+   3. Was it red team? Then it is an incident: menu 21 saves the facts, your team writes the report.
+      A report that shows how you removed them wins back up to half the penalty.
+   4. Tell your lead in the team channel: box, time, what, done or not done.
+  Back on track. Before this you were: 06:45 | q
+  Open reminders: 3  (menu R)

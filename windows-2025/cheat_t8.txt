@@ -1,0 +1,42 @@
+first30.ps1  host=runnervm97w80  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+8
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Get-SmbShare   every shared folder (names ending in $ are hidden ones Windows makes)
+   2  net share   every shared folder (old way, works everywhere)
+   3  Get-SmbShareAccess <share>   who may read and write one share
+   4  icacls <file or folder>   who may do what with a file or folder
+   5  Get-ChildItem C:\Users\Public,C:\Windows\Temp,C:\ProgramData -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-2) } | Select FullName,LastWriteTime   files changed in the last 2 hours where dropped files land
+   6  Get-ChildItem <folder> -Recurse -Force -File | Sort LastWriteTime -Descending | Select -First 20 FullName,LastWriteTime   the 20 newest files in a folder, hidden ones too
+   7  Get-ChildItem C:\inetpub -Recurse -Include *.aspx,*.asp,*.ashx,*.php | Where-Object { $_.LastWriteTime -gt (Get-Date).AddHours(-4) } | Select FullName,LastWriteTime   web pages changed in the last 4 hours (web shells)
+   8  Get-Item <file> -Stream *   hidden data streams on a file (more than :$DATA is odd)
+   9  Get-PSDrive -PSProvider FileSystem   how full each disk is (a full disk stops services)
+  10  net share <share> /delete   CAUTION: stop sharing a folder. Not a scored share, not SYSVOL or NETLOGON
+
+
+==== Cheat sheet for runnervm97w80: Microsoft Windows Server 2025 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

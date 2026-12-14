@@ -1,0 +1,43 @@
+===== FACTS for 94e7da2e5c96  (copy what you need; your team writes the words) =====
+Box:        94e7da2e5c96     OS: Slackware 15.0 x86_64     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 15:13:28 UTC     local: 2026-12-14 15:13:28 UTC
+Baseline:   seal c206-ca8b-990f   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  default gateway:      DNS: 10.0.0.2 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (from /root/bk/hunt_94e7da2e5c96_1214-151235.txt)
+  * Running programs that no package installed (T1036.005, T1543)
+      T1036.005  Match Legitimate Resource Name or Location
+      T1543  Create or Modify System Process
+  * PAM lines that let a login skip the password, and PAM lines that changed (T1556.003)
+      T1556.003  Pluggable Authentication Modules
+  * Accounts: root-level, no password, system accounts that can log in (T1136, T1098)
+      T1098  Account Manipulation
+      T1136  Create Account
+  * Startup scripts on this box (it uses slackware, not systemd; T1037, T1543)
+      T1037  Boot or Logon Initialization Scripts
+      T1543  Create or Modify System Process
+  * Known bugs: loose settings and old versions red team breaks in with (T1190, T1068)
+      T1068  Exploitation for Privilege Escalation
+      T1190  Exploit Public-Facing Application
+  * auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+      T1562.001  Disable or Modify Tools
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 15:12 UTC  94e7da2e5c96  first30: made the baseline (seal c206-ca8b-990f)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_94e7da2e5c96_1214-151328.txt

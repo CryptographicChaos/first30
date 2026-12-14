@@ -1,0 +1,4 @@
+NAME="Rocky Linux"
+VERSION="9.9 (Blue Onyx)"
+sh -n ok
+bash -n ok

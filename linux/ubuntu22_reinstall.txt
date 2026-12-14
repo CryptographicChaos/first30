@@ -1,0 +1,11 @@
+distro: ubuntu   file: /usr/bin/gzip
+owner while the file is there: [gzip]
+command while the file is there: [apt-get install --reinstall gzip]
+owner after the file is deleted: [gzip]
+command after the file is deleted: [apt-get install --reinstall gzip]
+exit code: 0
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4954 files and directories currently installed.)
+Preparing to unpack .../gzip_1.10-4ubuntu4.2_amd64.deb ...
+Unpacking gzip (1.10-4ubuntu4.2) over (1.10-4ubuntu4.2) ...
+Setting up gzip (1.10-4ubuntu4.2) ...
+RESULT: the deleted file is back

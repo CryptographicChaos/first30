@@ -1,0 +1,23 @@
+== Who can log in to 87b11919c7da
+-- Accounts with root power (uid 0). Only root (and toor on BSD) belong here.  
+ (by hand: awk -F: '$3 == 0' /etc/passwd)
+  root
+-- Accounts with a login shell
+  root   uid 0   /bin/bash
+  proxy   uid 13   /bin/sh
+  arpwatch   uid 107   /bin/sh
+  tacacs0   uid 900   /bin/vbash
+  tacacs1   uid 901   /bin/vbash
+  tacacs2   uid 902   /bin/vbash
+  tacacs3   uid 903   /bin/vbash
+  tacacs4   uid 904   /bin/vbash
+  tacacs5   uid 905   /bin/vbash
+  tacacs6   uid 906   /bin/vbash
+  tacacs7   uid 907   /bin/vbash
+  tacacs8   uid 908   /bin/vbash
+  tacacs9   uid 909   /bin/vbash
+  tacacs10   uid 910   /bin/vbash
+  tacacs11   uid 911   /bin/vbash
+  tacacs12   uid 912   /bin/vbash
+  tacacs13   uid 913   /bin/vbash
+-- line 22 of 43.   Enter = next screen   B = back   Q = stop -- 

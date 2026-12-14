@@ -1,0 +1,25 @@
+== Doors into OpenWrt itself: every port it listens on
+   (by hand: netstat -tuln)
+  tcp port 22   on EVERY side, the outside too   program: dropbear   <- SSH
+  tcp port 53   only from the router itself   program: dnsmasq   <- DNS
+  tcp port 53   only on 192.168.1.1   program: dnsmasq   <- DNS
+  tcp port 53   only from the router itself   program: dnsmasq   <- DNS
+  tcp port 22   on EVERY side, the outside too   program: dropbear   <- SSH
+  tcp port 53   only on fdab:8225:1207::1   program: dnsmasq   <- DNS
+  tcp port 53   only on fe80::ccb0:e7ff:fe30:65d5   program: dnsmasq   <- DNS
+  udp port 34558   on EVERY side, the outside too   program: ntpd
+  udp port 67   on EVERY side, the outside too   program: dnsmasq   <- DHCP
+  udp port 53   only from the router itself   program: dnsmasq   <- DNS
+  udp port 53   only on 192.168.1.1   program: dnsmasq   <- DNS
+  udp port 53   only from the router itself   program: dnsmasq   <- DNS
+  udp port 547   on EVERY side, the outside too   program: odhcpd
+  udp port 53   only on fdab:8225:1207::1   program: dnsmasq   <- DNS
+  udp port 53   only on fe80::ccb0:e7ff:fe30:65d5   program: dnsmasq   <- DNS
+-- SSH (dropbear) and web page (uhttpd) settings   (by hand: uci show dropbear ; uci show uhttpd)
+  dropbear.main.PasswordAuth='on'
+  dropbear.main.RootPasswordAuth='on'
+  dropbear.main.Port='22'
+
+Telnet, FTP, TFTP and SNMP with a default community are the ones to raise with your lead first.
+Do NOT close the admin doors on the outside by yourself: the people who run the game may need them,
+and a locked-out router means a reset. Strong passwords, and watching who is connected, come first.

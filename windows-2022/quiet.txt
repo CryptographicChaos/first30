@@ -1,0 +1,9 @@
+first30.ps1  host=runnervm7itno  role=server  mode=quiet  vault=C:\ProgramData\bk
+
+==== quiet: stop pop-up spam and screen watching ====
+[ok] AllowRemoteRPC = 0: other machines can no longer send pop-ups (msg /server) or list and kick sessions
+[ok] RDP Shadow = 0: nobody can shadow (watch or control) your RDP sessions
+
+An admin on this box can still send pop-ups locally. If they keep coming: quser shows the sessions;
+log off the one you do not know (Task Manager > Users > Sign off), then change that account's password.
+A domain Group Policy can set Shadow again at the next refresh: hunt shows it if that happens.

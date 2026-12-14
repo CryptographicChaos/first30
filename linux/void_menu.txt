@@ -1,0 +1,24 @@
+
+first30 on 106a285028fe (Void Linux)   15:19
+Baseline: made 15:16, seal 0c8f-acfc-c628 (must match your paper)
+Last hunt: 3 minutes ago
+Reminders: 3 open (R). First: 15:16 | known bugs on 106a285028fe: 0 found at 15
+  1 Start: baseline+backup 18 Kick someone off *     35 Fresh copy of script *
+  2 Hunt (every 30 min)    19 Restore a file *       36 Cheat sheet (commands)
+  3 Find C2                20 Find written passwords 37 Logs, important first
+  4 Trace an address       21 Incident facts          S SOS: start here
+  5 Save evidence          22 Tripwire ports *        E Explain an error
+  6 Write a team note      23 Shared plumbing         V View last result
+  7 Show the notes         24 Decoy file *            R Reminders
+  8 Block an address *     25 Fence in a service *    P Protect addresses
+  9 Unblock an address *   26 Scrub history *         U Scout an odd device
+ 10 Bait file *            27 Firewall rules back *   N Team networks
+ 11 Stop terminal spam *   28 Report                  L Learn mode on/off
+ 12 auditd on and locked * 29 Users and groups *      T Plain shell
+ 13 No root SSH login *    30 Where am I              C Colour on/off
+ 14 Harden, step by step * 31 New admin account *     M FULL menu, explained
+ 15 Known bugs             32 Updates *               Q Quit
+ 16 Domain check           33 Services: what is down
+ 17 AD rescue (LDAP) *     34 Clock and time zone * 
+* = CHANGES the box.  M explains every choice.  Type a choice and press Enter:
+q

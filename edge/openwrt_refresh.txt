@@ -1,0 +1,10 @@
+== A fresh copy of this script
+  If anyone could have changed this file, do not trust it. This downloads a clean copy and replaces this one.
+  from: https://raw.githubusercontent.com/CryptographicChaos/first30/tests/edge30.sh
+  to:   /root/e.sh
+  fingerprint of the copy on disk now: 47169fdd7f9787ada5a7736c4057c894e4aff60e56902eddd20e94c4649e2799
+Download a clean copy? Type yes to go ahead (anything else skips): yes
+yes
+yes
+  The download failed: Failed to send request: Operation not permitted 
+  Nothing changed. By hand, from a box that has a good copy:   scp edge30.sh root@<this router>:/root/e.sh

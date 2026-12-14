@@ -1,0 +1,17 @@
+first30.ps1  host=runnervm97w80  role=server  mode=shell  vault=C:\ProgramData\bk
+
+==== A plain PowerShell on runnervm97w80 ====
+  You are leaving the menu for a moment. Type your commands as usual.
+  To come BACK, type:  exit
+[first30 shell: type exit for the menu] D:\a\first30\first30> sysemctl-nope
+sysemctl-nope : The term 'sysemctl-nope' is not recognized as the name of a cmdlet, function, script file, or operable 
+program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+At line:1 char:1
++ sysemctl-nope
++ ~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (sysemctl-nope:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+  (that did not work. Type exit, then E in the menu: the script explains why.)
+[first30 shell: type exit for the menu] D:\a\first30\first30> exit
+  Back in first30.

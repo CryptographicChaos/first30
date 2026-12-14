@@ -1,0 +1,7 @@
+distro: slackware   file: /bin/gzip
+owner while the file is there: [gzip]
+command while the file is there: [slackpkg reinstall gzip]
+owner after the file is deleted: [gzip]
+command after the file is deleted: [slackpkg reinstall gzip]
+not run here (no package server set up in this image)
+RESULT: the file is NOT back

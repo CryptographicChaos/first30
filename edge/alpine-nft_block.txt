@@ -1,0 +1,4 @@
+== Block an address: to the router, through it, and back out to it
+  Block 203.0.113.77 on 6f95212c6ee8? Everything behind this router loses that address too. Type yes to go ahead (anything else skips): yes
+  Blocked: 203.0.113.77.   Undo: menu 9, or  sh edge30.sh unblock 203.0.113.77
+  This is live now, in a table of its own (inet edge30). It is gone after a reboot.

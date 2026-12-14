@@ -1,0 +1,4 @@
+NAME="Fedora Linux"
+VERSION="45 (Container Image)"
+sh -n ok
+bash -n ok

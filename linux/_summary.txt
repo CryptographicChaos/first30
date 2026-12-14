@@ -1,0 +1,320 @@
+=== host: Ubuntu 24.04.5 LTS, systemd systemd 255 (255.4-1ubuntu8.19)
+PASS  host: lock (passwd -S says L)
+      trace: 29s were spent in: ++1797259377 tar czf /root/bk/quarantine/user_f30u_1214-144254/home.tgz /home/f30u
+      trace: 20s were spent in: +++1797259407 head -40
+      trace: ++1797259427 say '  Facts for the report: /root/bk/incidents/facts_ip-10-0-141-11_1214-144256.txt'
+      trace: ++1797259427 printf '%s\n' '  Facts for the report: /root/bk/incidents/facts_ip-10-0-141-11_1214-144256.txt'
+      trace: ++1797259427 FACTS=
+      trace: +++1797259427 rm -f /root/bk/.unitmd5.6610 /root/bk/.pkgfiles.6610 /root/bk/.c2samples.6610 /root/bk/.ptab.6610 /root/bk/.stamp_new.6610 /root/bk/.trace.6610 '/root/bk/.v5_*.6610' /root/bk/.hooks.6610
+PASS  host: account removed
+PASS  host: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  host: a wrong number in the logs list gets a plain answer, no raw error
+PASS  host: the help text lists logs and shell
+PASS  host: E names a mistyped command and the close ones
+PASS  host: E sees a placeholder left in the line
+PASS  host: E runs a command and explains a wrong option
+PASS  host: E sees a quote that is not closed
+PASS  host: E explains a typed error message
+PASS  host: the script's shell remembers the command that failed
+PASS  host: E lists it and explains it
+PASS  host: cheat 19 lists what you see, then steps to pick
+PASS  host: logs lists named logs with line counts
+PASS  host: the logins log is found and comes first
+      logs found on the host: ACCOUNT CHANGES;DATABASE;DNS SERVER;EVERYTHING;FIREWALL;KERNEL;LOGINS;OUR OWN NOTES;ROOT POWER;SERVICES;TIMED JOBS that ran (cron);
+PASS  host: cheat sheet lists commands
+PASS  host: time zone is now America/Los_Angeles
+PASS  host: the time server was written into the time service's settings
+PASS  host: a masked service is flagged
+PASS  host: cron unmasked and running again (is active)
+PASS  host: refresh replaced the copy
+      host_follow_check.txt: 1 suspect lines
+          ls: cannot access '/etc/systemd/timesyncd.conf.d/': No such file or directory
+      host_shellfail.txt: 1 suspect lines
+          Command 'sysemctl' not found, did you mean:
+      host_usage.txt: 1 suspect lines
+          Usage: sh first30.sh MODE
+      host_why.txt: 3 suspect lines
+            [!] The shell cannot read the line. It says: syntax error near unexpected token `newline'
+          ls: invalid option -- 'z'
+            [!] The shell cannot read the line. It says: unexpected EOF while looking for matching `"'
+=== alpine (alpine:3.22)
+PASS  alpine: script parses with this box's shells (2)
+PASS  alpine: lock (password field now starts with '!')
+PASS  alpine: account removed
+PASS  alpine: its home folder is gone
+PASS  alpine: 0 in the logs list is refused (or this box has no logs to list)
+PASS  alpine: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  alpine: E names a mistyped command
+PASS  alpine: E runs a command and explains what it says
+PASS  alpine: cheat 19 gives steps to pick for this box
+PASS  alpine: time zone set (PST)
+PASS  alpine: a deleted program came back from its package
+      distro: alpine   file: /usr/bin/less
+      owner while the file is there: [less]
+      command while the file is there: [apk fix -r less]
+      owner after the file is deleted: [less]
+      command after the file is deleted: [apk fix -r less]
+      exit code: 0
+      fetch https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86_64/APKINDEX.tar.gz
+      (1/1) Reinstalling less (679-r0)
+      Executing busybox-1.37.0-r20.trigger
+      OK: 8 MiB in 20 packages
+      RESULT: the deleted file is back
+PASS  alpine: refresh replaced the copy
+PASS  alpine: real OpenRC, crashed nginx restarted by the script
+      before:  * Starting nginx ... [ ok ]
+      before:  * status: started
+      alpine_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      alpine_why.txt: 2 suspect lines
+          ls: unrecognized option: z
+          Usage: ls [-1AaCxdLHRFplinshrSXvctu] [-w WIDTH] [FILE]...
+=== arch (archlinux:latest)
+PASS  arch: script parses with this box's shells (2)
+PASS  arch: lock (password field now starts with '!')
+PASS  arch: account removed
+PASS  arch: its home folder is gone
+PASS  arch: 0 in the logs list is refused (or this box has no logs to list)
+PASS  arch: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  arch: E names a mistyped command
+PASS  arch: E runs a command and explains what it says
+PASS  arch: cheat 19 gives steps to pick for this box
+PASS  arch: time zone set (PST)
+PASS  arch: a deleted program came back from its package
+      distro: arch   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [pacman -U --noconfirm https://archive.archlinux.org/packages/g/gzip/gzip-1.15-1-x86_64.pkg.tar.zst]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [pacman -U --noconfirm https://archive.archlinux.org/packages/g/gzip/gzip-1.15-1-x86_64.pkg.tar.zst]
+      exit code: 0
+      :: Processing package changes...
+      reinstalling gzip...
+      :: Running post-transaction hooks...
+      (1/1) Arming ConditionNeedsUpdate...
+      RESULT: the deleted file is back
+PASS  arch: refresh replaced the copy
+      arch_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      arch_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== debian (debian:12)
+PASS  debian: script parses with this box's shells (3)
+PASS  debian: lock (password field now starts with '!')
+PASS  debian: account removed
+PASS  debian: its home folder is gone
+PASS  debian: 0 in the logs list is refused (or this box has no logs to list)
+PASS  debian: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  debian: E names a mistyped command
+PASS  debian: E runs a command and explains what it says
+PASS  debian: cheat 19 gives steps to pick for this box
+PASS  debian: time zone set (PST)
+PASS  debian: a deleted program came back from its package
+      distro: debian   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [apt-get install --reinstall gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [apt-get install --reinstall gzip]
+      exit code: 0
+      (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 
+      Preparing to unpack .../archives/gzip_1.12-1_amd64.deb ...
+      Unpacking gzip (1.12-1) over (1.12-1) ...
+      Setting up gzip (1.12-1) ...
+      RESULT: the deleted file is back
+PASS  debian: refresh replaced the copy
+      debian_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      debian_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== rocky (rockylinux:9)
+PASS  rocky: script parses with this box's shells (2)
+PASS  rocky: lock (password field now starts with '!')
+PASS  rocky: account removed
+PASS  rocky: its home folder is gone
+PASS  rocky: 0 in the logs list is refused (or this box has no logs to list)
+PASS  rocky: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  rocky: E names a mistyped command
+PASS  rocky: E runs a command and explains what it says
+PASS  rocky: cheat 19 gives steps to pick for this box
+PASS  rocky: time zone set (PST)
+PASS  rocky: a deleted program came back from its package
+      distro: rocky   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [dnf reinstall gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [dnf reinstall gzip]
+      exit code: 0
+      Reinstalled:
+        gzip-1.12-2.el9_8.x86_64                                                      
+      
+      Complete!
+      RESULT: the deleted file is back
+PASS  rocky: refresh replaced the copy
+      rocky_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      rocky_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== fedora (fedora:latest)
+PASS  fedora: script parses with this box's shells (2)
+PASS  fedora: lock (password field now starts with '!')
+PASS  fedora: account removed
+PASS  fedora: its home folder is gone
+PASS  fedora: 0 in the logs list is refused (or this box has no logs to list)
+PASS  fedora: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  fedora: E names a mistyped command
+PASS  fedora: E runs a command and explains what it says
+PASS  fedora: cheat 19 gives steps to pick for this box
+PASS  fedora: time zone set (PST)
+PASS  fedora: a deleted program came back from its package
+      distro: fedora   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [dnf reinstall gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [dnf reinstall gzip]
+      exit code: 0
+      [2/4] Prepare transaction               100% | 200.0   B/s |   2.0   B |  00m00s
+      [3/4] Reinstalling gzip-0:1.14-4.fc45.x 100% |  14.7 MiB/s | 407.2 KiB |  00m00s
+      [4/4] Removing gzip-0:1.14-4.fc45.x86_6 100% | 727.0   B/s |  40.0   B |  00m00s
+      Complete!
+      RESULT: the deleted file is back
+PASS  fedora: refresh replaced the copy
+      fedora_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      fedora_mkuser.txt: 1 suspect lines
+          /usr/share/cracklib/pw_dict.pwd.gz: No such file or directory
+      fedora_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== opensuse (opensuse/leap:15.6)
+PASS  opensuse: script parses with this box's shells (2)
+PASS  opensuse: lock (password field now starts with '!')
+PASS  opensuse: account removed
+FAIL  opensuse: its home folder is gone
+PASS  opensuse: 0 in the logs list is refused (or this box has no logs to list)
+PASS  opensuse: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  opensuse: E names a mistyped command
+PASS  opensuse: E runs a command and explains what it says
+PASS  opensuse: cheat 19 gives steps to pick for this box
+PASS  opensuse: time zone set (PST)
+PASS  opensuse: a deleted program came back from its package
+      distro: opensuse-leap   file: /usr/bin/sed
+      owner while the file is there: [sed]
+      command while the file is there: [zypper --non-interactive install --force sed]
+      owner after the file is deleted: [sed]
+      command after the file is deleted: [zypper --non-interactive install --force sed]
+      exit code: 0
+      Retrieving: sed-4.9-150600.1.4.x86_64.rpm [..done (5.3 KiB/s)]
+      
+      Checking for file conflicts: [..done]
+      (1/1) Installing: sed-4.9-150600.1.4.x86_64 [..done]
+      RESULT: the deleted file is back
+PASS  opensuse: refresh replaced the copy
+      opensuse_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      opensuse_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== slackware (vbatts/slackware:15.0)
+PASS  slackware: script parses with this box's shells (2)
+PASS  slackware: lock (password field now starts with '!')
+PASS  slackware: account removed
+PASS  slackware: its home folder is gone
+PASS  slackware: 0 in the logs list is refused (or this box has no logs to list)
+PASS  slackware: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  slackware: E names a mistyped command
+PASS  slackware: E runs a command and explains what it says
+PASS  slackware: cheat 19 gives steps to pick for this box
+FAIL  slackware: time zone set (UTC)
+      distro: slackware   file: /bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [slackpkg reinstall gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [slackpkg reinstall gzip]
+      not run here (no package server set up in this image)
+      RESULT: the file is NOT back
+PASS  slackware: refresh replaced the copy
+      slackware_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      slackware_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== void (ghcr.io/void-linux/void-glibc-full:latest)
+PASS  void: script parses with this box's shells (2)
+PASS  void: lock (password field now starts with '!')
+PASS  void: account removed
+PASS  void: its home folder is gone
+PASS  void: 0 in the logs list is refused (or this box has no logs to list)
+PASS  void: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  void: E names a mistyped command
+PASS  void: E runs a command and explains what it says
+PASS  void: cheat 19 gives steps to pick for this box
+PASS  void: time zone set (PST)
+PASS  void: a deleted program came back from its package
+      distro: void   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [xbps-install -S -y -f gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [xbps-install -S -y -f gzip]
+      exit code: 0
+      gzip-1.15_1: configuring ...
+      gzip-1.15_1: installed successfully.
+      
+      1 downloaded, 1 installed, 0 updated, 1 configured, 0 removed, 0 on hold.
+      RESULT: the deleted file is back
+FAIL  void: refresh replaced the copy
+      void_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      void_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== ubuntu22 (ubuntu:22.04)
+PASS  ubuntu22: script parses with this box's shells (3)
+PASS  ubuntu22: lock (password field now starts with '!')
+PASS  ubuntu22: account removed
+PASS  ubuntu22: its home folder is gone
+PASS  ubuntu22: 0 in the logs list is refused (or this box has no logs to list)
+PASS  ubuntu22: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  ubuntu22: E names a mistyped command
+PASS  ubuntu22: E runs a command and explains what it says
+PASS  ubuntu22: cheat 19 gives steps to pick for this box
+FAIL  ubuntu22: time zone set (UTC)
+PASS  ubuntu22: a deleted program came back from its package
+      distro: ubuntu   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [apt-get install --reinstall gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [apt-get install --reinstall gzip]
+      exit code: 0
+      (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 
+      Preparing to unpack .../gzip_1.10-4ubuntu4.2_amd64.deb ...
+      Unpacking gzip (1.10-4ubuntu4.2) over (1.10-4ubuntu4.2) ...
+      Setting up gzip (1.10-4ubuntu4.2) ...
+      RESULT: the deleted file is back
+PASS  ubuntu22: refresh replaced the copy
+      ubuntu22_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      ubuntu22_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'
+=== alma8 (almalinux:8)
+PASS  alma8: script parses with this box's shells (2)
+PASS  alma8: lock (password field now starts with '!')
+PASS  alma8: account removed
+PASS  alma8: its home folder is gone
+PASS  alma8: 0 in the logs list is refused (or this box has no logs to list)
+PASS  alma8: the short menu lists 37 (logs) and every line fits 80 columns
+PASS  alma8: E names a mistyped command
+PASS  alma8: E runs a command and explains what it says
+PASS  alma8: cheat 19 gives steps to pick for this box
+PASS  alma8: time zone set (PST)
+PASS  alma8: a deleted program came back from its package
+      distro: almalinux   file: /usr/bin/gzip
+      owner while the file is there: [gzip]
+      command while the file is there: [dnf reinstall gzip]
+      owner after the file is deleted: [gzip]
+      command after the file is deleted: [dnf reinstall gzip]
+      exit code: 0
+      Reinstalled:
+        gzip-1.9-15.el8_10.x86_64                                                     
+      
+      Complete!
+      RESULT: the deleted file is back
+PASS  alma8: refresh replaced the copy
+      alma8_c19.txt: 1 suspect lines
+          == A service's program is gone ("not found", or systemd says 203/EXEC)
+      alma8_why.txt: 1 suspect lines
+          ls: invalid option -- 'z'

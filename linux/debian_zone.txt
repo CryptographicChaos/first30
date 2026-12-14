@@ -1,0 +1,29 @@
+
+== The clock: Kerberos and AD logins break when it is more than 5 minutes off (T1070.006, T1529)
+  UTC now:   2026-12-14 14:58:23    <- compare with your phone. It must match within 1 minute.
+  local now: 2026-12-14 14:58:23 UTC    time zone: Etc/UTC
+  no time service is running: the clock drifts, and anyone with root can set it.
+  By hand: date -u ; timedatectl ; chronyc tracking   (the DC is the clock for the whole domain)
+  A time ZONE only changes how the time is shown. The CLOCK is what Kerberos and the logs depend on.
+
+   1  Sync the clock ONCE, right now, from a time server you name (on a domain: the DC)
+   2  Keep the clock in sync from now on, also after a reboot
+   3  Set the time zone
+   4  Set the clock by hand (type the time from your phone)
+   Enter  nothing
+
+Choice:
+3
+   1  Pacific    America/Los_Angeles
+   2  Mountain   America/Denver
+   3  Central    America/Chicago
+   4  Eastern    America/New_York
+   5  UTC
+
+Type a number, or a zone name like Europe/London. Enter cancels:
+1
+
+Set the time zone to America/Los_Angeles? Type yes to go ahead (anything else skips):
+yes
+  Time zone is now America/Los_Angeles. Local time: 2026-12-14 06:58:28 PST
+  It was: Etc/UTC.   Command used: ln -sf /usr/share/zoneinfo/America/Los_Angeles /etc/localtime

@@ -1,0 +1,53 @@
+== A router with only its own command line, worked on from runnervmdxvd2 over SSH
+  Routers set up before:
+   1  routeros-127.0.0.1
+Number to use one, or N for a new one (Enter cancels): 1
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 4
+  Connecting to admin@127.0.0.1. Type the password when ssh asks (this script never sees it).
+  The router's logs, the most important first. Saved: /home/runner/e30/remote/routeros-127.0.0.1/logs-20261214-144814.txt
+=====E30 LOGINS: who logged in or failed, from where
+ 2026-12-14 14:47:42 system,info,account user admin logged in from 10.0.2.2 via
+ ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged out from 10.0.2.2 vi
+a ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged in from 10.0.2.2 via
+ ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged out from 10.0.2.2 vi
+a ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged in from 10.0.2.2 via
+ ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged out from 10.0.2.2 vi
+a ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged in from 10.0.2.2 via
+ ssh
+ 2026-12-14 14:47:42 system,info,account user admin logged out from 10.0.2.2 vi
+a ssh
+ 2026-12-14 14:47:50 system,info,account user admin logged in from 10.0.2.2 via
+ ssh
+ 2026-12-14 14:47:51 system,info,account user admin logged out from 10.0.2.2 vi
+a ssh
+ 2026-12-14 14:48:04 system,info,account user admin logged in from 10.0.2.2 via
+-- line 22 of 147.   Enter = next screen   B = back   Q = stop -- q
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 

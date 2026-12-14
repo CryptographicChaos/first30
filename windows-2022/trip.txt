@@ -1,0 +1,5 @@
+first30.ps1  host=runnervm7itno  role=server  mode=trip  vault=C:\ProgramData\bk
+
+==== tripwire: log every packet the firewall drops ====
+tripwire: off. Turn it on: first30.ps1 trip -Text on
+  no scans in the last 24 hours

@@ -1,0 +1,78 @@
+
+======================================================================
+edge30 on OpenWrt   (OpenWrt SNAPSHOT, firewall: nft)   14:41
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: 10
+== Logs on OpenWrt, the most important first. Reading them...
+
+  1  LOGINS: who got in and who failed   (1 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES: last changed first   (7 lines)
+       OpenWrt keeps no change log, so the file times are the record
+  3  FIREWALL: what it dropped or logged   (1 lines)
+       who is knocking, on which port (only when the rules log)
+  4  DHCP and DNS: which machines asked for an address or a name   (39 lines)
+       a machine you do not know that got an address is on your network
+  5  LINKS AND ROUTING: links up or down, gateways, daemons   (12 lines)
+       explains an outage that is not an attack
+  6  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  7  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  8  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 0
+  There is no number 0.
+
+  1  LOGINS: who got in and who failed   (1 lines)
+       a guessed password or a stolen key shows here first. Accepted = they are in.
+  2  SETTINGS FILES: last changed first   (7 lines)
+       OpenWrt keeps no change log, so the file times are the record
+  3  FIREWALL: what it dropped or logged   (1 lines)
+       who is knocking, on which port (only when the rules log)
+  4  DHCP and DNS: which machines asked for an address or a name   (39 lines)
+       a machine you do not know that got an address is on your network
+  5  LINKS AND ROUTING: links up or down, gateways, daemons   (12 lines)
+       explains an outage that is not an attack
+  6  SYSTEM: the newest lines of the main log   (60 lines)
+       everything else, newest last
+  7  KERNEL: the newest kernel messages   (40 lines)
+       hardware and driver trouble
+  8  THIS SCRIPT: what we changed and when   (6 lines)
+       our own notes, for the report
+Number to read one, A for all of them in this order, Enter to go back: 
+
+======================================================================
+edge30 on OpenWrt   (OpenWrt SNAPSHOT, firewall: nft)   14:41
+----------------------------------------------------------------------
+  1  Where am I: router, addresses, way out, who is on   (read only)
+  2  Start of game: save the whole configuration         (only saves copies)
+  3  Hunt: what changed since the save (every 30 min)    (read only)
+  4  Accounts and keys: who can log in; new password     CHANGES if you say yes
+  5  Firewall: its default, the rules, port forwards     (read only)
+  6  Doors: ports the router listens on, and which side  (read only)
+  7  Protect an address (scoring engine), allowed first  CHANGES the firewall
+  8  Block an address                                    CHANGES the firewall
+  9  Unblock an address                                  CHANGES the firewall
+ 10  Logs: most important first, each one named          (read only)
+ 11  Put a saved configuration or firewall back          CHANGES (asks first)
+ 12  Cheat sheet: commands for THIS router, by topic     (read only)
+ 13  Another router over SSH: Cisco, Fortinet, Palo Alto, Juniper, MikroTik
+ 14  Fresh copy of this script                           CHANGES this script
+  N  Write a note   O  Read the notes   V  Last result   T  Shell   Q  Quit
+Type a choice and press Enter: q

@@ -1,0 +1,42 @@
+first30.ps1  host=runnervm7itno  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+14
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Copy-Item <file> <file>.bak   copy a file before you edit it
+   2  Compare-Object (Get-Content <file>.bak) (Get-Content <file>)   what changed since the copy
+   3  Copy-Item <file>.bak <file> -Force   put the copy back
+   4  Compress-Archive <folder> C:\saved-<name>.zip   one archive of a whole folder
+   5  Expand-Archive C:\saved-<name>.zip C:\restored-<name>   unpack it NEXT TO the original, then copy back what you need
+   6  robocopy <folder> <backup folder> /E /COPYALL /R:1 /W:1   copy a folder with its permissions
+   7  reg export "HKLM\<key>" C:\saved-key.reg   save a registry key before you change it (reg import puts it back)
+   8  & $env:windir\System32\inetsrv\appcmd.exe add backup first30   save the web server's whole configuration
+   9  & $env:windir\System32\inetsrv\appcmd.exe restore backup first30   put it back
+  10  D:\a\first30\first30\first30.ps1 restore   this script: put settings or web files back from the start-of-game copies
+
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

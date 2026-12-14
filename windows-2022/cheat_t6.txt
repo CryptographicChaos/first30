@@ -1,0 +1,47 @@
+first30.ps1  host=runnervm7itno  role=server  mode=cheat  vault=C:\ProgramData\bk
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+6
+  Always: allow the scoring engine FIRST and save a copy before any change. In Windows a Block rule beats an Allow rule.
+
+Commands for THIS box. Pick one and it is put on the Up arrow of a shell, ready to change and run:
+   1  Get-NetFirewallProfile | Select Name,Enabled,DefaultInboundAction,DefaultOutboundAction   is the firewall on, and what it does by default
+   2  netsh advfirewall show allprofiles state   is the firewall on (works everywhere)
+   3  netsh advfirewall export C:\fw-before.wfw   save a copy BEFORE changing anything
+   4  netsh advfirewall import C:\fw-before.wfw   put the saved firewall back
+   5  New-NetFirewallRule -DisplayName "allow scoring" -Direction Inbound -RemoteAddress <scoring address> -Action Allow   allow the scoring engine FIRST
+   6  New-NetFirewallRule -DisplayName "open <port>" -Direction Inbound -Protocol TCP -LocalPort <port> -Action Allow   open a scored port
+   7  New-NetFirewallRule -DisplayName "block in <bad address>" -Direction Inbound -RemoteAddress <bad address> -Action Block   block one address coming in
+   8  New-NetFirewallRule -DisplayName "block out <bad address>" -Direction Outbound -RemoteAddress <bad address> -Action Block   stop this box calling out to one address
+   9  Get-NetFirewallRule -Enabled True -Direction Inbound -Action Allow | Sort DisplayName | Select DisplayName,Profile   everything that is allowed in
+  10  Get-NetFirewallRule -DisplayName "<rule name>" | Get-NetFirewallAddressFilter   which addresses one rule covers
+  11  Remove-NetFirewallRule -DisplayName "<rule name>"   delete one rule
+  12  Set-NetFirewallProfile -All -Enabled True   turn the firewall ON (open the scored ports first)
+  13  netsh advfirewall firewall add rule name="block <bad address>" dir=in action=block remoteip=<bad address>   block one address (old way, works everywhere)
+  14  D:\a\first30\first30\first30.ps1 block -Ip <bad address>   this script: block in and out, never a protected address
+
+
+==== Cheat sheet for runnervm7itno: Microsoft Windows Server 2022 Datacenter ====
+  This box is a server or desktop that is not in a domain. Only commands that work HERE are listed.
+   1  Local accounts and passwords       11  Windows version, updates, installed programs
+   2  Domain accounts and groups         12  Ways in from far away: Remote Desktop, WinRM, SSH
+   3  Who is on this box; log them off   13  Clock and time zone
+   4  Services                           14  Back up and put back
+   5  Network and open ports             15  LOCKED OUT: get back in and reset a password
+   6  Firewall                           16  Web server, DNS, DHCP, SQL
+   7  Programs (processes)               17  Defender and security settings
+   8  Files and shared folders           18  Group Policy
+   9  Logs (events)                      19  SOMETHING IS WRONG: what to do, by symptom
+  10  Timed tasks, start-up, back doors  20  Port numbers, event numbers, logon types
+

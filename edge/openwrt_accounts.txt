@@ -1,0 +1,25 @@
+== Who can log in to OpenWrt
+-- Accounts with root power (uid 0). Only root (and toor on BSD) belong here.  
+ (by hand: awk -F: '$3 == 0' /etc/passwd)
+  root
+  f30bad
+-- Accounts with a login shell
+  root   uid 0   /bin/ash
+  f30bad   uid 0   /bin/ash
+-- Password state (the passwords themselves are never shown)
+  no account has a password set (or the password file could not be read)
+  every other account cannot log in with a password
+-- Web page (LuCI) logs in as root with root's password. SSH (dropbear) setting
+s:
+  dropbear.main=dropbear
+  dropbear.main.enable='1'
+  dropbear.main.PasswordAuth='on'
+  dropbear.main.RootPasswordAuth='on'
+  dropbear.main.Port='22'
+-- SSH keys: each one logs in with NO password. The name at the end of a key pr
+oves nothing.
+  /etc/dropbear/authorized_keys: lyNotARealKey000 planted@test
+
+   1  Set a new password for an account   CHANGES (the router's own password prompt; typed hidden)
+   Enter  nothing
+Choice: 

@@ -1,0 +1,37 @@
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   2  Commands that failed in this script's shell, newest first: pick one
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+Choice:
+2
+
+Which command?
+   1  sysemctl restart ssh   (ended with code 127)
+Type a NUMBER and press Enter.   Enter = cancel.   0 = cancel.
+1
+
+== The command:   sysemctl restart ssh
+  [!] There is no command called "sysemctl" on this box.
+      Names this box does have that are close (a typing slip?):  systemctl sysctl 
+
+  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).
+
+  Run it anyway, as it is, to see what it says? Type yes to go ahead (anything else skips):
+no
+
+Press Enter for the choices again:
+
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   2  Commands that failed in this script's shell, newest first: pick one
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+Choice:
+

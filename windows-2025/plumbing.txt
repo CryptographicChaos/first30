@@ -1,0 +1,5 @@
+first30.ps1  host=runnervm97w80  role=server  mode=plumbing  vault=C:\ProgramData\bk
+
+==== Shared plumbing: read this BEFORE you change any password ====
+  IIS logs in as: IUSR. After a password change, update it in IIS Manager (Application Pools > Advanced Settings > Identity), or the site answers 503.
+  Rule: when many services fail at once, look for the ONE shared cause before fixing each.

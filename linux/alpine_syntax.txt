@@ -1,0 +1,4 @@
+NAME="Alpine Linux"
+ID=alpine
+sh -n ok
+ash -n ok

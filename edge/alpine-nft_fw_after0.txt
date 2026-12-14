@@ -1,0 +1,48 @@
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ip saddr 198.51.100.9 accept comment "edge30-protect"
+		iif "lo" accept
+		ct state established,related accept
+		tcp dport 22 accept
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ip daddr 198.51.100.9 accept comment "edge30-protect"
+		ip saddr 198.51.100.9 accept comment "edge30-protect"
+		tcp dport 80 accept
+	}
+}
+table ip nat {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		tcp dport 2222 dnat to 10.0.0.9:22
+	}
+}
+table inet edge30 {
+	set bad4 {
+		type ipv4_addr
+		flags interval
+		elements = { 203.0.113.77 }
+	}
+
+	set bad6 {
+		type ipv6_addr
+		flags interval
+	}
+
+	chain pre {
+		type filter hook prerouting priority raw; policy accept;
+		ip saddr @bad4 drop
+		ip6 saddr @bad6 drop
+		ip daddr @bad4 drop
+		ip6 daddr @bad6 drop
+	}
+
+	chain out {
+		type filter hook output priority raw; policy accept;
+		ip daddr @bad4 drop
+		ip6 daddr @bad6 drop
+	}
+}

@@ -1,0 +1,11 @@
+== A fresh copy of this script
+  Why: if anyone could have changed this file, do not trust it. This destroys the copy on disk and downloads a clean one.
+  from: https://raw.githubusercontent.com/CryptographicChaos/first30/main/first30.sh
+  to:   /root/f.sh
+  fingerprint of the copy on disk now: 64997f19ca4a3d5c5f31de9f0572bb808ac3115b2ec25ad9daf39dce206cb0c4
+
+Download a clean copy? Type yes to go ahead (anything else skips):
+yes
+  The download failed: this box has no curl, wget or fetch 
+  Nothing changed. The copy on disk is the one that was there before.
+  By hand: from a box that has a good copy:  scp first30.sh root@<this box>:/root/f.sh

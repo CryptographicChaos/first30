@@ -1,0 +1,98 @@
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+1
+Choice:
+
+sysemctl restart ssh
+The command, the way you typed it (Enter cancels):
+
+== The command:   sysemctl restart ssh
+  [!] There is no command called "sysemctl" on this box.
+      Names this box does have that are close (a typing slip?):  sysctl 
+
+  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).
+
+no
+  Run it anyway, as it is, to see what it says? Type yes to go ahead (anything else skips):
+
+
+Press Enter for the choices again:
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+1
+Choice:
+
+ls -z /tmp
+The command, the way you typed it (Enter cancels):
+
+== The command:   ls -z /tmp
+  The line reads fine: the quotes and brackets are in pairs, the shell can read it, and the command exists.
+
+yes
+  Run it now to see what it answers? It REALLY runs, with root's power. Type yes to go ahead (anything else skips):
+  ---------------- what it says ----------------
+ls: unrecognized option: z
+BusyBox v1.37.0 (2025-11-21 22:40:56 UTC) multi-call binary.
+
+Usage: ls [-1AaCxdLHRFplinshrSXvctu] [-w WIDTH] [FILE]...
+
+List directory contents
+
+	-1	One column output
+	-a	Include names starting with .
+	-A	Like -a, but exclude . and ..
+	-x	List by lines
+	-d	List directory names, not contents
+	-L	Follow symlinks
+	-H	Follow symlinks on command line
+	-R	Recurse
+	-p	Append / to directory names
+	-F	Append indicator (one of */=@|) to names
+	-l	Long format
+	-i	List inode numbers
+	-n	List numeric UIDs and GIDs instead of names
+	-s	List allocated blocks
+	-lc	List ctime
+	-lu	List atime
+	--full-time	List full date/time
+	-h	Human readable sizes (1K 243M 2G)
+	--group-directories-first
+	-S	Sort by size
+	-X	Sort by extension
+	-v	Sort by version
+	-t	Sort by mtime
+	-tc	Sort by ctime
+	-tu	Sort by atime
+	-r	Reverse sort order
+	-w N	Format N columns wide
+	--color[={always,never,auto}]
+  ----------------------------------------------
+  Result: it ended with code 1: it ran, and reports that it failed or found nothing (grep that finds nothing also ends with 1).
+== What that means
+  1. The program exists, but it does not know that option or word on THIS box. Options differ between systems (GNU, BusyBox, BSD).
+     Do this: see what it accepts here: <command> --help 2>&1 | head -n 20
+  2. The program was given too few or too many words. Nothing was done.
+     Do this: read the usage line it printed: it shows the order it wants. <command> --help 2>&1 | head -n 20
+  How ls wants to be used:   ls --help 2>&1 | head -n 20
+
+
+Press Enter for the choices again:
+
+== Something did not work: find out why
+   1  Type the COMMAND that failed: the script checks it, runs it, explains it
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in this box's logs and explain them
+   Enter  back
+
+
+Choice:

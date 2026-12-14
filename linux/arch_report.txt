@@ -1,0 +1,43 @@
+===== FACTS for 63d88465c603  (copy what you need; your team writes the words) =====
+Box:        63d88465c603     OS: Arch Linux     kernel: 7.0.0-1018-aws
+Time:       2026-12-14 14:51:20 UTC     local: 2026-12-14 14:51:20 UTC
+Baseline:   seal cf03-8d9c-2458   (must match the seal on your paper)
+
+--- Every address on this box (packet documentation) ---
+  172.17.0.2/16        eth0           primary
+  default gateway: 172.17.0.1     DNS: 10.0.0.2 
+
+--- Listening services (port, program, account) ---
+  PROTO ADDRESS:PORT                 PROGRAM          PID     ACCOUNT      UNIT
+
+--- Evidence saved in the vault (proof for an incident report) ---
+  none saved yet (sh first30.sh evidence <file>)
+
+--- Addresses your team blocked, with first and last time each one appears in the logs ---
+  none
+
+--- Findings from the latest hunt, with their MITRE ATT&CK technique ---
+  (from /root/bk/hunt_63d88465c603_1214-145026.txt)
+  * Self-check: can this box fool this script? (T1574.006, T1014)
+      T1014  Rootkit
+      T1574.006  Dynamic Linker Hijacking
+  * PAM lines that let a login skip the password, and PAM lines that changed (T1556.003)
+      T1556.003  Pluggable Authentication Modules
+  * Program files that no longer match their package (T1554, T1556.003, T1574)
+      T1554  Compromise Host Software Binary
+      T1556.003  Pluggable Authentication Modules
+      T1574  Hijack Execution Flow
+  * Domain: is AD (or Kerberos) working for this box? (T1531, T1098, T1078.002)
+      T1078.002  (look the name up on attack.mitre.org)
+      T1098  Account Manipulation
+      T1531  Account Access Removal
+  * auditd, the Linux audit log (T1562.001: red team turns off or takes over logging)
+      T1562.001  Disable or Modify Tools
+
+--- Your team's notes (what you changed, and when) ---
+  2026-12-14 14:50 UTC  63d88465c603  first30: made the baseline (seal cf03-8d9c-2458)
+
+An incident report also needs, in your own words: how they got in, what was affected, what you did,
+and how you stop it happening again. An AI must not write any part of it.
+
+Saved: /root/bk/report_63d88465c603_1214-145120.txt

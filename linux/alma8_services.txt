@@ -1,0 +1,11 @@
+== Services on ae51928e6732: what is down, what to check, what runs
+  Looking at every service (this can take up to half a minute)...
+  ok: nothing failed, no port closed since the start, nothing stopped that should run, and every running service came from a package
+  Listening: 
+  Running normally: 0 services (they are in the list below)
+  Why: the scoreboard checks a port from outside, so a closed port or a stopped service scores red. A service that no package installed is where red team hides: look at it before anyone restarts it.
+  Next: all looks up from here. If the scoreboard still shows red: the firewall, the password the check logs in with, or the content of the page.
+  Looking at every service (this can take up to half a minute)...
+  The list has EVERY service: first what is DOWN, FAILED or STOPPED, then what to CHECK FIRST, then what runs, then what is not running.
+
+Work on one of them? Pick it, and SOS walks you through it.  Nothing to list. Type a service name or port number (Enter or 0 cancels):

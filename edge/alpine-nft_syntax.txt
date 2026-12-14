@@ -1,0 +1,2 @@
+sh -n ok
+ash -n ok

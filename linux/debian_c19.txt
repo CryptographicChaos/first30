@@ -1,0 +1,72 @@
+
+== Cheat sheet for f213c046a576: Debian GNU/Linux 12 (bookworm)
+  This box: services by an old-style init, packages by apt-get.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):
+19
+
+== SOMETHING IS WRONG: pick what you see.
+   Every time: note the time, save evidence first, move aside, do not delete.
+   1  An account nobody knows            11  An open port you do not know
+   2  An SSH key you did not add         12  It keeps coming back
+   3  A program anyone can run as root   13  "Operation not permitted" as root
+   4  A sudo rule nobody wrote           14  Messages flood your screen
+   5  Any password works, or none asked  15  A log is empty or is /dev/null
+   6  A timed job nobody wrote           16  The package tool says it is locked
+   7  A service will not start           17  FTP lets anyone in
+   8  A service's program is gone        18  You locked yourself out
+   9  A strange file in the web folder   19  Domain logins fail on every box
+  10  CPU pinned, or an unknown program  20  The box is beyond saving
+
+Number (Enter goes back):
+8
+
+== A service's program is gone ("not found", or systemd says 203/EXEC)
+
+The steps, in order. Pick one: it is put on the Up arrow of a shell, ready to change and run. Then you come back here for the next.
+   1  dpkg -S <file>   LOOK: which package installed it. No package = nobody we
+   2  apt-get install --reinstall <package>   DO: put the package's files back
+   3  service <service> restart   THEN: start the service again
+Type a NUMBER and press Enter.   Enter = cancel.   0 = cancel.
+
+== SOMETHING IS WRONG: pick what you see.
+   Every time: note the time, save evidence first, move aside, do not delete.
+   1  An account nobody knows            11  An open port you do not know
+   2  An SSH key you did not add         12  It keeps coming back
+   3  A program anyone can run as root   13  "Operation not permitted" as root
+   4  A sudo rule nobody wrote           14  Messages flood your screen
+   5  Any password works, or none asked  15  A log is empty or is /dev/null
+   6  A timed job nobody wrote           16  The package tool says it is locked
+   7  A service will not start           17  FTP lets anyone in
+   8  A service's program is gone        18  You locked yourself out
+   9  A strange file in the web folder   19  Domain logins fail on every box
+  10  CPU pinned, or an unknown program  20  The box is beyond saving
+
+Number (Enter goes back):
+
+== Cheat sheet for f213c046a576: Debian GNU/Linux 12 (bookworm)
+  This box: services by an old-style init, packages by apt-get.
+  Only commands that work HERE are listed.
+   1  Accounts and passwords             11  SSH
+   2  Who is on this box; kick them off  12  Clock and time zone
+   3  Services: status, restart, at boot 13  Back up a file and put it back
+   4  Network and open ports             14  LOCKED OUT: root shell at boot
+   5  Firewall                           15  Web server, FTP and database
+   6  Programs (processes)               16  Security tools this box has
+   7  Files: what changed, permissions   17  Read and edit a file
+   8  Logs                               18  Samba, shares and domain logins
+   9  Timed jobs, start-up, back doors   19  SOMETHING IS WRONG: by symptom
+  10  Packages: reinstall, verify        20  Port and permission numbers
+
+Topic number (Enter goes back to the menu):

@@ -1,0 +1,4 @@
+== Where is this password written down?
+  Why: red team searches files for passwords (that is -50 points per find), and an app holding the OLD
+        password breaks the moment you change it. The password is typed hidden and searched from a
+        root-only temporary file, never put on a command line (ps would show it to everyone).

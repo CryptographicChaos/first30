@@ -1,0 +1,177 @@
+== Scout report for freebsd: a bsd device   Mon Dec 14 14:38:09 UTC 2026
+   Read only. For devices the main checks were not built for. Every section shows its plain command,
+   so you can run it yourself on the next odd device.
+
+== What is this device
+   (by hand: uname -a ; cat /etc/*release)
+  FreeBSD freebsd 15.2-RELEASE FreeBSD 15.2-RELEASE releng/15.2-n286809-188a89823921 GENERIC amd64
+  NAME=FreeBSD
+  VERSION="15.2-RELEASE"
+  VERSION_ID="15.2"
+  ID=freebsd
+  ANSI_COLOR="0;31"
+  PRETTY_NAME="FreeBSD 15.2-RELEASE"
+  CPE_NAME="cpe:/o:freebsd:freebsd:15.2"
+  HOME_URL="https://FreeBSD.org/"
+  tools here: netstat sockstat ps pfctl sha256sum python3 
+
+== Accounts: root-level ones, and every account that can log in
+   (by hand: awk -F: '$3 == 0' /etc/passwd ; grep -v -E 'nologin|false' /etc/passwd)
+  root-level: root
+  root-level: toor
+  can log in: uucp (/usr/local/libexec/uucp/uucico)
+
+== Listening ports (what can be reached from the network)
+   (by hand: sockstat -4l (BSD), ss -tulnp, or netstat -an | grep LISTEN)
+  USER COMMAND     PID FD PROTO LOCAL ADDRESS         FOREIGN ADDRESS      
+  root sshd       1337  7 tcp4  *:22                  *:*                  
+  ntpd ntpd       1248 21 udp4  *:123                 *:*                  
+  ntpd ntpd       1248 22 udp4  192.168.122.10:123    *:*                  
+  ntpd ntpd       1248 25 udp4  127.0.0.1:123         *:*                  
+  root syslogd    1133  7 udp4  *:514                 *:*                  
+
+== Running programs
+   (by hand: ps aux   (BusyBox: ps w))
+  USER   PID  %CPU %MEM   VSZ   RSS TT  STAT STARTED    TIME COMMAND
+  ntpd  1248   1.1  0.1 26500  6020  -  Ss   14:37   0:00.01 /usr/sbin/ntpd -p /var/db/ntp/ntpd.pid -c /etc/ntp.conf -f /var/db/ntp/ntpd.drift
+  root  1337   0.7  0.2 25380  9800  -  Ss   14:37   0:00.01 sshd: /usr/sbin/sshd [listener] 0 of 10-100 startups (sshd)
+  root  1133   0.4  0.0 14452  3004  -  SCs  14:37   0:00.00 /usr/sbin/syslogd -s
+  root   839   0.3  0.1 15916  4152  -  Ss   14:37   0:00.00 /sbin/devd
+  root  1345   0.3  0.0 14312  2740  -  Ss   14:37   0:00.00 /usr/sbin/cron -s
+  root  1397   0.2  0.0 14256  2544  -  Ss   14:37   0:00.00 logger: system.syslog (logger)
+  root  1385   0.2  0.0 14772  2992 u0- S    14:37   0:00.00 /bin/sh -o verify /etc/rc autoboot
+  root  1386   0.2  0.0 14256  2568 u0- SC   14:37   0:00.00 logger -p daemon.notice -t fsck
+  root  1387   0.2  0.0 14096  2304 u0- SC   14:37   0:00.00 sleep 60
+  root   746   0.1  0.0 14544  2732  -  Ss   14:37   0:00.00 dhclient: system.syslog (dhclient)
+  root  1137   0.1  0.0 14452  2812  -  Ss   14:37   0:00.00 syslogd: system.net (syslogd)
+  root   749   0.1  0.0 14544  2916  -  Ss   14:37   0:00.00 dhclient: vtnet0 [priv] (dhclient)
+  _dhcp  838   0.1  0.0 14548  2944  -  SCs  14:37   0:00.00 dhclient: vtnet0 (dhclient)
+  root  1136   0.1  0.0 14452  2908  -  S    14:37   0:00.00 syslogd: syslogd.casper (syslogd)
+  root  1399   0.0  0.1 14768  3260 v0  Ss   14:37   0:00.01 login [pam] (login)
+  root  1408   0.0  0.1 14772  3448 v0  S+   14:37   0:00.00 -sh (sh)
+  root  1403   0.0  0.0 14236  2488 v4  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv4
+  root     1   0.0  0.0 15220  2336  -  SLs  14:37   0:00.03 /sbin/init
+  root  1447   0.0  0.2 25876 12276  -  Ss   14:38   0:00.01 sshd-session: root [postauth] (sshd-session)
+  root  1449   0.0  0.2 25876 12540  -  S    14:38   0:00.00 sshd-session: root@notty (sshd-session)
+  root  1450   0.0  0.1 14772  3200  -  Ss   14:38   0:00.00 sh
+  root  1451   0.0  0.1 14772  3208  -  S    14:38   0:00.00 sh t/bsd.sh out
+  root  1457   0.0  0.2 26928 12292  -  S    14:38   0:00.02 python3 /home/runner/work/first30/first30/t/ptyrun.py 1|| sh /home/runner/work/first30/first30/first3
+  root  1458   0.0  0.1 17332  5528  0  Ss+  14:38   0:00.01 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root  1463   0.0  0.1 17332  5524  0  S+   14:38   0:00.00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root  1464   0.0  0.0 14132  2432  0  S+   14:38   0:00.00 sed s/[^[:print:][:blank:]]/?/g
+  root  1470   0.0  0.1 17332  5536  0  S+   14:38   0:00.00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root  1471   0.0  0.0 14096  2340  0  SC+  14:38   0:00.00 tee /root/bk/scout_freebsd_1214-143809.txt
+  root  1494   0.0  0.1 17332  5528  0  S+   14:38   0:00.00 /bin/sh /home/runner/work/first30/first30/first30.sh scout
+  root  1495   0.0  0.0 14192  2488  0  S+   14:38   0:00.00 grep -v -E [[:space:]]\\[[^]]+\\][[:space:]]*$
+  root  1496   0.0  0.1 14892  3144  0  R+   14:38   0:00.00 ps aux
+  root  1497   0.0  0.0 14372  2656  0  SC+  14:38   0:00.00 head -45
+  root  1498   0.0  0.0   424   220  0  R+   14:38   0:00.00 cut -c1-160
+  root  1499   0.0  0.0 14132  2324  0  R+   14:38   0:00.00 sed s/^/  /
+  root  1407   0.0  0.0 14236  2488 u0  Ss+  14:37   0:00.00 /usr/libexec/getty 3wire ttyu0
+  root  1400   0.0  0.0 14236  2484 v1  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv1
+  root  1401   0.0  0.0 14236  2480 v2  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv2
+  root  1402   0.0  0.0 14236  2488 v3  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv3
+  root  1404   0.0  0.0 14236  2488 v5  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv5
+  root  1405   0.0  0.0 14236  2480 v6  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv6
+  root  1406   0.0  0.0 14236  2484 v7  Ss+  14:37   0:00.00 /usr/libexec/getty Pc ttyv7
+
+== Starts at boot
+   (by hand: depends on the device: see the list below)
+  /etc/rc.conf:sshd_enable="YES"
+  /etc/rc.conf:ntpd_enable="YES"
+  /etc/rc.conf:syslogd_enable="YES"
+  /etc/rc.conf:cron_enable="YES"
+  total 32
+  drwxr-xr-x  2 root wheel 512 Dec 13 06:53 .
+  drwxr-xr-x  7 root wheel 512 Dec 13 06:53 ..
+  -rwxr-xr-x  1 root wheel 796 Dec  5 01:04 pkg_triggers
+  -rwxr-xr-x  1 root wheel 986 Dec  5 01:17 rsyncd
+
+== Scheduled jobs
+   (by hand: crontab -l ; cat /etc/crontab ; ls /etc/cron.d /etc/crontabs /var/cron/tabs)
+  SHELL=/bin/sh
+  PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+  */11	*	*	*	*	operator /usr/libexec/save-entropy
+  0	*	*	*	*	root	newsyslog
+  1	3	*	*	*	root	periodic daily
+  15	4	*	*	6	root	periodic weekly
+  30	5	1	*	*	root	periodic monthly
+  1,31	0-5	*	*	*	root	adjkerntz -a
+
+== SSH keys that let someone in without a password
+   (by hand: find / -name 'authorized_keys*')
+  /root/.ssh/authorized_keys: 2 key(s)
+
+== Firewall and port forwards (NAT)
+   (by hand: pfctl -sr / -sn (BSD), iptables -S / -t nat -S, nft list ruleset, uci show firewall)
+
+== Files changed in the last day
+   (by hand: find /etc /root /home /tmp -xdev -type f -mtime -1)
+  /home/runner/work/_temp/_github_workflow/event.json
+  /home/runner/work/_temp/_runner_file_commands/artifacts_list_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/add_path_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/add_path_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/_temp/_runner_file_commands/artifacts_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/artifacts_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/_temp/_runner_file_commands/artifacts_list_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/_temp/_runner_file_commands/save_state_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/save_state_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/_temp/_runner_file_commands/set_env_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/set_env_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/_temp/_runner_file_commands/set_output_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/set_output_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/_temp/_runner_file_commands/step_summary_827186a4-7c8b-487a-994a-64feb1f261d5
+  /home/runner/work/_temp/_runner_file_commands/step_summary_f1f7402b-4db2-4194-a730-4118a26ff02e
+  /home/runner/work/first30/first30/.git/hooks/fsmonitor-watchman.sample
+  /home/runner/work/first30/first30/.git/hooks/applypatch-msg.sample
+  /home/runner/work/first30/first30/.git/hooks/commit-msg.sample
+  /home/runner/work/first30/first30/.git/hooks/pre-applypatch.sample
+  /home/runner/work/first30/first30/.git/hooks/post-update.sample
+  /home/runner/work/first30/first30/.git/hooks/pre-merge-commit.sample
+  /home/runner/work/first30/first30/.git/hooks/pre-commit.sample
+  /home/runner/work/first30/first30/.git/hooks/pre-rebase.sample
+  /home/runner/work/first30/first30/.git/hooks/pre-push.sample
+  /home/runner/work/first30/first30/.git/hooks/prepare-commit-msg.sample
+  /home/runner/work/first30/first30/.git/hooks/pre-receive.sample
+  /home/runner/work/first30/first30/.git/hooks/sendemail-validate.sample
+  /home/runner/work/first30/first30/.git/hooks/push-to-checkout.sample
+  /home/runner/work/first30/first30/.git/hooks/update.sample
+  /home/runner/work/first30/first30/.git/info/exclude
+  /home/runner/work/first30/first30/.git/logs/refs/heads/tests
+  /home/runner/work/first30/first30/.git/logs/refs/remotes/origin/tests
+  /home/runner/work/first30/first30/.git/logs/HEAD
+  /home/runner/work/first30/first30/.git/objects/03/f9edeb2ffd9e46a1436658ca5841dc73c2af91
+  /home/runner/work/first30/first30/.git/objects/08/589feeaee3931e43a2d451e3408e383d9b5a8d
+  /home/runner/work/first30/first30/.git/objects/11/41978641316550b202885931ff66284bb867ed
+  /home/runner/work/first30/first30/.git/objects/22/212e2492b7c3098af16dc71012c2595e504a10
+  /home/runner/work/first30/first30/.git/objects/33/cb06260f3c9fc28cc890e23af6344acd2daa53
+  /home/runner/work/first30/first30/.git/objects/42/69f34d1743af320e1994da8f3e2aee1238bd3e
+  /home/runner/work/first30/first30/.git/objects/43/9207c45a94a3b8b5c2a0beadda5f0f771ccf89
+
+== Network setup
+   (by hand: ifconfig -a or ip addr ; netstat -rn or ip route)
+  vtnet0: flags=1008843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST,LOWER_UP> metric 0 mtu 1500
+  	inet 192.168.122.10 netmask 0xffffff00 broadcast 192.168.122.255
+  lo0: flags=1008049<UP,LOOPBACK,RUNNING,MULTICAST,LOWER_UP> metric 0 mtu 16384
+  	inet 127.0.0.1 netmask 0xff000000
+  Routing tables
+  
+  Internet:
+  Destination        Gateway            Flags         Netif Expire
+  default            192.168.122.2      UGS          vtnet0
+  127.0.0.1          link#2             UH              lo0
+  192.168.122.0/24   link#1             U            vtnet0
+  192.168.122.10     link#2             UHS             lo0
+  
+  Internet6:
+  Destination                       Gateway                       Flags         Netif Expire
+  ::/96                             link#2                        URS             lo0
+
+== Your first 30 minutes on this bsd device (commands to type yourself)
+   Before anything: do NOT block the scoring engine or the Black Team box, and write down the default
+   settings you change. A router or firewall reset costs points (see your packet).
+  1. Services at boot: grep _enable /etc/rc.conf. Ports: sockstat -4l. Packages: pkg info
+  2. Firewall: pfctl -sr (pf) or ipfw list. Users: cat /etc/passwd ; pw usershow -a
+  Then write what you did: sh first30.sh note "..."  (or on paper, if this script cannot run here).
+
+Saved: /root/bk/scout_freebsd_1214-143809.txt

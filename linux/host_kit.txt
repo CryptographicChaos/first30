@@ -1,0 +1,5 @@
+Rebuild kit: /root/bk/kit_ip-10-0-141-11.tgz (3396 KB, 613 files)
+  holds the program files of: systemd chrony systemd-resolved driver:ena
+  If a service's own program files are overwritten or deleted and it cannot be reinstalled from the network:
+    tar -xzf /root/bk/kit_ip-10-0-141-11.tgz -C /        then start the service again
+  If the network card's driver is destroyed, the same command at the console puts it back; then reboot.

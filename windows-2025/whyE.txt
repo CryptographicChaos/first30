@@ -1,0 +1,120 @@
+first30.ps1  host=runnervm97w80  role=server  mode=why  vault=C:\ProgramData\bk
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+1
+sysemctl restart ssh
+
+== The command:   sysemctl restart ssh
+[!] There is no command called "sysemctl" on this box.
+      It looks like the Linux command "systemctl". On Windows that job is done with:
+        Get-Service <service>      Restart-Service <service>      (menu 33 does it with you)
+
+  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).
+no
+
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+1
+Get-Service -Nmae Spooler
+
+== The command:   Get-Service -Nmae Spooler
+[!] Get-Service has no option called -Nmae.
+      Its options:  -Name  -ComputerName  -DependentServices  -RequiredServices  -DisplayName  -Include  -Exclude  -InputObject
+
+  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).
+no
+
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+1
+Get-Content <file>
+
+== The command:   Get-Content <file>
+[!] The line still has a placeholder in it: <file>
+      Put the real name, address or number there, and take the < and > away too.
+      To PowerShell, < and > mean "read from a file" and "write to a file". That is the error you get.
+[!] PowerShell cannot read the line. It says: The '<' operator is reserved for future use.   (at character 13)
+
+  That is why it fails. Fix the line and try it again (menu T opens a shell; the Up arrow there brings a line back).
+no
+
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+1
+Get-Item C:\no-such-file-here
+
+== The command:   Get-Item C:\no-such-file-here
+  The line reads fine: the quotes and brackets are in pairs, PowerShell can read it, and the command and its options exist.
+yes
+  ---------------- what it says ----------------
+Cannot find path 'C:\no-such-file-here' because it does not exist.
+  ----------------------------------------------
+  Result: PowerShell reports an error.
+== What that means
+  1. That path, file or name does not exist: a typing slip, the wrong folder, or it was deleted.
+     Do this: Test-Path <path>     and     Get-ChildItem <its folder>
+
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+1
+Get-Date
+
+== The command:   Get-Date
+  The line reads fine: the quotes and brackets are in pairs, PowerShell can read it, and the command and its options exist.
+yes
+  ---------------- what it says ----------------
+
+Monday, December 14, 2026 6:42:54 AM
+
+
+  ----------------------------------------------
+  Result: it ran, and nothing in its answer is an error.
+
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+3
+Access is denied
+
+==== what this error means ====
+  1. Access denied: the account lacks the right, or you are not elevated (not Run as administrator).
+     Do this: open PowerShell with Run as administrator. On a DC, use a Domain Admin account.
+  Tip: the exact words matter. "timed out" and "refused" point to different fixes.
+
+
+== Something did not work: find out why
+   1  A COMMAND gave an error. Type the command: the script checks the line, runs it, and explains what it says
+   2  Commands that failed in this script's shell (menu T, the cheat sheet), newest first, with what each said
+   3  You can read the error message: type its words (one line is enough)
+   4  Let the script find the newest errors in the Windows logs and explain them
+   Enter  back
+

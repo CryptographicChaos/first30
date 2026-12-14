@@ -1,0 +1,75 @@
+first30.ps1  host=runnervm7itno  role=server  mode=harden  vault=C:\ProgramData\bk
+
+==== harden this box, one step at a time ====
+  Each step asks first. Nothing here needs the internet. To put everything back: first30.ps1 undo-harden
+  Check the scoreboard after each step. If a service goes red, undo right away.
+
+-- Turn off SMB version 1
+  Why: SMBv1 is the 1990s file-sharing protocol behind EternalBlue (WannaCry). Nothing modern needs it.
+  Careful: a very old client (Windows XP, an old copier or NAS) would lose its file shares.
+
+    skipped
+
+-- Turn off LLMNR and NetBIOS name lookups
+  Why: when DNS has no answer, Windows shouts the name to the whole network. Red team answers "that is me" and collects password hashes (Responder).
+  Careful: a very old app that finds servers by NetBIOS name only would stop finding them.
+
+    skipped
+
+-- Stop Windows keeping plain-text passwords in memory (WDigest)
+  Why: with WDigest on, Mimikatz reads the real password of everyone logged on. Off is the default since Windows 8.1, so "on" means someone set it.
+
+    skipped
+
+-- Protect the LSASS process (takes effect at the next reboot)
+  Why: LSASS holds the password hashes of everyone logged on. LSA protection stops other programs from reading its memory.
+  Careful: an old smart-card or antivirus plug-in that loads into LSASS may stop loading. It only starts after a reboot, so it cannot break anything today.
+
+    skipped
+
+-- Log every command line and every PowerShell script block
+  Why: event 4688 then shows the full command red team ran, and event 4104 shows their PowerShell even when it was hidden or encoded.
+
+    skipped
+
+-- Turn Microsoft Defender real-time protection back on
+  Why: red team turns it off first so their tools are not caught.
+
+    skipped
+
+-- Turn the Windows Firewall on, and keep every port that is listening now
+  Why: a firewall that is off lets red team reach every port. This first adds an allow rule for each port that is listening right now, so scored services keep answering, then turns the firewall on and logs dropped packets.
+  Careful: a service that is stopped right now gets no allow rule. Start your scored services first.
+
+    skipped
+
+-- Stop Windows trying to download certificate lists (for a game network with no internet)
+  Why: with no internet, every signature check waits many seconds for a download that never comes. That makes this script, and logons, slow.
+  Careful: on a box that HAS internet, new trusted root certificates would stop arriving. Undo puts it back.
+
+    skipped
+
+-- Turn off the Guest account
+  Why: Guest needs no password. It should never be on.
+
+    skipped
+
+-- Require Network Level Authentication for Remote Desktop
+  Why: without NLA, anyone can reach the logon screen (and bugs like BlueKeep) before proving who they are.
+  Careful: a very old RDP client (before Windows 7) could no longer connect.
+
+    skipped
+
+-- Refuse the old LM and NTLMv1 logins, and stop anonymous account listing
+  Why: LM and NTLMv1 answers are cracked in minutes. Anonymous listing lets red team read every account name with no login.
+  Careful: an old Linux Samba client or an old app that only speaks NTLMv1 would fail to log in. Check the scoreboard after this one.
+
+    skipped
+
+-- Require SMB signing on this server
+  Why: without signing, a login that red team catches can be relayed to this box (NTLM relay).
+  Careful: an old client that cannot sign would lose its file shares.
+
+    skipped
+
+[ok] hardening pass finished. Check the scoreboard now. Undo everything: first30.ps1 undo-harden

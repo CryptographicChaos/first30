@@ -1,0 +1,95 @@
+=====E30 What it is
+                   uptime: 28s                                                 
+                  version: 7.25.3                                              
+               build-time: 2026-12-07 12:09:26                                 
+          minimum-version: 7.1                                                 
+              free-memory: 303.1MiB                                            
+             total-memory: 512.0MiB                                            
+                      cpu: QEMU                                                
+                cpu-count: 1                                                   
+            cpu-frequency: 2445MHz                                             
+                 cpu-load: 0%                                                  
+           free-hdd-space: 69.1MiB                                             
+          total-hdd-space: 89.2MiB                                             
+  write-sect-since-reboot: 1184                                                
+         write-sect-total: 1184                                                
+        architecture-name: x86_64                                              
+               board-name: CHR QEMU Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996)
+                 platform: MikroTik                                            
+
+=====E30 Who is logged in right now
+Columns: WHEN, NAME, ADDRESS, VIA
+# WHEN                 NAME   ADDRESS   VIA
+0 2026-12-14 14:47:50  admin  10.0.2.2  ssh
+
+=====E30 Accounts
+Flags: E - EXPIRED
+0  E ;;; system default user
+     name="admin" group=full inactivity-timeout=10m inactivity-policy=none
+     address="" last-logged-in=2026-12-14 14:47:42
+
+=====E30 Admin doors: which are on and from where
+Flags: D - DYNAMIC; X - DISABLED, I - INVALID; c - CONNECTION
+Columns: NAME, PORT, PROTO, CERTIFICATE, VRF, MAX-SESSIONS, LOCAL
+ #     NAME           PORT  PROTO  CERTIFICATE  VRF   MA  LOCAL    
+ 0     ftp              21  tcp                 main  20           
+ 1     ssh              22  tcp                 main  20           
+ 2 D c ssh              22  tcp                           10.0.2.15
+ 3     telnet           23  tcp                 main  20           
+ 4     www              80  tcp                 main  20           
+ 5  X  www-ssl         443  tcp    none         main  20           
+ 6     reverse-proxy   443  tcp    none         main  20           
+ 7 D   btest          2000  tcp                                    
+ 8 D   discover       5678  udp                                    
+ 9     winbox         8291  tcp                 main  20           
+10     api            8728  tcp                 main  20           
+11     api-ssl        8729  tcp    none         main  20           
+
+=====E30 Interfaces and addresses
+Flags: D - DYNAMIC
+Columns: ADDRESS, NETWORK, INTERFACE, VRF
+#   ADDRESS       NETWORK   INTERFACE  VRF 
+0 D 10.0.2.15/24  10.0.2.0  ether1     main
+
+=====E30 Routes
+Flags: D - DYNAMIC; A - ACTIVE; c - CONNECT, d - DHCP
+Columns: DST-ADDRESS, GATEWAY, ROUTING-TABLE, DISTANCE
+    DST-ADDRESS  GATEWAY   ROUTING-TABLE  DISTANCE
+DAd 0.0.0.0/0    10.0.2.2  main                  1
+DAc 10.0.2.0/24  ether1    main                  0
+
+=====E30 Firewall rules
+
+=====E30 Port forwards and address rewrites
+
+=====E30 Raw rules and address lists
+
+=====E30 Timed jobs (a back door hides here)
+
+=====E30 Scripts kept on the router
+
+=====E30 Proxy and SOCKS (should be off)
+                  enabled: no  
+                     port: 1080
+  connection-idle-timeout: 2m  
+          max-connections: 200 
+                      vrf: main
+                  version: 4   
+              auth-method: none
+
+=====E30 Whole configuration (this is your backup)
+# 2026-12-14 14:47:50 by RouterOS 7.25.3
+# system id = Rd/8RGCgZ0H
+#
+/interface ethernet
+set [ find default-name=ether1 ] disable-running-check=no
+/ip dhcp-client
+add interface=ether1 name=client1
+/user ssh-keys
+add info=runner@runnervmdxvd2 key="ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDhw/h\
+    4zwmCj3m9CyaW2SpTErAIMg7SSv70mYKYKzEh9hdT/yS0ioAB2c9oGbGGQbHI4Ue7tQBujNC0S\
+    gKrPPQO1rH4/Qx3KhZIErfhmv+CFCCi3X8g33WIltvRHZpu+96R43IaW0y2hea5uimsmK2Xzp1\
+    nfLthvnWZJUnzfje0aj7fHh79/VDAoFOQ8ards6p3nZMwIPwKnbH5B0K+3nnvqopFFSgYMm5im\
+    nkK6uxWdOYJvd4v88KGcKPABACQ16hxTuAx/Epq0rKyQIUHCwHY3Qp/3pu8Ep9mTEENR3Puv/S\
+    P/JbZ3N82jIE2iID09pLCXGQKqApq0P/7k+OQa3u/" user=admin
+interrupted

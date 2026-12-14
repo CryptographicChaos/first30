@@ -1,0 +1,23 @@
+15.2-RELEASE
+FreeBSD freebsd 15.2-RELEASE FreeBSD 15.2-RELEASE releng/15.2-n286809-188a89823921 GENERIC amd64
+first30.sh: sh -n ok
+edge30.sh: sh -n ok
+PASS  first30 refresh replaced the copy
+        kind of device: bsd     its firewall: pf     this script saves into: /root/edge30
+PASS  edge30 freebsd: sees pf as the firewall
+PASS  edge30 freebsd: the start-of-game save made a copy
+PASS  edge30 freebsd: hunt right after the save says nothing changed
+PASS  edge30 freebsd: protect says the allow rule is added by hand here
+PASS  edge30 freebsd: block put the address in the pf table the rules drop
+PASS  edge30 freebsd: blocking the protected address is refused
+PASS  edge30 freebsd: hunt sees the planted account
+PASS  edge30 freebsd: hunt sees the planted SSH key
+PASS  edge30 freebsd: hunt sees the planted port forward
+PASS  edge30 freebsd: typing 0 at the unblock list unblocks nothing
+PASS  edge30 freebsd: unblock took it out of the table
+PASS  edge30 freebsd: logs lists named logs
+PASS  edge30 freebsd: the screen-at-a-time reader never shows more than a screen, and loses nothing
+PASS  edge30 freebsd: the menu fits 80 columns, and 0 in the logs list is refused
+PASS  edge30 freebsd: long output is shown one full screen at a time (not needed)
+PASS  edge30 freebsd: the cheat sheet lists pf commands
+PASS  edge30 freebsd: fresh copy replaced a changed script

@@ -1,0 +1,4 @@
+== Reminders (things not done yet)
+  None. The script adds one when you change a password (PCR), kick someone, or find an incident.
+
+Type the numbers that are done (like 1 3), C to clear the SOS note, or press Enter to keep everything:

@@ -1,0 +1,87 @@
+== A router with only its own command line, worked on from runnervmdxvd2 over SSH
+  What kind of router is it?
+   1  Cisco IOS or IOS-XE (router, switch)      4  Palo Alto PAN-OS
+   2  Cisco ASA firewall                        5  Juniper Junos
+   3  Fortinet FortiGate (FortiOS)              6  MikroTik RouterOS
+   (pfSense, OPNsense, OpenWrt, VyOS, EdgeOS and Linux routers have a shell: copy this script ONTO them and run it there)
+Number (Enter cancels): 6
+Its address or name: 127.0.0.1
+Admin account to log in with: admin
+SSH port (Enter for 22): 2222
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 1
+  Connecting to admin@127.0.0.1. Type the password when ssh asks (this script never sees it).
+  Saved: /home/runner/e30/remote/routeros-127.0.0.1/collect-20261214-144750.txt   (95 lines, fingerprint 38c9aeee6f0fff9f)
+  It holds the whole configuration, so it is also your backup, and it is already OFF the router.
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 2
+
+  From collect-20261214-144750.txt:
+   1  What it is
+   2  Who is logged in right now
+   3  Accounts
+   4  Admin doors: which are on and from where
+   5  Interfaces and addresses
+   6  Routes
+   7  Firewall rules
+   8  Port forwards and address rewrites
+   9  Raw rules and address lists
+   10  Timed jobs (a back door hides here)
+   11  Scripts kept on the router
+   12  Proxy and SOCKS (should be off)
+   13  Whole configuration (this is your backup)
+Number to read a part, A for the whole file, Enter to go back: 3
+=== Accounts
+Flags: E - EXPIRED
+0  E ;;; system default user
+     name="admin" group=full inactivity-timeout=10m inactivity-policy=none
+     address="" last-logged-in=2026-12-14 14:47:42
+
+
+  From collect-20261214-144750.txt:
+   1  What it is
+   2  Who is logged in right now
+   3  Accounts
+   4  Admin doors: which are on and from where
+   5  Interfaces and addresses
+   6  Routes
+   7  Firewall rules
+   8  Port forwards and address rewrites
+   9  Raw rules and address lists
+   10  Timed jobs (a back door hides here)
+   11  Scripts kept on the router
+   12  Proxy and SOCKS (should be off)
+   13  Whole configuration (this is your backup)
+Number to read a part, A for the whole file, Enter to go back: 
+
+== routeros router 127.0.0.1 (login admin, port 2222)
+   1  Collect: read everything important and save it here (also your backup)   (read only)
+   2  Read a part of the last collect: accounts, rules, port forwards, routes...  (read only)
+   3  Hunt: collect again and show what changed since the first one            (read only)
+   4  Logs: the important ones, most important first                           (read only)
+   5  Block an address                                                          CHANGES the router
+   6  Unblock an address                                                        CHANGES the router
+   7  Save the running configuration so it survives a restart                  CHANGES the router
+   8  Cheat sheet: this router's own commands, and open its command line
+   Enter  back
+Choice: 

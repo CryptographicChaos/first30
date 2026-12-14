@@ -1,0 +1,10 @@
+== Protect an address: the scoring engine, the black team box, your own jump box
+   A protected address is never blocked by this script, and is allowed first where the script can add the rule.
+  198.51.100.9: on the list, so this script will never block it.
+  The script does not add the allow rule on this router. Add it yourself, FIRST in the list:
+  Add near the top of /etc/pf.conf, after any scrub and nat lines:
+      table <edge30_bad> persist
+      block drop quick from <edge30_bad>
+      block drop quick to <edge30_bad>
+  (for the scoring engine instead:  pass quick from 198.51.100.9   and   pass quick to 198.51.100.9 )
+  Test, then load:   pfctl -nf /etc/pf.conf   then   pfctl -f /etc/pf.conf   . After that this menu choice works.

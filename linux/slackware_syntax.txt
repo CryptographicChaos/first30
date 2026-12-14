@@ -1,0 +1,4 @@
+NAME=Slackware
+VERSION="15.0"
+sh -n ok
+bash -n ok

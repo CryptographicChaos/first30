@@ -1,0 +1,6 @@
+first30.ps1  host=runnervm7itno  role=server  mode=audit  vault=C:\ProgramData\bk
+
+==== turn on the logging the hunt needs (changes audit settings only) ====
+  Why: a default Windows box does not log most attacks. These settings only add logging. They cannot break a service.
+
+  Nothing changed.

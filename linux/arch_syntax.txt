@@ -1,0 +1,4 @@
+NAME="Arch Linux"
+PRETTY_NAME="Arch Linux"
+sh -n ok
+bash -n ok
