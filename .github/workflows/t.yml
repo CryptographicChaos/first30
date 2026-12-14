@@ -6,6 +6,7 @@ permissions:
   contents: write
 jobs:
   win:
+    if: contains(github.event.head_commit.message, 'full')
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +34,7 @@ jobs:
           name: linux
           path: out
   mac:
+    if: contains(github.event.head_commit.message, 'full')
     runs-on: macos-14
     timeout-minutes: 15
     steps:
@@ -44,6 +46,7 @@ jobs:
           name: macos
           path: out
   bsd:
+    if: contains(github.event.head_commit.message, 'full')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

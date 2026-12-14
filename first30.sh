@@ -156,7 +156,7 @@ reinstall_cmd() {
     elif have yum; then say "yum reinstall $rc_n"
     elif have zypper; then say "zypper --non-interactive install --force $rc_n"
     elif have apk; then say "apk fix -r $rc_n"
-    elif have xbps-install; then say "xbps-install -y -f $rc_n"
+    elif have xbps-install; then say "xbps-install -S -y -f $rc_n"
     elif have pkg && [ "$(uname -s)" = FreeBSD ]; then say "pkg install -y -f $rc_n"
     elif have pacman; then
         # the box's own saved copy first (no internet, exact same version); then the exact version from the
@@ -7288,7 +7288,7 @@ cheat_fill() {   # cheat_fill TOPIC-NUMBER : writes the lines for this box into 
         ch apk "apk fix -r <package>" "put a package's original files back"
         ch apk "apk add <package>" "install a package"
         ch slackpkg "slackpkg reinstall <package>" "put a package's original files back"
-        ch xbps-install "xbps-install -f <package>" "put a package's original files back"
+        ch xbps-install "xbps-install -S -f <package>" "put a package's original files back"
         ch - "uname -r ; head -2 /etc/os-release" "kernel and system version (compare with the patch list)"
         ch apt-get "apt-get install --only-upgrade <package>" "update ONE package. Never a full upgrade during the game"
         ch dnf "dnf upgrade <package>" "update ONE package. Never a full upgrade during the game"
@@ -7883,6 +7883,7 @@ do_user() {
             crontab -l -u "$un" > "$uq/crontab.txt" 2>/dev/null
             pkill -KILL -u "$un" 2>/dev/null; sleep 1
             if [ -d "$uh" ] && [ "$uh" != / ] && [ "$uh" != /root ]; then
+                say "  Saving $uh into the vault first (a large home folder takes a minute)..."
                 case "$uh" in /home/*|/var/*|/opt/*|/srv/*) tar czf "$uq/home.tgz" "$uh" 2>/dev/null && sha256sum "$uq/home.tgz" > "$uq/home.tgz.sha256" ;; esac
             fi
             crontab -r -u "$un" 2>/dev/null
@@ -7897,6 +7898,10 @@ do_user() {
             fact "removed the account $un (uid $uu, home $uh). Its files are in $uq"
             autonote "REMOVED account $un (uid $uu). Evidence: $uq"
             say "  Removed. Evidence saved in $uq"
+            if [ -d "$uh" ] && [ "$uh" != / ] && [ "$uh" != /root ]; then
+                say "  Its home folder $uh is STILL on disk: it could not be saved into the vault first, so it was not deleted."
+                say "  Look inside it, then move it aside:  mv $uh $uq/"
+            fi
             ul=$(grep -r -l -E "(^|[^a-zA-Z0-9_])$un([^a-zA-Z0-9_]|$)" /etc/sudoers /etc/sudoers.d /etc/cron.d /etc/ssh/sshd_config /etc/ssh/sshd_config.d 2>/dev/null | head -5)
             [ -n "$ul" ] && say "  Its name is still written in: $(printf '%s' "$ul" | tr '\n' ' ')"
             for ulf in $ul; do
@@ -7907,6 +7912,7 @@ do_user() {
                     fi ;;
                 *) say "  $ulf is a shared file: open it and take out only the lines that name $un." ;; esac
             done
+            say "  Looking for files it still owns elsewhere (up to 20 seconds)..."
             ulo=$(tmo 20 find /tmp /var/tmp /dev/shm /var/spool /var/mail /opt /srv /var/www /usr/local -xdev -uid "$uu" 2>/dev/null | head -40)
             if [ -n "$ulo" ]; then
                 say "  Files it still owns outside its home folder ($(printf '%s\n' "$ulo" | grep -c .), by its old number $uu):"
