@@ -94,7 +94,7 @@ vy() {
     {
         echo "router service: $(docker exec vyos systemctl is-active vyos-router 2>&1)   system: $(docker exec vyos systemctl is-system-running 2>&1)"
         echo "A op wrapper as root: $(docker exec vyos /opt/vyatta/bin/vyatta-op-cmd-wrapper show configuration commands 2>&1 | head -1 | cut -c1-110)"
-        echo "B showCfg + vyos-config-to-commands: $(docker exec vyos sh -c 'cli-shell-api showCfg --show-active-only 2>&1 | vyos-config-to-commands 2>&1 | head -1' | cut -c1-110)"
+        echo "B showCfg --show-commands: $(docker exec vyos sh -c 'cli-shell-api showCfg --show-active-only --show-commands 2>&1 | head -1' | cut -c1-110)"
         echo "C config.boot + vyos-config-to-commands: $(docker exec vyos sh -c 'vyos-config-to-commands < /config/config.boot 2>&1 | head -1' | cut -c1-110)"
         echo "D what the script got: $(docker exec vyos sh -c "sed -n '/^vop()/,/^cfg_users()/p' /w/edge30.sh > /tmp/v.sh; sed -i '\$d' /tmp/v.sh; . /tmp/v.sh; have() { command -v \"\$1\" >/dev/null 2>&1; }; vcfg | head -1" 2>&1 | cut -c1-110)"
         echo "E show version as root in vbash: $(docker exec vyos /bin/vbash -ic 'show version' 2>&1 | head -1 | cut -c1-110)"
@@ -103,7 +103,7 @@ vy() {
     note "      vyos ready: $ok   $(basename "$url")"
     [ "$ok" = 1 ] || { docker logs vyos 2>&1 | tail -5 > "$out/vyos_boot.txt"; note "NOT RUN  vyos: the router inside the container never finished starting"; return; }
     E="docker exec -it vyos sh /w/edge30.sh"
-    VC() { docker exec vyos sh -c 'cli-shell-api showCfg --show-active-only 2>&1 | vyos-config-to-commands 2>&1'; }
+    VC() { docker exec vyos sh -c 'ip route show type blackhole; cli-shell-api showCfg --show-active-only --show-commands 2>&1 | grep blackhole'; }
     for m in where firewall doors accounts; do R vyos_$m "" $E $m; done
     note "      $(grep -m1 'kind of device' "$out/vyos_where.txt" | cut -c1-150)"
     check "vyos: recognised as VyOS" "$(has 'kind of device: vyos' "$out/vyos_where.txt")"
@@ -112,10 +112,12 @@ vy() {
     tail -6 "$out/vyos_backup.txt" | cut -c1-160 | sed 's/^/      /' >> "$sumf"
     R vyos_hunt0 "" $E hunt
     check "vyos: hunt right after the save says nothing changed" "$(has 'Nothing changed' "$out/vyos_hunt0.txt")"
-    R vyos_block "yes" $E block 203.0.113.77
+    for try in 1 2 3 4 5 6; do R vyos_block "yes" $E block 203.0.113.77; grep -q 'Blocked: 203' "$out/vyos_block.txt" && break; sleep 30; done
+    note "      block tries needed: $try"
     tail -8 "$out/vyos_block.txt" | cut -c1-170 | sed 's/^/      /' >> "$sumf"
     VC > "$out/vyos_cfg_blocked.txt"
-    check "vyos: block committed a blackhole route in the router's own configuration" "$(has 'route 203\.0\.113\.77/32 blackhole' "$out/vyos_cfg_blocked.txt")"
+    check "vyos: block committed a blackhole route (seen in the router's own route table)" "$(has 'blackhole 203\.0\.113\.77' "$out/vyos_cfg_blocked.txt")"
+    check "vyos: the script only says Blocked when the route is really there" "$([ "$(has 'Blocked: 203' "$out/vyos_block.txt")" = "$(has 'blackhole 203\.0\.113\.77' "$out/vyos_cfg_blocked.txt")" ] && echo 1 || echo 0)"
     R vyos_hunt1 "" $E hunt
     R vyos_unblock "" $E unblock 203.0.113.77
     VC > "$out/vyos_cfg_unblocked.txt"
@@ -158,7 +160,7 @@ ros() {
     R ros_block "1|5|203.0.113.77|yes||" sh "$W/edge30.sh" remote
     Q '/ip firewall address-list print; /ip firewall raw print' > "$out/ros_after_block.txt"
     check "routeros: block put the address on the router's own list" "$(has '203\.0\.113\.77' "$out/ros_after_block.txt")"
-    check "routeros: the two drop rules exist" "$([ "$(grep -c 'edge30-(in|out)' "$out/ros_after_block.txt")" -ge 2 ] && echo 1 || echo 0)"
+    check "routeros: the two drop rules exist" "$([ "$(grep -cE 'edge30-(in|out)' "$out/ros_after_block.txt")" -ge 2 ] && echo 1 || echo 0)"
     R ros_hunt "1|3||" sh "$W/edge30.sh" remote
     check "routeros: hunt shows the raw rules changed" "$(has 'Raw rules and address lists: CHANGED' "$out/ros_hunt.txt")"
     R ros_logs "1|4|q||" sh "$W/edge30.sh" remote

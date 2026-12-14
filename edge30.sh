@@ -74,13 +74,11 @@ vault_init() {
 
 vop() { /opt/vyatta/bin/vyatta-op-cmd-wrapper "$@" 2>/dev/null; }
 vcfg() {   # the configuration as set commands; the ways to get it differ between versions
-    vc_o=$(vop show configuration commands)
-    case "$vc_o" in set\ *) printf '%s\n' "$vc_o"; return 0 ;; esac
+    vc_o=$(vop show configuration commands | grep '^set ')
+    [ -n "$vc_o" ] && { printf '%s\n' "$vc_o"; return 0; }
     if have cli-shell-api; then
-        vc_o=''
-        if have vyos-config-to-commands; then vc_o=$(cli-shell-api showCfg --show-active-only 2>/dev/null | vyos-config-to-commands 2>/dev/null)
-        elif [ -x /opt/vyatta/sbin/vyatta-config-gen-sets.pl ]; then vc_o=$(cli-shell-api showCfg --show-active-only 2>/dev/null | /opt/vyatta/sbin/vyatta-config-gen-sets.pl 2>/dev/null); fi
-        case "$vc_o" in set\ *) printf '%s\n' "$vc_o"; return 0 ;; esac
+        vc_o=$(cli-shell-api showCfg --show-active-only --show-commands 2>/dev/null | grep '^set ')
+        [ -n "$vc_o" ] && { printf '%s\n' "$vc_o"; return 0; }
     fi
     [ -r /config/config.boot ] || return 0
     if have vyos-config-to-commands; then
@@ -101,9 +99,14 @@ vrun() {
         say 'exit'
     } > "$vr_s"
     chmod 700 "$vr_s"
-    if [ "$(id -gn 2>/dev/null)" = vyattacfg ] || ! have sg; then /bin/vbash "$vr_s"; vr_r=$?
-    else sg vyattacfg -c "/bin/vbash $vr_s"; vr_r=$?; fi
+    if [ "$(id -gn 2>/dev/null)" = vyattacfg ] || ! have sg; then vr_o=$(/bin/vbash "$vr_s" 2>&1); vr_r=$?
+    else vr_o=$(sg vyattacfg -c "/bin/vbash $vr_s" 2>&1); vr_r=$?; fi
     rm -f "$vr_s"
+    [ -n "$vr_o" ] && printf '%s\n' "$vr_o" | sed 's/^/  the router said: /'
+    if printf '%s' "$vr_o" | grep -qiE 'locked|failed|error|not valid|invalid|cannot'; then
+        printf '%s' "$vr_o" | grep -qi 'locked' && say "  Another change is being committed on this router right now. Wait a minute, then try again."
+        return 1
+    fi
     return "$vr_r"
 }
 cfg_users() {   # the users kept in a pfSense or OPNsense configuration file
@@ -580,7 +583,11 @@ fw_block() {   # fw_block ADDRESS : 0 = blocked now, 1 = failed, 2 = no way this
         vyos:*)
             case "$1" in */*) fb_a=$1 ;; *:*) fb_a="$1/128" ;; *) fb_a="$1/32" ;; esac
             case "$1" in *:*) say "set protocols static route6 $fb_a blackhole" ;; *) say "set protocols static route $fb_a blackhole" ;; esac > "$VAULT/.vc.$$"
-            vrun "$VAULT/.vc.$$"; fb_r=$?; rm -f "$VAULT/.vc.$$"; return "$fb_r" ;;
+            vrun "$VAULT/.vc.$$"; rm -f "$VAULT/.vc.$$"
+            # the kernel's own route table is the proof that the commit took
+            ip route show type blackhole 2>/dev/null | grep -qF "${1%/*}" && return 0
+            ip -6 route show type blackhole 2>/dev/null | grep -qF "${1%/*}" && return 0
+            return 1 ;;
         *:pf)
             fb_t=$(pf_table) || return 2
             pfctl -t "$fb_t" -T add "$1" >/dev/null 2>&1 || return 1
@@ -598,16 +605,19 @@ fw_block() {   # fw_block ADDRESS : 0 = blocked now, 1 = failed, 2 = no way this
 }
 fw_unblock() {
     case "$PLAT:$FWK" in
-        openwrt:*) owrt_drop_rules "$1"; owrt_apply ;;
+        openwrt:*) owrt_drop_rules "$1"; owrt_apply; return 0 ;;
         vyos:*)
             case "$1" in */*) fb_a=$1 ;; *:*) fb_a="$1/128" ;; *) fb_a="$1/32" ;; esac
             case "$1" in *:*) say "delete protocols static route6 $fb_a blackhole" ;; *) say "delete protocols static route $fb_a blackhole" ;; esac > "$VAULT/.vc.$$"
-            vrun "$VAULT/.vc.$$"; fb_r=$?; rm -f "$VAULT/.vc.$$"; return "$fb_r" ;;
+            vrun "$VAULT/.vc.$$"; rm -f "$VAULT/.vc.$$"
+            ip route show type blackhole 2>/dev/null | grep -qF "${1%/*}" && return 1
+            ip -6 route show type blackhole 2>/dev/null | grep -qF "${1%/*}" && return 1
+            return 0 ;;
         *:pf) for fb_t in edge30_bad snort2c virusprot sshguard sshlockout; do pfctl -t "$fb_t" -T delete "$1" >/dev/null 2>&1; done; return 0 ;;
         linux:iptables)
             ipt "$1" -D INPUT -s "$1" -j DROP 2>/dev/null; ipt "$1" -D FORWARD -s "$1" -j DROP 2>/dev/null
             ipt "$1" -D FORWARD -d "$1" -j DROP 2>/dev/null; ipt "$1" -D OUTPUT -d "$1" -j DROP 2>/dev/null; return 0 ;;
-        linux:nft) case "$1" in *:*) nft delete element inet edge30 bad6 "{ $1 }" ;; *) nft delete element inet edge30 bad4 "{ $1 }" ;; esac ;;
+        linux:nft) case "$1" in *:*) nft delete element inet edge30 bad6 "{ $1 }" 2>/dev/null ;; *) nft delete element inet edge30 bad4 "{ $1 }" 2>/dev/null ;; esac; return 0 ;;
         *) return 2 ;;
     esac
 }
@@ -694,9 +704,12 @@ do_unblock() {
     fi
     for du_a in $du_l; do
         valid_addr "$du_a" || { say "  \"$du_a\" is not an address."; continue; }
-        fw_unblock "$du_a"
+        fw_unblock "$du_a"; du_r=$?
+        if [ "$du_r" = 1 ]; then say "  $du_a could NOT be unblocked (or it was not blocked). Check the firewall (menu 5)."; continue; fi
         grep -vxF "$du_a" "$BLOCKS" > "$BLOCKS.n" 2>/dev/null; mv "$BLOCKS.n" "$BLOCKS"
-        say "  Unblocked: $du_a"; note "unblocked $du_a"
+        if [ "$du_r" = 2 ]; then say "  $du_a: taken off this script's list. This router's rules are changed by hand (menu 5 shows them)."
+        else say "  Unblocked: $du_a"; fi
+        note "unblocked $du_a"
     done
 }
 
