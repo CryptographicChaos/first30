@@ -73,10 +73,21 @@ vault_init() {
 }
 
 vop() { /opt/vyatta/bin/vyatta-op-cmd-wrapper "$@" 2>/dev/null; }
-vcfg() {
+vcfg() {   # the configuration as set commands; the ways to get it differ between versions
     vc_o=$(vop show configuration commands)
-    if [ -n "$vc_o" ]; then printf '%s\n' "$vc_o"
-    elif [ -r /config/config.boot ]; then say "# the running configuration could not be read; this is the saved one"; cat /config/config.boot; fi
+    case "$vc_o" in set\ *) printf '%s\n' "$vc_o"; return 0 ;; esac
+    if have cli-shell-api; then
+        vc_o=''
+        if have vyos-config-to-commands; then vc_o=$(cli-shell-api showCfg --show-active-only 2>/dev/null | vyos-config-to-commands 2>/dev/null)
+        elif [ -x /opt/vyatta/sbin/vyatta-config-gen-sets.pl ]; then vc_o=$(cli-shell-api showCfg --show-active-only 2>/dev/null | /opt/vyatta/sbin/vyatta-config-gen-sets.pl 2>/dev/null); fi
+        case "$vc_o" in set\ *) printf '%s\n' "$vc_o"; return 0 ;; esac
+    fi
+    [ -r /config/config.boot ] || return 0
+    if have vyos-config-to-commands; then
+        vc_o=$(vyos-config-to-commands < /config/config.boot 2>/dev/null)
+        case "$vc_o" in set\ *) printf '%s\n' "$vc_o"; return 0 ;; esac
+    fi
+    cat /config/config.boot
 }
 # vrun FILE-OF-CONFIG-COMMANDS : VyOS and EdgeOS change their configuration in their own shell
 vrun() {
@@ -316,8 +327,8 @@ do_hunt() {
     say "   + is new since then, - is gone since then"
     for hu_t in "accounts.txt|Accounts and passwords" "keys.txt|SSH keys (log in with no password)" "rules.txt|Firewall rules" "nat.txt|Port forwards and address rewrites" "routes.txt|Routes" "listen.txt|Open ports on the router itself" "startup.txt|Timed jobs and start-up scripts" "config.txt|Configuration files"; do
         hu_f=${hu_t%%|*}; hu_l=${hu_t#*|}
-        hu_c=$( { awk 'NR == FNR {a[$0] = 1; next} !($0 in a) {print "    + " $0}' "$hu_b/facts/$hu_f" "$hu_n/$hu_f"
-                  awk 'NR == FNR {a[$0] = 1; next} !($0 in a) {print "    - " $0}' "$hu_n/$hu_f" "$hu_b/facts/$hu_f"; } 2>/dev/null )
+        hu_c=$( { awk 'FILENAME == ARGV[1] {a[$0] = 1; next} !($0 in a) {print "    + " $0}' "$hu_b/facts/$hu_f" "$hu_n/$hu_f"
+                  awk 'FILENAME == ARGV[1] {a[$0] = 1; next} !($0 in a) {print "    - " $0}' "$hu_n/$hu_f" "$hu_b/facts/$hu_f"; } 2>/dev/null )
         if [ -n "$hu_c" ]; then
             hu_h=$((hu_h + 1)); say ""; say "[!] $hu_l: CHANGED"
             printf '%s\n' "$hu_c" | head -40
@@ -407,7 +418,13 @@ do_firewall() {
         vyos:*)
             say "-- Firewall and port forwards in the configuration   (by hand: show firewall ; show nat destination rules)"
             df_r=$(vcfg | grep -E '^set (firewall|nat|zone-policy) ')
-            if [ -n "$df_r" ]; then printf '%s\n' "$df_r" | sed 's/^/  /'; else say "  [!] NO firewall or NAT in the configuration: everything is passed."; fi ;;
+            if [ -n "$df_r" ]; then printf '%s\n' "$df_r" | sed 's/^/  /'
+            elif vcfg | grep -q '^set '; then say "  [!] NO firewall or NAT in the configuration: everything is passed."
+            else
+                say "  (this version did not give its configuration as set commands; these are the firewall and nat parts of the saved file)"
+                df_r=$(awk '/^(firewall|nat|zone-policy) \{/ {p = 1} p {print "  " $0} p && /^\}/ {p = 0}' /config/config.boot 2>/dev/null)
+                if [ -n "$df_r" ]; then printf '%s\n' "$df_r"; else say "  [!] NO firewall or NAT in the saved configuration: everything is passed."; fi
+            fi ;;
         *:pf)
             say "-- State   (by hand: pfctl -si)"
             pfctl -si 2>/dev/null | head -3 | sed 's/^/  /'
@@ -536,7 +553,8 @@ fw_allow() {   # fw_allow ADDRESS : 0 = an allow rule is now first, 2 = this rou
                     forward) nft insert rule "$fa_f" "$fa_t" "$fa_c" $fa_k saddr "$1" accept comment '"edge30-protect"'; nft insert rule "$fa_f" "$fa_t" "$fa_c" $fa_k daddr "$1" accept comment '"edge30-protect"' ;;
                     output) nft insert rule "$fa_f" "$fa_t" "$fa_c" $fa_k daddr "$1" accept comment '"edge30-protect"' ;;
                 esac
-            done ;;
+            done
+            nft list ruleset 2>/dev/null | grep 'edge30-protect' | grep -qF "$1" || return 3 ;;
         *) return 2 ;;
     esac
 }
@@ -635,6 +653,8 @@ do_protect() {
         fw_allow "$dp_a"; dp_r=$?
         case "$dp_r" in
             0) say "  $dp_a: on the list, and an allow rule for it is now FIRST (to the router, and through it both ways)."; keep_note ;;
+            3) say "  $dp_a: on the list, so this script will never block it."
+               say "  This box's nftables has no input or forward chain, so nothing is filtered and there is no rule to put an allow in front of." ;;
             2) say "  $dp_a: on the list, so this script will never block it."
                say "  The script does not add the allow rule on this router. Add it yourself, FIRST in the list:"; by_hand_fw Allow "$dp_a" ;;
             *) say "  $dp_a: on the list, but the allow rule could NOT be added. Check the firewall (menu 5)." ;;
@@ -1238,7 +1258,7 @@ r_run() {
     if [ "$R_TYPE" = routeros ]; then mv "$2.all" "$2"
     else
         # the router repeats each command after its prompt: that line starts the next named part
-        awk 'NR == FNR {i = index($0, "|"); r = substr($0, i + 1); j = index(r, "|"); if (j > 0 && length(r) > j) {n++; lab[n] = substr(r, 1, j - 1); cmd[n] = substr(r, j + 1)}; next}
+        awk 'FILENAME == ARGV[1] {i = index($0, "|"); r = substr($0, i + 1); j = index(r, "|"); if (j > 0 && length(r) > j) {n++; lab[n] = substr(r, 1, j - 1); cmd[n] = substr(r, j + 1)}; next}
              {if (k < n && index($0, cmd[k + 1]) > 0 && length($0) < length(cmd[k + 1]) + 70) {k++; print "=====E30 " lab[k]; next} print}' "$1" "$2.all" > "$2"
         rm -f "$2.all"
     fi
@@ -1313,7 +1333,7 @@ r_hunt() {
         [ "$rh_v" = v ] && continue
         r_part "$rh_a" "$rh_l" | grep -vE '^(Building configuration|Current configuration|! Last configuration|! NVRAM|ntp clock-period|: Written by|#config-version|#conf_file_ver|# [a-z]{3}/[0-9]{2}/[0-9]{4}|## Last (commit|changed))' > "$R_DIR/.a"
         r_part "$rh_b" "$rh_l" | grep -vE '^(Building configuration|Current configuration|! Last configuration|! NVRAM|ntp clock-period|: Written by|#config-version|#conf_file_ver|# [a-z]{3}/[0-9]{2}/[0-9]{4}|## Last (commit|changed))' > "$R_DIR/.b"
-        rh_c=$( { awk 'NR == FNR {a[$0] = 1; next} !($0 in a) {print "    + " $0}' "$R_DIR/.a" "$R_DIR/.b"; awk 'NR == FNR {a[$0] = 1; next} !($0 in a) {print "    - " $0}' "$R_DIR/.b" "$R_DIR/.a"; } )
+        rh_c=$( { awk 'FILENAME == ARGV[1] {a[$0] = 1; next} !($0 in a) {print "    + " $0}' "$R_DIR/.a" "$R_DIR/.b"; awk 'FILENAME == ARGV[1] {a[$0] = 1; next} !($0 in a) {print "    - " $0}' "$R_DIR/.b" "$R_DIR/.a"; } )
         if [ -n "$rh_c" ]; then rh_h=$((rh_h + 1)); say "[!] $rh_l: CHANGED"; printf '%s\n' "$rh_c" | head -30; else say "[ok] $rh_l: the same"; fi
     done < "$R_DIR/.look"
     rm -f "$R_DIR/.a" "$R_DIR/.b"

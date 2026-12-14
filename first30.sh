@@ -1979,8 +1979,8 @@ hunt_body() {
 
     # ---- part 1: the last 30 minutes
     sec last "1. What changed since $prevt"
-    new=$(awk 'NR == FNR {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$PREV_SNAP" "$NOW_SNAP")
-    gone=$(awk 'NR == FNR {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$NOW_SNAP" "$PREV_SNAP")
+    new=$(awk 'FILENAME == ARGV[1] {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$PREV_SNAP" "$NOW_SNAP")
+    gone=$(awk 'FILENAME == ARGV[1] {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$NOW_SNAP" "$PREV_SNAP")
     if [ -z "$new$gone" ]; then
         ok "nothing in the inventory changed"
     else
@@ -2021,8 +2021,8 @@ hunt_body() {
 
     # ---- part 2: since the baseline, as counts
     sec base "2. Changed since the baseline ($(date -r "$BASE" '+%H:%M'))"
-    bnew=$(awk 'NR == FNR {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$BASE" "$NOW_SNAP")
-    bgone=$(awk 'NR == FNR {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$NOW_SNAP" "$BASE")
+    bnew=$(awk 'FILENAME == ARGV[1] {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$BASE" "$NOW_SNAP")
+    bgone=$(awk 'FILENAME == ARGV[1] {s[$0] = 1; next} !/^# / && !($0 in s) && !d[$0]++' "$NOW_SNAP" "$BASE")
     if [ -z "$bnew$bgone" ]; then
         ok "the box matches the baseline"
     else
@@ -2169,7 +2169,7 @@ do_ssh() {
         say "then run nixos-rebuild switch. Nothing changed."
         exit 1
     fi
-    others=$(awk -F: 'NR == FNR { if ($2 != "" && $2 !~ /^[!*]/) ok[$1] = 1; next }
+    others=$(awk -F: 'FILENAME == ARGV[1] { if ($2 != "" && $2 !~ /^[!*]/) ok[$1] = 1; next }
         $1 != "root" && $3 >= 1000 && $3 < 65534 && $7 !~ /(nologin|false)$/ && ($1 in ok) {printf "%s ", $1}' \
         /etc/shadow /etc/passwd)
     if [ -z "$others" ]; then
@@ -3191,7 +3191,7 @@ chk_domain() {
         if [ -n "$cd_now" ]; then
             if [ -f "$cd_users" ]; then
                 cd_gone=$(printf '%s\n' "$cd_now" | awk 'NR == FNR {n[$0] = 1; next} !($0 in n)' - "$cd_users")
-                cd_new=$(printf '%s\n' "$cd_now" | awk 'NR == FNR {o[$0] = 1; next} !($0 in o)' "$cd_users" -)
+                cd_new=$(printf '%s\n' "$cd_now" | awk 'FILENAME == ARGV[1] {o[$0] = 1; next} !($0 in o)' "$cd_users" -)
                 [ -n "$cd_gone" ] && { say "  domain users GONE since the start (deleted?): $(printf '%s ' $cd_gone)"; cd_bad=1; }
                 [ -n "$cd_new" ] && { say "  domain users NEW since the start: $(printf '%s ' $cd_new)"; cd_bad=1; }
             else
@@ -3212,7 +3212,7 @@ chk_domain() {
         cd_pf="$VAULT/kdc_principals_$HOST.txt"
         cd_pn=$(tmo kadmin.local -q listprincs 2>/dev/null | grep '@' | sort)
         if [ -n "$cd_pn" ] && [ -f "$cd_pf" ]; then
-            cd_new=$(printf '%s\n' "$cd_pn" | awk 'NR == FNR {o[$0] = 1; next} !($0 in o)' "$cd_pf" -)
+            cd_new=$(printf '%s\n' "$cd_pn" | awk 'FILENAME == ARGV[1] {o[$0] = 1; next} !($0 in o)' "$cd_pf" -)
             [ -n "$cd_new" ] && { say "  NEW Kerberos principals since the start: $(printf '%s ' $cd_new)"; cd_bad=1; }
         elif [ -n "$cd_pn" ]; then
             printf '%s\n' "$cd_pn" > "$cd_pf"; chmod 600 "$cd_pf"
@@ -3260,7 +3260,7 @@ chk_k8s() {
         say "  saved the cluster picture ($(grep -c . "$ck_now") lines). Later hunts show what is NEW. Right now:"
         sed 's/^/    /' "$ck_now" | head -30
     else
-        ck_new=$(awk 'NR == FNR {o[$0] = 1; next} !($0 in o)' "$ck_base" "$ck_now")
+        ck_new=$(awk 'FILENAME == ARGV[1] {o[$0] = 1; next} !($0 in o)' "$ck_base" "$ck_now")
         if [ -n "$ck_new" ]; then
             say "  NEW since the start:"; say "$ck_new" | sed 's/^/    /'
             flag
@@ -4005,7 +4005,7 @@ h_ssh() {
     fi
     # which settings really took effect (sshd uses the FIRST value it reads for each one)
     printf '%s\n' "$H_SSH" | awk '{print tolower($1), tolower($2)}' > "$VAULT/.hs.$$"
-    hs_miss=$("$hs_bin" -T -f "$hs_cfg" 2>/dev/null | awk 'NR == FNR {w[$1] = $2; next} {k = tolower($1)} (k in w) && tolower($2) != w[k] {print $1 " is " $2}' "$VAULT/.hs.$$" -)
+    hs_miss=$("$hs_bin" -T -f "$hs_cfg" 2>/dev/null | awk 'FILENAME == ARGV[1] {w[$1] = $2; next} {k = tolower($1)} (k in w) && tolower($2) != w[k] {print $1 " is " $2}' "$VAULT/.hs.$$" -)
     rm -f "$VAULT/.hs.$$"
     reload_sshd
     say "  Done. Open a NEW SSH session to test before you close this one."
@@ -5099,7 +5099,7 @@ sos_fast() {
     if [ -f "$BASE" ]; then
         sf_now="$VAULT/.sosnow.$$"
         snapshot > "$sf_now" 2>/dev/null
-        sf_gone=$(awk 'NR == FNR {s[$0] = 1; next} /^(RUNNING|LISTEN) / && !($0 in s)' "$sf_now" "$BASE" | head -12)
+        sf_gone=$(awk 'FILENAME == ARGV[1] {s[$0] = 1; next} /^(RUNNING|LISTEN) / && !($0 in s)' "$sf_now" "$BASE" | head -12)
         rm -f "$sf_now"
         if [ -n "$sf_gone" ]; then say "  Running at the start of the game, but NOT now:"; say "$sf_gone" | sed 's/^/    /'
         else say "  Every service and port from the start of the game is still up."; fi
@@ -5197,8 +5197,8 @@ v5_base() {
         comm -13 "$vb_f" "$vb_n" | sed 's/^/NEW  /'
         comm -23 "$vb_f" "$vb_n" | sed 's/^/GONE /'
     else
-        awk 'NR == FNR { a[$0] = 1; next } !($0 in a) { print "NEW  " $0 }' "$vb_f" "$vb_n"
-        awk 'NR == FNR { a[$0] = 1; next } !($0 in a) { print "GONE " $0 }' "$vb_n" "$vb_f"
+        awk 'FILENAME == ARGV[1] { a[$0] = 1; next } !($0 in a) { print "NEW  " $0 }' "$vb_f" "$vb_n"
+        awk 'FILENAME == ARGV[1] { a[$0] = 1; next } !($0 in a) { print "GONE " $0 }' "$vb_n" "$vb_f"
     fi
     rm -f "$vb_n"
 }
@@ -8444,7 +8444,7 @@ restore_pick() {   # restore_pick BACKUP.tgz -> $PICK = full path, or empty
             case "$rp_f" in *\\*) continue ;; esac
             [ -e "/$rp_f" ] || [ -L "/$rp_f" ] || printf '/%s\tMISSING: it was there at the start and is gone\n' "$rp_f"
         done < "$rp_l" | head -80
-        changed_files "$1" 2>/dev/null | awk 'NR == FNR { b["/" $0] = 1; next }
+        changed_files "$1" 2>/dev/null | awk 'FILENAME == ARGV[1] { b["/" $0] = 1; next }
             { t = $1; u = $2; p = $0; sub(/^[^ ]+ [^ ]+ /, "", p); if (p in b) print ((p ~ /^\/(etc|var\/www|srv|usr\/local|opt|var\/lib|var\/spool)\//) ? 0 : 1) "\t" NR "\t" p "\tCHANGED at " t " by " u }' "$rp_l" - | sort -t'	' -k1,1n -k2,2nr | cut -f3- | head -120
     } > "$VAULT/.pick.$$"
     say "  A scored service is down? Try S (SOS) first: it finds which config file broke. Use this list when you know the file."

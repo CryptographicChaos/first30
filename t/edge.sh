@@ -64,7 +64,7 @@ rt alpine-iptables alpine:3.22 'sleep 7200' \
    'iptables -S; iptables -t nat -S' \
    "$PLANT_L; iptables -t nat -A PREROUTING -p tcp --dport 2222 -j DNAT --to-destination 10.0.0.9:22"
 rt alpine-nft alpine:3.22 'sleep 7200' \
-   'apk add --no-cache nftables curl >/dev/null 2>&1; printf "%s\n" "table inet filter { chain input { type filter hook input priority 0; policy drop; iif lo accept; ct state established,related accept; tcp dport 22 accept; } chain forward { type filter hook forward priority 0; policy drop; tcp dport 80 accept; } }" "table ip nat { chain prerouting { type nat hook prerouting priority -100; } }" | nft -f -' \
+   'apk add --no-cache nftables curl >/dev/null 2>&1; nft -f /w/t/nftsetup.nft' \
    'nft list ruleset' \
    "$PLANT_L; nft add rule ip nat prerouting tcp dport 2222 dnat to 10.0.0.9:22"
 rt debian-iptables debian:12 'sleep 7200' \
@@ -89,19 +89,31 @@ vy() {
     sudo unsquashfs -f -d /tmp/vyroot /tmp/vyiso/live/filesystem.squashfs >/dev/null 2>&1
     sudo tar -C /tmp/vyroot -c . | docker import - vyos:test >/dev/null 2>&1 || { note "NOT RUN  vyos: the image could not be made"; return; }
     docker run -d --name vyos --privileged -v /lib/modules:/lib/modules:ro -v "$W":/w:ro vyos:test /sbin/init > "$out/vyos_start.txt" 2>&1 || { note "NOT RUN  vyos: the container did not start"; return; }
-    ok=0; for i in $(seq 1 60); do docker exec vyos /opt/vyatta/bin/vyatta-op-cmd-wrapper show configuration commands 2>/dev/null | grep -q '^set system' && { ok=1; break; }; sleep 5; done
+    ok=0; for i in $(seq 1 48); do [ "$(docker exec vyos systemctl is-active vyos-router 2>/dev/null)" = active ] && docker exec vyos test -s /config/config.boot && { ok=1; break; }; sleep 5; done
+    sleep 10
+    {
+        echo "router service: $(docker exec vyos systemctl is-active vyos-router 2>&1)   system: $(docker exec vyos systemctl is-system-running 2>&1)"
+        echo "A op wrapper as root: $(docker exec vyos /opt/vyatta/bin/vyatta-op-cmd-wrapper show configuration commands 2>&1 | head -1 | cut -c1-110)"
+        echo "B showCfg + vyos-config-to-commands: $(docker exec vyos sh -c 'cli-shell-api showCfg --show-active-only 2>&1 | vyos-config-to-commands 2>&1 | head -1' | cut -c1-110)"
+        echo "C config.boot + vyos-config-to-commands: $(docker exec vyos sh -c 'vyos-config-to-commands < /config/config.boot 2>&1 | head -1' | cut -c1-110)"
+        echo "D what the script got: $(docker exec vyos sh -c "sed -n '/^vop()/,/^cfg_users()/p' /w/edge30.sh > /tmp/v.sh; sed -i '\$d' /tmp/v.sh; . /tmp/v.sh; have() { command -v \"\$1\" >/dev/null 2>&1; }; vcfg | head -1" 2>&1 | cut -c1-110)"
+        echo "E show version as root in vbash: $(docker exec vyos /bin/vbash -ic 'show version' 2>&1 | head -1 | cut -c1-110)"
+    } > "$out/vyos_diag.txt" 2>&1
+    sed 's/^/      /' "$out/vyos_diag.txt" >> "$sumf"
     note "      vyos ready: $ok   $(basename "$url")"
     [ "$ok" = 1 ] || { docker logs vyos 2>&1 | tail -5 > "$out/vyos_boot.txt"; note "NOT RUN  vyos: the router inside the container never finished starting"; return; }
     E="docker exec -it vyos sh /w/edge30.sh"
-    VC() { docker exec vyos /opt/vyatta/bin/vyatta-op-cmd-wrapper show configuration commands 2>&1; }
+    VC() { docker exec vyos sh -c 'cli-shell-api showCfg --show-active-only 2>&1 | vyos-config-to-commands 2>&1'; }
     for m in where firewall doors accounts; do R vyos_$m "" $E $m; done
     note "      $(grep -m1 'kind of device' "$out/vyos_where.txt" | cut -c1-150)"
     check "vyos: recognised as VyOS" "$(has 'kind of device: vyos' "$out/vyos_where.txt")"
     R vyos_backup "" $E backup
-    check "vyos: the save holds the configuration as set commands" "$(docker exec vyos sh -c 'grep -q "^set system" /config/edge30/snap-*/config-commands.txt' && echo 1 || echo 0)"
+    check "vyos: the save holds the configuration as set commands" "$(docker exec vyos sh -c 'grep -q "^set " /config/edge30/snap-*/config-commands.txt' && echo 1 || echo 0)"
+    tail -6 "$out/vyos_backup.txt" | cut -c1-160 | sed 's/^/      /' >> "$sumf"
     R vyos_hunt0 "" $E hunt
     check "vyos: hunt right after the save says nothing changed" "$(has 'Nothing changed' "$out/vyos_hunt0.txt")"
     R vyos_block "yes" $E block 203.0.113.77
+    tail -8 "$out/vyos_block.txt" | cut -c1-170 | sed 's/^/      /' >> "$sumf"
     VC > "$out/vyos_cfg_blocked.txt"
     check "vyos: block committed a blackhole route in the router's own configuration" "$(has 'route 203\.0\.113\.77/32 blackhole' "$out/vyos_cfg_blocked.txt")"
     R vyos_hunt1 "" $E hunt
@@ -124,7 +136,7 @@ ros() {
     [ -n "$v" ] || { note "NOT RUN  routeros: the newest version could not be looked up"; return; }
     curl -fsSL -o /tmp/chr.zip "https://download.mikrotik.com/routeros/$v/chr-$v.img.zip" || { note "NOT RUN  routeros: the image could not be downloaded"; return; }
     (cd /tmp && unzip -o -q chr.zip) || { note "NOT RUN  routeros: the image could not be unpacked"; return; }
-    sudo apt-get install -y qemu-system-x86 sshpass >/dev/null 2>&1
+    sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y qemu-system-x86 sshpass >/dev/null 2>&1
     kvm=''; [ -e /dev/kvm ] && kvm=-enable-kvm
     sudo qemu-system-x86_64 $kvm -m 512 -drive "file=/tmp/chr-$v.img,format=raw,if=virtio" -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 -display none -daemonize > "$out/ros_qemu.txt" 2>&1 || { note "NOT RUN  routeros: the virtual machine did not start"; return; }
     SO="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 -o LogLevel=ERROR"
