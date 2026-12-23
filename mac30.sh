@@ -39,7 +39,7 @@ if [ -z "$VAULT" ]; then
     case "$OS" in mac) VAULT=/var/root/bk ;; cros) VAULT=/mnt/stateful_partition/bk ;; *) VAULT=/root/bk ;; esac
 fi
 MAXMB=${MAXMB:-500}
-M30_SRC='https://raw.githubusercontent.com/CryptographicChaos/first30/main/mac30.sh'
+M30_SRC='https://raw.githubusercontent.com/cryptographicchaos/first30/main/mac30.sh'
 HOST=$(hostname 2>/dev/null | cut -d. -f1)
 [ -n "$HOST" ] || HOST=host
 TS=$(date +%m%d-%H%M%S)
